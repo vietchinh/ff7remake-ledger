@@ -21,7 +21,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout always creates a SHA-1 repository and cannot fetch
+      # from this SHA-256 repository, so clone with plain git instead
+      # (git clone detects the remote's object format by itself).
+      - name: Clone repository (SHA-256)
+        run: |
+          git clone --depth 1 --branch "$GITHUB_REF_NAME" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git log --oneline -1
       - uses: actions/configure-pages@v5
       - name: Collect site files
         run: |
