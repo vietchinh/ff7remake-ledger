@@ -1,0 +1,121 @@
+# Data model
+
+All values passed between modules are plain, immutable-by-convention objects. There are no classes with behaviour except `SaveFormatError`.
+
+## Types (UML class diagram)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class SaveLayout {
+        <<save-format.js · frozen>>
+        size = 9434752
+        magic = "RESD"
+        magicOffset = 0x10
+        chapterOffset = 0x28
+        storyFlagsOffset = 0x42780
+    }
+
+    class Character {
+        <<save-format.js · CHARACTERS[]>>
+        id : "cloud" | "tifa" | "aerith"
+        name : string
+        column : 0 | 1 | 2
+        decidedBy : string
+        choiceFlags? : number[3]
+        choiceLabels? : string[3]
+        dresses : Dress[3]
+    }
+
+    class Dress {
+        label : "Dress 1" | "Dress 2" | "Dress 3"
+        look : string
+        hint : string
+    }
+
+    class CharacterReport {
+        <<dress-report.js>>
+        ...all Character fields
+        owned : boolean[3]
+        ownedCount : 0..3
+        upcomingSlot : 0 | 1 | 2 | null
+        upcoming : Outcome
+    }
+
+    class DressReport {
+        <<dress-report.js · buildDressReport()>>
+        chapter : number
+        characters : CharacterReport[3]
+        ownedTotal : 0..9
+    }
+
+    class MissingDress {
+        <<dress-report.js · missingDresses()>>
+        character : string
+        dress : Dress
+    }
+
+    class FileInfo {
+        <<main.js → view.js>>
+        name : string
+        modifiedText : string
+    }
+
+    class Outcome {
+        <<enumeration>>
+        new
+        owned
+        undecided
+        in-chapter
+    }
+
+    class SaveFormatError {
+        <<Error>>
+        message : string
+    }
+
+    Character "1" *-- "3" Dress
+    CharacterReport --|> Character : spreads
+    DressReport "1" *-- "3" CharacterReport
+    CharacterReport ..> Outcome
+    MissingDress --> Dress
+    DressReport ..> MissingDress : missingDresses()
+```
+
+`FileInfo` is built in `main.js`, which is the only place that formats dates, so `view.js` stays independent of the clock and locale. `view.js` receives finished strings.
+
+## Example (UML object diagram)
+
+The report produced from the author's save on 2026-12-04 (Chapter 9, 6 of 9 dresses):
+
+```mermaid
+classDiagram
+    direction LR
+    class report["report : DressReport"] {
+        chapter = 9
+        ownedTotal = 6
+    }
+    class cloud["cloud : CharacterReport"] {
+        owned = [false, true, true]
+        ownedCount = 2
+        upcoming = "in-chapter"
+    }
+    class tifa["tifa : CharacterReport"] {
+        owned = [true, false, true]
+        ownedCount = 2
+        upcomingSlot = 2
+        upcoming = "owned"
+    }
+    class aerith["aerith : CharacterReport"] {
+        owned = [false, true, true]
+        ownedCount = 2
+        upcomingSlot = 1
+        upcoming = "owned"
+    }
+    report *-- cloud
+    report *-- tifa
+    report *-- aerith
+```
+
+`missingDresses(report)` for that save gives Cloud Dress 1, Tifa Dress 2 and Aerith Dress 1.

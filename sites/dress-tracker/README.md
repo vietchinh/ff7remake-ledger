@@ -23,6 +23,8 @@ All of this was found by reading the game's code and its runtime data, and check
 The save file is read into memory with `File.arrayBuffer()`. It is never stored or sent anywhere. The page's Content-Security-Policy allows scripts and styles only from the site itself (`'self'`) and blocks every network connection (`connect-src 'none'`). A headless-Chromium test confirmed this: `fetch`, `sendBeacon`, image beacons and injected scripts were all blocked.
 
 ## Development
+See [docs/](docs/README.md) for how the page is built, with UML diagrams: components, data flow from `.sav` to HTML, the data model and the save format.
+
 ```
 npm ci          # Tailwind CSS 4 + daisyUI 5 (build-time only)
 npm test        # unit tests for the pure save-parsing layer
