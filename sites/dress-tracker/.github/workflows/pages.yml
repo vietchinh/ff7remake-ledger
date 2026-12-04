@@ -29,13 +29,18 @@ jobs:
           git clone --depth 1 --branch "$GITHUB_REF_NAME" \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
           git log --oneline -1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Install build tools (Tailwind CSS + daisyUI)
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Build site into dist/
+        run: npm run build
       - uses: actions/configure-pages@v5
-      - name: Collect site files
-        run: |
-          mkdir _site
-          cp index.html _site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4

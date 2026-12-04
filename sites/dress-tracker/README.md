@@ -19,7 +19,15 @@ Choices for each run:
 
 All of this was found by reading the game's code and its runtime data, and checked against the in-game Play Log.
 
-Licensed under GPL-3.0. Unofficial fan tool, not affiliated with Square Enix.
-
 ## Privacy
-The save file is read with `File.arrayBuffer()` into memory and never stored or sent. The page has a Content-Security-Policy that blocks all network connections (`connect-src 'none'`) and only allows its own inline script, pinned by its SHA-256 hash. **If you edit the `<script>`, update the `sha256-…` hash in the CSP meta tag**, otherwise the browser will block the script.
+The save file is read into memory with `File.arrayBuffer()`. It is never stored or sent anywhere. The page's Content-Security-Policy allows scripts and styles only from the site itself (`'self'`) and blocks every network connection (`connect-src 'none'`). A headless-Chromium test confirmed this: `fetch`, `sendBeacon`, image beacons and injected scripts were all blocked.
+
+## Development
+```
+npm ci          # Tailwind CSS 4 + daisyUI 5 (build-time only)
+npm test        # unit tests for the pure save-parsing layer
+npm run build   # -> dist/ (what GitHub Pages serves)
+```
+Code layout: `src/save-format.js` (save layout and dress catalogue, as data), `src/dress-report.js` (pure: bytes to report), `src/view.js` (report to DOM nodes), `src/main.js` (events and file reading only), `src/app.css` (Material 3 colour roles and shapes as daisyUI themes).
+
+Licensed under GPL-3.0. Unofficial fan tool, not affiliated with Square Enix.

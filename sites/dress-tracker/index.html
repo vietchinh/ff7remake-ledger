@@ -2,217 +2,82 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hkh/333AqPO0rwzB1Aw0w6rfF0fcjO3MaYGuSmfxIN4='; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src data:; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>FF7R Dress Tracker</title>
 <meta name="description" content="Check which Wall Market dresses you still need in FINAL FANTASY VII REMAKE INTERGRADE (PC) from your save file. Runs entirely in your browser.">
-<style>
-  :root {
-    --bg: #0b1220; --panel: #111b2e; --line: #22324f; --text: #dbe6f5; --muted: #8ea3c0;
-    --accent: #6fb3ff; --have: #4fd18b; --need: #ff7a7a; --warn: #f2c14e;
-    color-scheme: dark;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
-  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: .01em; }
-  h2 { font-size: 1.1rem; margin: 28px 0 10px; color: var(--accent); }
-  p.lead { margin: 0 0 24px; color: var(--muted); }
-  code { background: #0a1424; border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; font-size: .88em; overflow-wrap: anywhere; }
-
-  #drop { border: 2px dashed var(--line); border-radius: 12px; padding: 36px 20px; text-align: center; background: var(--panel); cursor: pointer; transition: border-color .15s, background .15s; }
-  #drop:hover, #drop.over { border-color: var(--accent); background: #13213a; }
-  #drop strong { display: block; font-size: 1.1rem; margin-bottom: 4px; }
-  #drop span { color: var(--muted); font-size: .92rem; }
-  #file { display: none; }
-  .err { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: #3a1620; border: 1px solid #6b2433; color: #ffc2cc; }
-
-  .meta { color: var(--muted); font-size: .92rem; margin-top: 18px; }
-  .chars { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  .card h3 { margin: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; font-size: 1.05rem; }
-  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
-  .count.full { color: var(--have); }
-  ul.dresses { list-style: none; margin: 0; padding: 0; }
-  ul.dresses li { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
-  ul.dresses li:first-child { border-top: 0; }
-  .mark { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; margin-top: 1px; }
-  .have .mark { background: var(--have); color: #08251a; }
-  .need .mark { border: 2px solid var(--need); color: var(--need); }
-  .dname { font-weight: 600; }
-  .how { display: block; color: var(--muted); font-size: .85rem; }
-  .need .dname { color: #ffd0d0; }
-
-  .run { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
-  .run div { padding: 9px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .run div:first-child { border-top: 0; }
-  .tag { font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-  .tag.new { background: #14402b; color: var(--have); }
-  .tag.dup { background: #3b3216; color: var(--warn); }
-  .tag.na { background: #1c2740; color: var(--muted); }
-
-  ol.todo { padding-left: 20px; }
-  ol.todo li { margin: 6px 0; }
-  details { margin-top: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
-  details summary { cursor: pointer; font-weight: 600; }
-  details table { border-collapse: collapse; width: 100%; font-size: .9rem; margin: 10px 0; }
-  details th, details td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }
-  footer { margin-top: 36px; color: var(--muted); font-size: .82rem; }
-  [hidden] { display: none !important; }
-</style>
+<link rel="stylesheet" href="app.css">
+<script type="module" src="src/main.js"></script>
 </head>
-<body>
-<main>
-  <h1>FF7R Dress Tracker</h1>
-  <p class="lead">Find out which of the nine Wall Market dresses you still need in FINAL FANTASY VII REMAKE INTERGRADE (PC). Load a save file to check. It is read in your browser and never uploaded.</p>
+<body class="min-h-screen bg-base-100 font-sans text-base-content antialiased">
+  <header class="navbar sticky top-0 z-10 bg-base-100/90 px-4 backdrop-blur sm:px-8">
+    <div class="flex-1">
+      <span class="text-lg font-semibold tracking-tight">FF7R Dress Tracker</span>
+    </div>
+    <span class="badge badge-soft badge-primary hidden sm:inline-flex">Runs offline in your browser</span>
+  </header>
 
-  <label id="drop" for="file">
-    <strong>Drop your save here, or click to choose one</strong>
-    <span>Use your most recent <code>ff7remake0NN.sav</code> (about 9 MB)</span>
-  </label>
-  <input id="file" type="file" accept=".sav">
-  <div id="error" class="err" hidden></div>
+  <main class="mx-auto flex max-w-5xl flex-col gap-8 px-4 pb-16 pt-6 sm:px-8">
+    <section class="flex flex-col gap-3">
+      <h1 class="text-4xl font-normal tracking-tight sm:text-5xl">Which Wall Market dresses are you missing?</h1>
+      <p class="max-w-2xl text-lg text-base-content/70">Load a FINAL FANTASY VII REMAKE INTERGRADE (PC) save to see all nine dresses and what your current playthrough will give.</p>
+    </section>
 
-  <section id="result" hidden>
-    <p class="meta" id="meta"></p>
-    <div class="chars" id="chars"></div>
+    <label id="drop-zone" class="drop-zone" for="save-input">
+      <span class="grid size-14 place-items-center rounded-full bg-secondary text-secondary-content" aria-hidden="true">
+        <svg viewBox="0 0 24 24" class="size-7"><path fill="currentColor" d="M5 20h14v-2H5v2Zm7-18-5.5 5.5 1.41 1.41L11 5.83V16h2V5.83l3.09 3.08 1.41-1.41L12 2Z"/></svg>
+      </span>
+      <span class="text-lg font-medium">Drop your save here</span>
+      <span class="text-sm text-base-content/60">Use the newest <code class="rounded bg-base-300 px-1.5 py-0.5">ff7remake0NN.sav</code> (about 9 MB)</span>
+      <span class="btn btn-primary mt-2 px-6">Choose save file</span>
+      <input id="save-input" type="file" accept=".sav" class="sr-only">
+    </label>
 
-    <h2>What this playthrough is set to give you</h2>
-    <div class="run" id="run"></div>
+    <div id="error" role="alert" class="alert alert-error alert-soft" hidden>
+      <svg viewBox="0 0 24 24" class="size-6 shrink-0" aria-hidden="true"><path fill="currentColor" d="M11 15h2v2h-2zm0-8h2v6h-2zm1-5a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"/></svg>
+      <span id="error-text"></span>
+    </div>
 
-    <h2 id="todoTitle">Still to get</h2>
-    <ol class="todo" id="todo"></ol>
-  </section>
+    <section id="results" class="flex flex-col gap-6 outline-none" tabindex="-1" aria-live="polite" hidden></section>
 
-  <details>
-    <summary>Where is my save file?</summary>
-    <p><b>Windows:</b> <code>Documents\My Games\FINAL FANTASY VII REMAKE\Steam\&lt;SteamID&gt;\</code></p>
-    <p><b>Linux / Steam Deck (Proton):</b> <code>steamapps/compatdata/1462040/pfx/drive_c/users/steamuser/Documents/My Games/FINAL FANTASY VII REMAKE/Steam/&lt;SteamID&gt;/</code></p>
-    <p>Pick the newest <code>ff7remake0NN.sav</code> (not <code>ff7remakecommon.sav</code>). The game updates these flags when it saves, so save in-game first.</p>
-  </details>
+    <section class="flex flex-col gap-3">
+      <details class="collapse collapse-arrow bg-base-200">
+        <summary class="collapse-title font-medium">Where is my save file?</summary>
+        <div class="collapse-content flex flex-col gap-2 text-sm text-base-content/80">
+          <p><b>Windows:</b> <code class="break-all">Documents\My Games\FINAL FANTASY VII REMAKE\Steam\&lt;SteamID&gt;\</code></p>
+          <p><b>Linux / Steam Deck (Proton):</b> <code class="break-all">steamapps/compatdata/1462040/pfx/drive_c/users/steamuser/Documents/My Games/FINAL FANTASY VII REMAKE/Steam/&lt;SteamID&gt;/</code></p>
+          <p>Pick the newest <code>ff7remake0NN.sav</code>. The game writes choices into the save when it saves, so save in-game first.</p>
+        </div>
+      </details>
+      <details class="collapse collapse-arrow bg-base-200">
+        <summary class="collapse-title font-medium">How does the game track dresses?</summary>
+        <div class="collapse-content flex flex-col gap-3 text-sm text-base-content/80">
+          <p>The in-game <b>Play Log</b> counts nine permanent story flags, <code>stfSeeChangeCloth_00</code>–<code>_08</code>. One is set for each dress a character wears at the end of Chapter 9, and Chapter Select or a new playthrough never clears them. They are story-flag bits 150–158. The story-flag bitfield starts at save offset <code>0x42780</code>.</p>
+          <div class="overflow-x-auto">
+            <table class="table table-sm">
+              <thead><tr><th></th><th>Dress 1</th><th>Dress 2</th><th>Dress 3</th></tr></thead>
+              <tbody>
+                <tr><th>Cloud</th><td><code>_00</code></td><td><code>_03</code></td><td><code>_06</code></td></tr>
+                <tr><th>Tifa</th><td><code>_01</code></td><td><code>_04</code></td><td><code>_07</code></td></tr>
+                <tr><th>Aerith</th><td><code>_02</code></td><td><code>_05</code></td><td><code>_08</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Which dress you get depends on earlier choices. Tifa's comes from the Chapter 3 bedroom answer (<code>stf030_SLUM7_Tifa_Costume1/2/3</code>). Aerith's comes from her Chapter 8 rank (<code>stf080_AerithDressRankA/B/C</code>). Cloud's is decided during Chapter 9.</p>
+        </div>
+      </details>
+      <details class="collapse collapse-arrow bg-base-200">
+        <summary class="collapse-title font-medium">Is my save uploaded anywhere?</summary>
+        <div class="collapse-content text-sm text-base-content/80">
+          <p>No. The file is read into memory with <code>File.arrayBuffer()</code> and never stored. The page's Content-Security-Policy blocks every network connection, image beacon and third-party script, so even a bug couldn't send it anywhere. You can check in your browser's DevTools Network tab.</p>
+        </div>
+      </details>
+    </section>
+  </main>
 
-  <details>
-    <summary>How the game tracks dresses</summary>
-    <p>The <b>Play Log</b> menu counts nine permanent story flags, <code>stfSeeChangeCloth_00</code> to <code>_08</code>. One is set for each dress a character wears at the end of Chapter 9. Chapter Select and new playthroughs never clear them. They are story-flag bits 150–158. The story-flag bitfield starts at offset <code>0x42780</code> of the save, and flag <i>n</i> is bit <code>n % 8</code> of byte <code>0x42780 + n/8</code>.</p>
-    <table>
-      <tr><th></th><th>Dress 1</th><th>Dress 2</th><th>Dress 3</th></tr>
-      <tr><td>Cloud</td><td><code>_00</code></td><td><code>_03</code></td><td><code>_06</code></td></tr>
-      <tr><td>Tifa</td><td><code>_01</code></td><td><code>_04</code></td><td><code>_07</code></td></tr>
-      <tr><td>Aerith</td><td><code>_02</code></td><td><code>_05</code></td><td><code>_08</code></td></tr>
-    </table>
-    <p>Which dress you get in a run depends on earlier choices. Tifa's comes from the Chapter 3 bedroom answer (<code>stf030_SLUM7_Tifa_Costume1/2/3</code>, bits 7062–7064). Aerith's comes from her Chapter 8 rank (<code>stf080_AerithDressRankA/B/C</code>, bits 5826/5825/5824). Cloud's is decided during Chapter 9.</p>
-  </details>
-
-  <footer>Unofficial fan tool, not affiliated with Square Enix. This page only reads the file you give it and sends nothing anywhere.</footer>
-</main>
-
-<script>
-"use strict";
-const SAVE_SIZE = 9434752;
-const FLAGS = 0x42780;
-const SEE_BASE = 150;            // stfSeeChangeCloth_00
-const TIFA_COSTUME = [7062, 7063, 7064];   // Costume1..3 -> dress 1..3
-const AERITH_RANK = { A: 5826, B: 5825, C: 5824 }; // A -> dress 3, B -> 2, C -> 1
-
-const CHARS = [
-  { name: "Cloud", col: 0, dresses: [
-    { name: "Dress 1 (simplest)", how: "Lowest Wall Market rank: skip the optional Chapter 9 side quests" },
-    { name: "Dress 2", how: "Middle Wall Market rank in Chapter 9" },
-    { name: "Dress 3 (most glamorous)", how: "Highest Wall Market rank in Chapter 9" },
-  ]},
-  { name: "Tifa", col: 1, dresses: [
-    { name: "Dress 1 (purple)", how: "Chapter 3 bedroom answer: “Mature”" },
-    { name: "Dress 2 (qipao)", how: "Chapter 3 bedroom answer: “Sporty”" },
-    { name: "Dress 3 (Wutai-style)", how: "Chapter 3 bedroom answer: “Exotic”" },
-  ]},
-  { name: "Aerith", col: 2, dresses: [
-    { name: "Dress 1 (simplest)", how: "Rank C: do as few Chapter 8 side quests as possible" },
-    { name: "Dress 2", how: "Rank B: do some of the Chapter 8 side quests" },
-    { name: "Dress 3 (most glamorous)", how: "Rank A: do all Chapter 8 side quests" },
-  ]},
-];
-
-const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-
-function flag(bytes, n) { return (bytes[FLAGS + (n >> 3)] >> (n & 7)) & 1; }
-function hasDress(bytes, col, slot) { return flag(bytes, SEE_BASE + 3 * slot + col) === 1; }
-function onlyOne(bits) { const on = bits.map((b, i) => b ? i : -1).filter(i => i >= 0); return on.length === 1 ? on[0] : null; }
-
-function analyse(bytes) {
-  const magic = String.fromCharCode(...bytes.subarray(0x10, 0x14));
-  if (bytes.length !== SAVE_SIZE || magic !== "RESD") {
-    throw new Error("This doesn't look like an FF7 Remake Intergrade PC slot save. Pick an ff7remake0NN.sav file, not ff7remakecommon.sav or ff7remakedevice.sav.");
-  }
-  const chars = CHARS.map(c => ({ ...c, have: [0, 1, 2].map(s => hasDress(bytes, c.col, s)) }));
-  const tifa = onlyOne(TIFA_COSTUME.map(b => flag(bytes, b)));
-  const rank = onlyOne([AERITH_RANK.C, AERITH_RANK.B, AERITH_RANK.A].map(b => flag(bytes, b))); // index = dress slot
-  return { chapter: bytes[0x28] + 1, chars, tifa, aerith: rank };
-}
-
-function render(file, r) {
-  $("meta").textContent = `${file.name} • saved ${new Date(file.lastModified).toLocaleString()} • Chapter ${r.chapter}`;
-
-  const chars = $("chars"); chars.replaceChildren();
-  const todo = $("todo"); todo.replaceChildren();
-  let total = 0;
-  for (const c of r.chars) {
-    const n = c.have.filter(Boolean).length; total += n;
-    const card = el("div", "card");
-    const h = el("h3", null, c.name);
-    h.append(el("span", "count" + (n === 3 ? " full" : ""), `${n}/3`));
-    const ul = el("ul", "dresses");
-    c.dresses.forEach((d, i) => {
-      const li = el("li", c.have[i] ? "have" : "need");
-      li.append(el("span", "mark", c.have[i] ? "✓" : ""));
-      const t = el("div"); t.append(el("span", "dname", d.name), el("span", "how", d.how));
-      li.append(t); ul.append(li);
-      if (!c.have[i]) {
-        const item = el("li"); item.append(el("b", null, `${c.name}: ${d.name}. `), document.createTextNode(d.how));
-        todo.append(item);
-      }
-    });
-    card.append(h, ul); chars.append(card);
-  }
-  if (total === 9) {
-    $("todoTitle").textContent = "All nine dresses obtained";
-    todo.append(el("li", null, "Nothing left to collect here. Nice work."));
-  } else {
-    $("todoTitle").textContent = `Still to get (${9 - total})`;
-    const tip = el("li"); tip.append(el("b", null, "Tip: "), document.createTextNode("set up your Chapter 3 answer and Chapter 8 side quests first. Then a single Chapter 9 clear can give a new dress to all three characters. Each choice only counts once you clear that chapter."));
-    todo.append(tip);
-  }
-
-  const run = $("run"); run.replaceChildren();
-  const row = (who, label, slot, col) => {
-    const div = el("div"); div.append(el("span", null, `${who}: ${label}`));
-    if (slot == null) div.append(el("span", "tag na", "not decided yet"));
-    else div.append(r.chars[col].have[slot] ? el("span", "tag dup", "already owned") : el("span", "tag new", "NEW dress"));
-    run.append(div);
-  };
-  row("Tifa", r.tifa == null ? "no Chapter 3 answer saved" : CHARS[1].dresses[r.tifa].name, r.tifa, 1);
-  row("Aerith", r.aerith == null ? "no Chapter 8 rank yet" : `${CHARS[2].dresses[r.aerith].name} (rank ${"CBA"[r.aerith]})`, r.aerith, 2);
-  const cloud = el("div"); cloud.append(el("span", null, "Cloud: decided during Chapter 9 itself"), el("span", "tag na", "n/a")); run.append(cloud);
-
-  $("result").hidden = false;
-}
-
-async function load(file) {
-  $("error").hidden = true;
-  try {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    render(file, analyse(bytes));
-  } catch (e) {
-    $("result").hidden = true;
-    $("error").textContent = e.message; $("error").hidden = false;
-  }
-}
-
-$("file").addEventListener("change", e => { if (e.target.files[0]) load(e.target.files[0]); });
-const drop = $("drop");
-["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
-["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) load(f); });
-</script>
+  <footer class="footer footer-center px-4 pb-10 text-xs text-base-content/60">
+    <p>Unofficial fan tool, not affiliated with Square Enix. GPL-3.0.</p>
+  </footer>
 </body>
 </html>
