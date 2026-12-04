@@ -122,7 +122,7 @@ flowchart TB
         npmci --> test["npm test<br/>node --test"]
         test --> build["npm run build<br/>tailwindcss → dist/app.css<br/>scripts/build.js → dist/"]
         build --> upload["upload-pages-artifact<br/>(dist/)"]
-        upload --> deploy["deploy-pages"]
+        upload --> deploy["deploy job: deploy-pages<br/>(separate job, needs: build)"]
     end
     subgraph pages["GitHub Pages"]
         site["index.html · app.css · src/*.js"]

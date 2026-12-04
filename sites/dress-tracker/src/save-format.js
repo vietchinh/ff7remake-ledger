@@ -19,7 +19,8 @@ export const SEEN_DRESS_FIRST_FLAG = 150;
 export const TIFA_COSTUME_FLAGS = Object.freeze([7062, 7063, 7064]); // stf030_SLUM7_Tifa_Costume1..3
 export const AERITH_RANK_FLAGS = Object.freeze([5824, 5825, 5826]); // stf080_AerithDressRank C, B, A
 
-// Requirements: where IGN, Fextralife and PowerPyx agree (cross-checked against the game data:
+// Requirements: where IGN, the Final Fantasy Wiki, Game8, Fextralife and PowerPyx agree.
+// Slot order matches Square Enix's own post-play survey numbering (cross-checked against the game data:
 // Tifa's answer -> Costume flag was observed live; dress order matches the
 // game's mannequin names Cloud Black/Blue/Purple, Tifa Purple/China/Wutai).
 export const CHARACTERS = Object.freeze([
@@ -29,7 +30,7 @@ export const CHARACTERS = Object.freeze([
     column: 0,
     decidedBy: "Chapter 9 side quests",
     dresses: [
-      { label: "Dress 1", look: "Basic black", hint: "Don't finish either Chapter 9 quest set: do no side quests, or only Burning Thighs" },
+      { label: "Dress 1", look: "Basic black", hint: "Do no Chapter 9 side quests (finishing either quest set changes the dress)" },
       { label: "Dress 2", look: "Blue corset", hint: "Chocobo Sam's set: Burning Thighs, The Party Never Stops, A Dynamite Body (play his coin toss, pick the Poor Man's Massage)" },
       { label: "Dress 3", look: "Purple with tiara", hint: "Madam M's set: Burning Thighs, The Price of Thievery, Shears' Counterattack (skip Sam's coin toss, pick the Expensive Massage)" },
     ],
@@ -41,9 +42,9 @@ export const CHARACTERS = Object.freeze([
     decidedBy: "Chapter 3 bedroom answer",
     choiceFlags: TIFA_COSTUME_FLAGS,
     dresses: [
-      { label: "Dress 1", look: "Violet cocktail", hint: "Do all 6 Chapter 3 side quests, then answer “Mature” in “Alone at Last”" },
-      { label: "Dress 2", look: "Leopard cheongsam", hint: "Do all 6 Chapter 3 side quests, then answer “Sporty” in “Alone at Last”" },
-      { label: "Dress 3", look: "Black kimono", hint: "Do all 6 Chapter 3 side quests, then answer “Exotic” in “Alone at Last”" },
+      { label: "Dress 1", look: "Violet (refined)", hint: "Default: skip “Alone at Last”, or answer “Something refined” (“Mature” before Intergrade)" },
+      { label: "Dress 2", look: "Leopard cheongsam", hint: "Do all 6 Chapter 3 side quests, then answer “Something… sporty?” in “Alone at Last”" },
+      { label: "Dress 3", look: "Black kimono", hint: "Do all 6 Chapter 3 side quests, then answer “Something exotic?” in “Alone at Last”" },
     ],
   },
   {
@@ -54,8 +55,8 @@ export const CHARACTERS = Object.freeze([
     choiceFlags: AERITH_RANK_FLAGS,
     choiceLabels: ["rank C", "rank B", "rank A"],
     dresses: [
-      { label: "Dress 1", look: "Light pink", hint: "Do no Chapter 8 side quests (rank C)" },
-      { label: "Dress 2", look: "Pink halter", hint: "Do 3–4 of the 6 Chapter 8 side quests (rank B)" },
+      { label: "Dress 1", look: "Light pink", hint: "Do 0–2 of the 6 Chapter 8 side quests (rank C)" },
+      { label: "Dress 2", look: "Pink halter", hint: "Do 3–5 of the 6 Chapter 8 side quests (rank B)" },
       { label: "Dress 3", look: "Red gown", hint: "Do all 6 Chapter 8 side quests (rank A)" },
     ],
   },

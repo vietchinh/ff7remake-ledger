@@ -31,7 +31,7 @@ These are `Chapt_None` flags. Chapter Select and new playthroughs never clear th
 
 | Flags | Bits | Leads to |
 |---|---|---|
-| `stf030_SLUM7_Tifa_Costume1/2/3` | 7062 / 7063 / 7064 | Tifa dress 1 / 2 / 3 (Chapter 3 bedroom answer: Mature / Sporty / Exotic) |
+| `stf030_SLUM7_Tifa_Costume1/2/3` | 7062 / 7063 / 7064 | Tifa dress 1 / 2 / 3 (Chapter 3 "Alone at Last" answer: Something refined / sporty / exotic. Refined was called Mature before Intergrade and is the default if the event is skipped) |
 | `stf080_AerithDressRankC/B/A` | 5824 / 5825 / 5826 | Aerith dress 1 / 2 / 3 |
 
 These are chapter-scoped. While you're playing the chapter, the game keeps them in a separate working bitfield. They're written into the bitfield at `0x42780` when the chapter is cleared, so a save only shows a new choice after that.

@@ -12,14 +12,11 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       # actions/checkout always creates a SHA-1 repository and cannot fetch
       # from this SHA-256 repository, so clone with plain git instead
@@ -42,5 +39,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  # Separate job (GitHub's recommended layout): deploying in the same job right
+  # after the upload intermittently failed with 'No artifacts named
+  # "github-pages" were found', because the artifact wasn't registered yet.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
