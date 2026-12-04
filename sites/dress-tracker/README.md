@@ -20,3 +20,6 @@ Choices for each run:
 All of this was found by reading the game's code and its runtime data, and checked against the in-game Play Log.
 
 Licensed under GPL-3.0. Unofficial fan tool, not affiliated with Square Enix.
+
+## Privacy
+The save file is read with `File.arrayBuffer()` into memory and never stored or sent. The page has a Content-Security-Policy that blocks all network connections (`connect-src 'none'`) and only allows its own inline script, pinned by its SHA-256 hash. **If you edit the `<script>`, update the `sha256-…` hash in the CSP meta tag**, otherwise the browser will block the script.
