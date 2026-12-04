@@ -74,7 +74,7 @@ const OUTCOME_BADGES = {
 };
 
 function upcomingDescription(character) {
-  if (character.upcoming === "in-chapter") return "Wall Market rank";
+  if (character.upcoming === "in-chapter") return "Sam's or Madam M's quests";
   if (character.upcomingSlot === null) return character.decidedBy;
   const choice = character.choiceLabels ? ` (${character.choiceLabels[character.upcomingSlot]})` : "";
   return `${dressName(character.dresses[character.upcomingSlot])}${choice}`;

@@ -45,7 +45,7 @@ test("reports owned dresses per character (matches the user's 2/3 save)", () => 
     [false, true, true], [true, false, true], [false, true, true],
   ]);
   assert.deepEqual(missingDresses(report).map((m) => `${m.character} ${m.dress.label} ${m.dress.look}`), [
-    "Cloud Dress 1 Simplest", "Tifa Dress 2 Qipao", "Aerith Dress 1 Simplest",
+    "Cloud Dress 1 Basic black", "Tifa Dress 2 Leopard cheongsam", "Aerith Dress 1 Light pink",
   ]);
 });
 

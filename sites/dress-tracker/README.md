@@ -17,6 +17,8 @@ Choices for each run:
 - Tifa: `stf030_SLUM7_Tifa_Costume1/2/3` (bits 7062–7064), set by the Chapter 3 bedroom answer. Mature, Sporty and Exotic give dresses 1, 2 and 3.
 - Aerith: `stf080_AerithDressRankA/B/C` (bits 5826/5825/5824), set by her Chapter 8 rank. A gives dress 3, B dress 2 and C dress 1.
 
+Requirements shown for each dress (side quest counts, Tifa's answers, Cloud's Sam / Madam M routes) follow [IGN's dress guide](https://www.ign.com/articles/ff7-remake-dress-guide-how-to-get-all-dresses). They match the game data where it could be checked.
+
 All of this was found by reading the game's code and its runtime data, and checked against the in-game Play Log.
 
 ## Privacy
