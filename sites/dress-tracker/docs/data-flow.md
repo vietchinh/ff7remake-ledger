@@ -36,6 +36,7 @@ sequenceDiagram
         View->>Report: missingDresses(report)
         Report-->>View: MissingDress[]
         View-->>Main: Node[] (detached DOM)
+        Main->>DZ: add .is-compact (shrink to one row)
         Main->>Results: showReport(nodes)<br/>replaceChildren(...nodes), hidden = false, focus()
         Results-->>User: cards, progress rings, badges
     end
@@ -80,23 +81,19 @@ It is byte `0x42780 + 19 = 0x42793`, bit `2`.
 
 ## 3. Report to HTML (render tree)
 
-`renderReport` returns four top-level nodes. Each box is one small function in `view.js`, and the daisyUI classes it uses are in brackets.
+`renderReport` returns two top-level nodes: the summary and the grid of three character cards. Each box is one small function in `view.js`, and the daisyUI classes it uses are in brackets.
 
 ```mermaid
 flowchart TB
     rr["renderReport(report, file) → Node[]"] --> sh["summaryHeader<br/>[badge]"]
-    rr --> grid1["div.grid md:grid-cols-3"]
-    rr --> grid2["div.grid lg:grid-cols-2"]
-    grid1 --> cc["characterCard × 3<br/>[card]"]
+    sh --> tip["summaryTip(missingDresses(report).length)<br/>tip, or 'all nine obtained'"]
+    rr --> grid["div.grid md:grid-cols-3"]
+    grid --> cc["characterCard × 3<br/>[card]"]
     cc --> pr["progressRing<br/>[radial-progress] --value via CSSOM"]
-    cc --> ul1["ul [list]"]
-    ul1 --> dr["dressRow × 3<br/>[list-row, badge]"]
+    cc --> ul["ul [list]"]
+    ul --> dr["dressRow × 3<br/>[list-row] · hint only when missing"]
     dr --> dsi["dressStatusIcon → icon('check' | 'pending')"]
-    grid2 --> sc1["sectionCard 'This playthrough will give'"]
-    sc1 --> ur["upcomingRow × 3<br/>[avatar, badge-soft]"]
-    grid2 --> stg["stillToGetCard"]
-    stg --> mi["missingItem × n<br/>(from missingDresses)"]
-    stg --> alert["or: alert-success when all 9 owned"]
+    cc --> trf["thisRunFooter<br/>upcomingDescription + [badge-soft] New / Already owned"]
 ```
 
 Why the progress ring uses `style.setProperty("--value", …)` and not an inline `style="…"` attribute: the CSP has `style-src 'self'`, which blocks style attributes in markup but allows changes made through the CSSOM from a trusted script.

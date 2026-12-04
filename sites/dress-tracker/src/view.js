@@ -5,7 +5,6 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const ICON_PATHS = {
   check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
   pending: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z",
-  sparkle: "m12 2 2.1 6.4L20.5 10l-6.4 1.6L12 18l-2.1-6.4L3.5 10l6.4-1.6z",
 };
 
 export function el(tag, { className, text, attrs } = {}, children = []) {
@@ -52,22 +51,49 @@ function dressStatusIcon(owned) {
     : el("span", { className: "grid size-8 place-items-center rounded-full border-2 border-base-content/25 text-base-content/40", attrs: { title: "Missing" } }, [icon("pending", "size-5")]);
 }
 
-// Hints are left out here on purpose; they're listed in "Still to get", otherwise
-// three narrow columns wrap every row onto five lines.
+// Only missing dresses show how to get them; owned ones stay one line so the
+// whole report fits on a laptop screen without scrolling.
 function dressRow(dress, owned) {
-  return el("li", { className: "list-row items-center py-3" }, [
+  return el("li", { className: "list-row items-center py-2" }, [
     dressStatusIcon(owned),
     el("div", { className: "min-w-0" }, [
-      el("div", { className: "font-medium", text: dress.label }),
-      el("div", { className: "text-sm text-base-content/60", text: dress.look }),
+      el("div", { className: "font-medium" }, [
+        dress.label,
+        el("span", { className: "font-normal text-base-content/60", text: ` · ${dress.look}` }),
+      ]),
+      owned ? "" : el("div", { className: "text-xs text-base-content/70", text: dress.hint }),
     ]),
-    owned ? "" : el("span", { className: "badge badge-sm badge-ghost shrink-0", text: "Missing" }),
+  ]);
+}
+
+const OUTCOME_BADGES = {
+  new: ["badge-success", "New dress"],
+  owned: ["badge-warning", "Already owned"],
+  undecided: ["badge-ghost", "Not chosen yet"],
+  "in-chapter": ["badge-ghost", "Chapter 9"],
+};
+
+function upcomingDescription(character) {
+  if (character.upcoming === "in-chapter") return "Wall Market rank";
+  if (character.upcomingSlot === null) return character.decidedBy;
+  const choice = character.choiceLabels ? ` (${character.choiceLabels[character.upcomingSlot]})` : "";
+  return `${dressName(character.dresses[character.upcomingSlot])}${choice}`;
+}
+
+function thisRunFooter(character) {
+  const [badgeClass, badgeText] = OUTCOME_BADGES[character.upcoming];
+  return el("footer", { className: "flex items-center justify-between gap-2 text-sm" }, [
+    el("span", { className: "min-w-0 text-base-content/70" }, [
+      el("span", { className: "font-medium text-base-content", text: "This run: " }),
+      upcomingDescription(character),
+    ]),
+    el("span", { className: `badge badge-sm badge-soft shrink-0 ${badgeClass}`, text: badgeText }),
   ]);
 }
 
 function characterCard(character) {
   return el("article", { className: "card bg-base-200" }, [
-    el("div", { className: "card-body gap-4" }, [
+    el("div", { className: "card-body gap-3 p-5" }, [
       el("header", { className: "flex items-center justify-between gap-3" }, [
         el("div", {}, [
           el("h3", { className: "card-title text-xl", text: character.name }),
@@ -77,80 +103,26 @@ function characterCard(character) {
       ]),
       el("ul", { className: "list rounded-box bg-base-100" },
         character.dresses.map((dress, slot) => dressRow(dress, character.owned[slot]))),
+      thisRunFooter(character),
     ]),
   ]);
 }
 
-const OUTCOME_BADGES = {
-  new: ["badge-success", "New dress"],
-  owned: ["badge-warning", "Already owned"],
-  undecided: ["badge-ghost", "Not chosen yet"],
-  "in-chapter": ["badge-ghost", "In Chapter 9"],
-};
-
-function upcomingDescription(character) {
-  if (character.upcoming === "in-chapter") return "Set by your Wall Market rank";
-  if (character.upcomingSlot === null) return character.decidedBy;
-  const choice = character.choiceLabels ? ` (${character.choiceLabels[character.upcomingSlot]})` : "";
-  return `${dressName(character.dresses[character.upcomingSlot])}${choice}`;
-}
-
-function upcomingRow(character) {
-  const [badgeClass, badgeText] = OUTCOME_BADGES[character.upcoming];
-  return el("li", { className: "list-row items-center" }, [
-    el("div", { className: "avatar avatar-placeholder" }, [
-      el("div", { className: "w-10 rounded-full bg-secondary text-secondary-content" }, [
-        el("span", { className: "font-semibold", text: character.name[0] }),
-      ]),
-    ]),
-    el("div", { className: "min-w-0" }, [
-      el("div", { className: "font-medium", text: character.name }),
-      el("div", { className: "text-sm text-base-content/60", text: upcomingDescription(character) }),
-    ]),
-    el("span", { className: `badge badge-soft shrink-0 ${badgeClass}`, text: badgeText }),
-  ]);
-}
-
-function missingItem({ character, dress }) {
-  return el("li", { className: "list-row" }, [
-    el("span", { className: "grid size-9 place-items-center rounded-full bg-primary text-primary-content" }, [icon("sparkle", "size-5")]),
-    el("div", {}, [
-      el("div", { className: "font-medium", text: `${character}: ${dressName(dress)}` }),
-      el("div", { className: "text-sm text-base-content/70", text: dress.hint }),
-    ]),
-  ]);
-}
-
-function sectionCard(title, subtitle, body) {
-  return el("section", { className: "card bg-base-200" }, [
-    el("div", { className: "card-body gap-4" }, [
-      el("div", {}, [
-        el("h2", { className: "card-title text-lg", text: title }),
-        subtitle ? el("p", { className: "text-sm text-base-content/60", text: subtitle }) : "",
-      ]),
-      body,
-    ]),
-  ]);
-}
-
-function stillToGetCard(report) {
-  const missing = missingDresses(report);
-  if (missing.length === 0) {
-    return sectionCard("All nine dresses obtained", null,
-      el("div", { role: "status", className: "alert alert-success alert-soft", text: "Nothing left to collect in Wall Market." }));
-  }
-  return sectionCard(`Still to get · ${missing.length}`,
-    "Set your Chapter 3 answer and Chapter 8 side quests first. Then one Chapter 9 clear can give a new dress to all three characters. Each choice only counts once you clear that chapter.",
-    el("ul", { className: "list rounded-box bg-base-100" }, missing.map(missingItem)));
+function summaryTip(missingCount) {
+  return missingCount === 0
+    ? el("p", { role: "status", className: "text-sm text-success", text: "All nine dresses obtained. Nothing left to collect in Wall Market." })
+    : el("p", { className: "text-sm text-base-content/70",
+        text: "Tip: set Chapter 3 and Chapter 8 first, then one Chapter 9 clear can give all three. A choice only counts once its chapter is cleared." });
 }
 
 function summaryHeader(report, file) {
-  return el("div", { className: "flex flex-wrap items-center justify-between gap-4" }, [
+  return el("div", { className: "flex flex-wrap items-end justify-between gap-x-4 gap-y-1" }, [
     el("div", {}, [
       el("p", { className: "text-sm text-base-content/60", text: `${file.name} · saved ${file.modifiedText}` }),
-      el("h2", { className: "text-2xl font-semibold tracking-tight", text: `${report.ownedTotal} of 9 dresses collected` }),
+      el("h2", { className: "text-xl font-semibold tracking-tight", text: `${report.ownedTotal} of 9 dresses collected` }),
     ]),
-    el("span", { className: "badge badge-lg badge-secondary", text: `Chapter ${report.chapter}` }),
+    el("span", { className: "badge badge-secondary", text: `Chapter ${report.chapter}` }),
+    el("div", { className: "basis-full" }, [summaryTip(missingDresses(report).length)]),
   ]);
 }
 
@@ -159,10 +131,5 @@ export function renderReport(report, file) {
   return [
     summaryHeader(report, file),
     el("div", { className: "grid gap-4 md:grid-cols-3" }, report.characters.map(characterCard)),
-    el("div", { className: "grid gap-4 lg:grid-cols-2" }, [
-      sectionCard("This playthrough will give", "Based on the choices currently in this save",
-        el("ul", { className: "list rounded-box bg-base-100" }, report.characters.map(upcomingRow))),
-      stillToGetCard(report),
-    ]),
   ];
 }

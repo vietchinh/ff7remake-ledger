@@ -88,8 +88,18 @@
 @layer components {
   /* M3 state layer: a translucent overlay of the content colour on hover/drag. */
   .drop-zone {
-    @apply relative flex cursor-pointer flex-col items-center gap-3 rounded-box border-2 border-dashed
-      border-base-content/25 bg-base-200 px-6 py-12 text-center transition-colors duration-200;
+    @apply relative flex cursor-pointer flex-col items-center gap-4 rounded-box border-2 border-dashed
+      border-base-content/25 bg-base-200 px-6 py-14 text-center transition-all duration-200;
+  }
+  /* After a save is loaded the zone shrinks to one row, leaving the screen for results. */
+  .drop-zone.is-compact {
+    @apply flex-row gap-4 py-3 text-left;
+  }
+  .drop-zone.is-compact .drop-icon {
+    @apply size-10;
+  }
+  .drop-zone.is-compact > .btn {
+    @apply ml-auto btn-sm;
   }
   .drop-zone:hover,
   .drop-zone.is-dragging {

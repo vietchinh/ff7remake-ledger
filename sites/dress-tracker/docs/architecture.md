@@ -34,13 +34,13 @@ classDiagram
         +el(tag, options, children) HTMLElement
         +dressName(dress) string
         -summaryHeader(report, file) Node
+        -summaryTip(missingCount) Node
         -characterCard(character) Node
         -dressRow(dress, owned) Node
+        -dressStatusIcon(owned) Node
+        -thisRunFooter(character) Node
+        -upcomingDescription(character) string
         -progressRing(owned, total) Node
-        -upcomingRow(character) Node
-        -stillToGetCard(report) Node
-        -missingItem(entry) Node
-        -sectionCard(title, subtitle, body) Node
         -icon(name, className) SVGElement
     }
 
@@ -94,19 +94,17 @@ This keeps the parts that matter testable. `tests/dress-report.test.js` builds f
 
 ## HTML skeleton (`index.html`)
 
-`index.html` is static. Only `#error` and `#results` change at runtime.
+`index.html` is static and designed to fit one screen (checked at 1280×800, 1366×768 and 1920×1080). At runtime only `#error` and `#results` change, and `#drop-zone` gets the `.is-compact` class. Technical background lives in this repo, not on the page.
 
 ```mermaid
 flowchart TB
-    body["body · bg-base-100"] --> header["header.navbar<br/>title + 'Runs offline' badge"]
-    body --> main["main"]
-    body --> footer["footer"]
-    main --> hero["section · h1 + intro"]
-    main --> drop["label#drop-zone.drop-zone<br/>(contains input#save-input)"]
+    body["body · bg-base-100"] --> main["main · min-h-dvh, one screen"]
+    main --> hdr["header<br/>h1 + one-line intro + 'How it works ↗' (repo link)"]
+    main --> drop["label#drop-zone.drop-zone<br/>(contains input#save-input)<br/>tall → .is-compact row once a save is loaded"]
     main --> error["div#error.alert<br/>hidden until a bad file"]
     main --> results["section#results<br/>hidden · filled by main.js"]
-    main --> faq["3 × details.collapse<br/>save location · how tracked · privacy"]
-    results -.-> generated["summaryHeader<br/>3 × characterCard<br/>upcoming card + still-to-get card"]
+    main --> footer["footer · mt-auto<br/>'Where is my save file?' details + licence line"]
+    results -.-> generated["summaryHeader (+ tip)<br/>3 × characterCard"]
 ```
 
 ## Build and deploy (UML deployment view)

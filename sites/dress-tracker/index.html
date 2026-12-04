@@ -10,27 +10,25 @@
 <link rel="stylesheet" href="app.css">
 <script type="module" src="src/main.js"></script>
 </head>
-<body class="min-h-screen bg-base-100 font-sans text-base-content antialiased">
-  <header class="navbar sticky top-0 z-10 bg-base-100/90 px-4 backdrop-blur sm:px-8">
-    <div class="flex-1">
-      <span class="text-lg font-semibold tracking-tight">FF7R Dress Tracker</span>
-    </div>
-    <span class="badge badge-soft badge-primary hidden sm:inline-flex">Runs offline in your browser</span>
-  </header>
-
-  <main class="mx-auto flex max-w-5xl flex-col gap-8 px-4 pb-16 pt-6 sm:px-8">
-    <section class="flex flex-col gap-3">
-      <h1 class="text-4xl font-normal tracking-tight sm:text-5xl">Which Wall Market dresses are you missing?</h1>
-      <p class="max-w-2xl text-lg text-base-content/70">Load a FINAL FANTASY VII REMAKE INTERGRADE (PC) save to see all nine dresses and what your current playthrough will give.</p>
-    </section>
+<body class="min-h-dvh bg-base-100 font-sans text-base-content antialiased">
+  <main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-5 px-4 py-6 sm:px-8">
+    <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+      <div>
+        <h1 class="text-3xl font-normal tracking-tight sm:text-4xl">Which Wall Market dresses are you missing?</h1>
+        <p class="text-base-content/70">Load a FINAL FANTASY VII REMAKE INTERGRADE (PC) save. It's read in your browser and never uploaded.</p>
+      </div>
+      <a class="link link-primary text-sm" href="https://github.com/vietchinh/ff7r-dress-tracker" rel="noopener">How it works ↗</a>
+    </header>
 
     <label id="drop-zone" class="drop-zone" for="save-input">
-      <span class="grid size-14 place-items-center rounded-full bg-secondary text-secondary-content" aria-hidden="true">
-        <svg viewBox="0 0 24 24" class="size-7"><path fill="currentColor" d="M5 20h14v-2H5v2Zm7-18-5.5 5.5 1.41 1.41L11 5.83V16h2V5.83l3.09 3.08 1.41-1.41L12 2Z"/></svg>
+      <span class="drop-icon grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-secondary-content" aria-hidden="true">
+        <svg viewBox="0 0 24 24" class="size-6"><path fill="currentColor" d="M5 20h14v-2H5v2Zm7-18-5.5 5.5 1.41 1.41L11 5.83V16h2V5.83l3.09 3.08 1.41-1.41L12 2Z"/></svg>
       </span>
-      <span class="text-lg font-medium">Drop your save here</span>
-      <span class="text-sm text-base-content/60">Use the newest <code class="rounded bg-base-300 px-1.5 py-0.5">ff7remake0NN.sav</code> (about 9 MB)</span>
-      <span class="btn btn-primary mt-2 px-6">Choose save file</span>
+      <span class="flex flex-col gap-1">
+        <span class="font-medium">Drop your save here</span>
+        <span class="text-sm text-base-content/60">The newest <code class="rounded bg-base-300 px-1.5 py-0.5">ff7remake0NN.sav</code>, about 9 MB</span>
+      </span>
+      <span class="btn btn-primary px-6">Choose save file</span>
       <input id="save-input" type="file" accept=".sav" class="sr-only">
     </label>
 
@@ -39,45 +37,19 @@
       <span id="error-text"></span>
     </div>
 
-    <section id="results" class="flex flex-col gap-6 outline-none" tabindex="-1" aria-live="polite" hidden></section>
+    <section id="results" class="flex flex-col gap-4 outline-none" tabindex="-1" aria-live="polite" hidden></section>
 
-    <section class="flex flex-col gap-3">
-      <details class="collapse collapse-arrow bg-base-200">
-        <summary class="collapse-title font-medium">Where is my save file?</summary>
-        <div class="collapse-content flex flex-col gap-2 text-sm text-base-content/80">
+    <footer class="mt-auto flex flex-col gap-2 text-sm text-base-content/60">
+      <details class="group">
+        <summary class="cursor-pointer select-none hover:text-base-content">Where is my save file?</summary>
+        <div class="mt-2 flex flex-col gap-1 text-base-content/80">
           <p><b>Windows:</b> <code class="break-all">Documents\My Games\FINAL FANTASY VII REMAKE\Steam\&lt;SteamID&gt;\</code></p>
-          <p><b>Linux / Steam Deck (Proton):</b> <code class="break-all">steamapps/compatdata/1462040/pfx/drive_c/users/steamuser/Documents/My Games/FINAL FANTASY VII REMAKE/Steam/&lt;SteamID&gt;/</code></p>
-          <p>Pick the newest <code>ff7remake0NN.sav</code>. The game writes choices into the save when it saves, so save in-game first.</p>
+          <p><b>Linux / Steam Deck:</b> <code class="break-all">steamapps/compatdata/1462040/pfx/drive_c/users/steamuser/Documents/My Games/FINAL FANTASY VII REMAKE/Steam/&lt;SteamID&gt;/</code></p>
+          <p>Save in-game first, so the file has your latest choices.</p>
         </div>
       </details>
-      <details class="collapse collapse-arrow bg-base-200">
-        <summary class="collapse-title font-medium">How does the game track dresses?</summary>
-        <div class="collapse-content flex flex-col gap-3 text-sm text-base-content/80">
-          <p>The in-game <b>Play Log</b> counts nine permanent story flags, <code>stfSeeChangeCloth_00</code>–<code>_08</code>. One is set for each dress a character wears at the end of Chapter 9, and Chapter Select or a new playthrough never clears them. They are story-flag bits 150–158. The story-flag bitfield starts at save offset <code>0x42780</code>.</p>
-          <div class="overflow-x-auto">
-            <table class="table table-sm">
-              <thead><tr><th></th><th>Dress 1</th><th>Dress 2</th><th>Dress 3</th></tr></thead>
-              <tbody>
-                <tr><th>Cloud</th><td><code>_00</code></td><td><code>_03</code></td><td><code>_06</code></td></tr>
-                <tr><th>Tifa</th><td><code>_01</code></td><td><code>_04</code></td><td><code>_07</code></td></tr>
-                <tr><th>Aerith</th><td><code>_02</code></td><td><code>_05</code></td><td><code>_08</code></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p>Which dress you get depends on earlier choices. Tifa's comes from the Chapter 3 bedroom answer (<code>stf030_SLUM7_Tifa_Costume1/2/3</code>). Aerith's comes from her Chapter 8 rank (<code>stf080_AerithDressRankA/B/C</code>). Cloud's is decided during Chapter 9.</p>
-        </div>
-      </details>
-      <details class="collapse collapse-arrow bg-base-200">
-        <summary class="collapse-title font-medium">Is my save uploaded anywhere?</summary>
-        <div class="collapse-content text-sm text-base-content/80">
-          <p>No. The file is read into memory with <code>File.arrayBuffer()</code> and never stored. The page's Content-Security-Policy blocks every network connection, image beacon and third-party script, so even a bug couldn't send it anywhere. You can check in your browser's DevTools Network tab.</p>
-        </div>
-      </details>
-    </section>
+      <p class="text-xs">Unofficial fan tool, not affiliated with Square Enix. GPL-3.0.</p>
+    </footer>
   </main>
-
-  <footer class="footer footer-center px-4 pb-10 text-xs text-base-content/60">
-    <p>Unofficial fan tool, not affiliated with Square Enix. GPL-3.0.</p>
-  </footer>
 </body>
 </html>
