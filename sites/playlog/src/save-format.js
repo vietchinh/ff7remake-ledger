@@ -14,11 +14,29 @@ export const SAVE_LAYOUT = Object.freeze({
   enemyRecordSize: 8,
 });
 
-// Bits in the first byte of an enemy record.
+// An enemy record is a uint32 of flags followed by a uint32 "Number Defeated".
+// Flag meanings were matched against the in-game Enemy Intel battle log of five
+// enemies (Hellhound, Trypapolis, Phantom, Rude, Crab Warden) and agree with
+// the masks the game's own code tests.
 export const ENEMY_RECORD_BITS = Object.freeze({
   intelCollected: 0x01, // Play Log "Enemy Intel Collected"
-  assessed: 0x02, // Play Log "Enemies Assessed"
+  assessed: 0x02, // Play Log "Enemies Assessed" / battle log "Assessed"
+  staggered: 0x20,
+  weaknessExploited: 0xfffc0, // any of bits 6-19 (one per weakness type)
+  struckByLimitBreak: 0x100000,
+  partCrippled: 0x200000,
+  skillLearned: 0x400000,
 });
+
+// Battle log entries in the order the game lists them.
+export const BATTLE_LOG_ENTRIES = Object.freeze([
+  { id: "assessed", label: "Assessed", mask: 0x02 },
+  { id: "staggered", label: "Staggered", mask: 0x20 },
+  { id: "partCrippled", label: "Part Crippled", mask: 0x200000 },
+  { id: "weaknessExploited", label: "Weakness Exploited", mask: 0xfffc0 },
+  { id: "struckByLimitBreak", label: "Struck by Limit Break", mask: 0x100000 },
+  { id: "skillLearned", label: "Skill Learned", mask: 0x400000 },
+]);
 
 // Play Log "Enemy Skills Learned": the four LearningSkill rows. Names and
 // descriptions are the game's own text; "how to learn" comes from guides

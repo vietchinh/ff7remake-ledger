@@ -1,7 +1,8 @@
 // Pure functions: save bytes in, plain report values out. No DOM, no I/O.
+import { ENEMY_AREAS } from "./data/enemy-areas.js";
 import { ENEMY_BOOK } from "./data/enemy-book.js";
 import { enemyIntelEntry } from "./enemy-names.js";
-import { ENEMY_RECORD_BITS, ENEMY_SKILLS, SAVE_LAYOUT } from "./save-format.js";
+import { BATTLE_LOG_ENTRIES, ENEMY_RECORD_BITS, ENEMY_SKILLS, SAVE_LAYOUT } from "./save-format.js";
 
 export class SaveFormatError extends Error {}
 
@@ -27,8 +28,19 @@ export function learnedSkillIds(bytes) {
   return new Set(end === -1 ? ids : ids.slice(0, end));
 }
 
-export function enemyRecordFlags(bytes, recordIndex) {
-  return bytes[SAVE_LAYOUT.enemyRecordsOffset + recordIndex * SAVE_LAYOUT.enemyRecordSize];
+/** An enemy record: uint32 flags, then uint32 number defeated (little-endian). */
+export function enemyRecord(bytes, recordIndex) {
+  const offset = SAVE_LAYOUT.enemyRecordsOffset + recordIndex * SAVE_LAYOUT.enemyRecordSize;
+  const view = new DataView(bytes.buffer, bytes.byteOffset + offset, SAVE_LAYOUT.enemyRecordSize);
+  return { flags: view.getUint32(0, true), defeated: view.getUint32(4, true) };
+}
+
+/** The battle log entries this record has achieved, in the game's order. */
+export function battleLog(record) {
+  return {
+    defeated: record.defeated,
+    achieved: BATTLE_LOG_ENTRIES.filter((entry) => (record.flags & entry.mask) !== 0).map((entry) => entry.id),
+  };
 }
 
 // Enemies without a known number go last.
@@ -46,11 +58,11 @@ function enemySkillsRow(bytes) {
 }
 
 function enemyBookRow(bytes, id, label, bit) {
-  const items = ENEMY_BOOK.map(([key, recordIndex]) => ({
-    key,
-    ...enemyIntelEntry(key),
-    done: (enemyRecordFlags(bytes, recordIndex) & bit) !== 0,
-  }));
+  const items = ENEMY_BOOK.map(([key, recordIndex]) => {
+    const record = enemyRecord(bytes, recordIndex);
+    const entry = enemyIntelEntry(key);
+    return { key, ...entry, areas: ENEMY_AREAS[entry.number] ?? [], done: (record.flags & bit) !== 0, battleLog: battleLog(record) };
+  });
   return playLogRow(id, label, items.toSorted(byIntelNumber));
 }
 

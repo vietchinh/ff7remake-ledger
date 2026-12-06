@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import { ENEMY_BOOK } from "../src/data/enemy-book.js";
 import { enemyIntelEntry } from "../src/enemy-names.js";
 import { ENEMY_INTEL } from "../src/data/enemy-names-en.js";
-import { buildPlayLogReport, learnedSkillIds, SaveFormatError } from "../src/playlog-report.js";
+import { battleLog, buildPlayLogReport, enemyRecord, learnedSkillIds, SaveFormatError } from "../src/playlog-report.js";
 import { ENEMY_RECORD_BITS, ENEMY_SKILLS, SAVE_LAYOUT } from "../src/save-format.js";
 
-function makeSave({ learnedSkills = [], enemyFlags = {} } = {}) {
+function makeSave({ learnedSkills = [], enemyFlags = {}, defeated = {} } = {}) {
   const bytes = new Uint8Array(SAVE_LAYOUT.size);
   bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
   const view = new DataView(bytes.buffer);
   learnedSkills.forEach((id, i) => view.setUint32(SAVE_LAYOUT.learnedSkillsOffset + i * 4, id, true));
-  Object.entries(enemyFlags).forEach(([recordIndex, flags]) => {
-    bytes[SAVE_LAYOUT.enemyRecordsOffset + Number(recordIndex) * SAVE_LAYOUT.enemyRecordSize] = flags;
-  });
+  const recordOffset = (i) => SAVE_LAYOUT.enemyRecordsOffset + Number(i) * SAVE_LAYOUT.enemyRecordSize;
+  Object.entries(enemyFlags).forEach(([i, flags]) => view.setUint32(recordOffset(i), flags, true));
+  Object.entries(defeated).forEach(([i, count]) => view.setUint32(recordOffset(i) + 4, count, true));
   return bytes;
 }
 
@@ -68,4 +68,27 @@ test("missing enemies are listed in Enemy Intel order", () => {
   const row = buildPlayLogReport(makeSave()).rows.find((r) => r.id === "enemy-intel");
   const numbers = row.items.map((item) => item.number);
   assert.deepEqual(numbers, [...numbers].sort((a, b) => a - b));
+});
+
+test("battle log matches the user's in-game screens (record flags + defeated count)", () => {
+  const screens = [
+    // [flags from the save, defeated, entries shown in-game]
+    [0x1040a3, 2, ["assessed", "staggered", "weaknessExploited", "struckByLimitBreak"]], // Hellhound
+    [0x100023, 4, ["assessed", "staggered", "struckByLimitBreak"]], // Trypapolis
+    [0x402063, 6, ["assessed", "staggered", "weaknessExploited", "skillLearned"]], // Phantom
+    [0x110027, 3, ["assessed", "staggered", "weaknessExploited", "struckByLimitBreak"]], // Rude
+    [0x208027, 1, ["assessed", "staggered", "partCrippled", "weaknessExploited"]], // Crab Warden
+  ];
+  screens.forEach(([flags, defeated, shown]) => assert.deepEqual(battleLog({ flags, defeated }), { defeated, achieved: shown }));
+});
+
+test("enemy records are read as uint32 flags + uint32 defeated", () => {
+  const save = makeSave({ enemyFlags: { 5: 0x1040a3 }, defeated: { 5: 2 } });
+  assert.deepEqual(enemyRecord(save, 5), { flags: 0x1040a3, defeated: 2 });
+});
+
+test("areas come from the enemy's intel number (Hellhound #072)", () => {
+  const row = buildPlayLogReport(makeSave()).rows.find((r) => r.id === "enemy-intel");
+  assert.deepEqual(row.items.find((i) => i.name === "Hellhound").areas, ["Sector 6 Slums (Post Collapse)"]);
+  assert.deepEqual(row.items.find((i) => i.name === "Weiss").areas, []);
 });

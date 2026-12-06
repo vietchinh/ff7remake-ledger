@@ -1,5 +1,5 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
-import { ENEMY_SKILL_PREREQUISITE } from "./save-format.js";
+import { BATTLE_LOG_ENTRIES, ENEMY_SKILL_PREREQUISITE } from "./save-format.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ICON_PATHS = {
@@ -72,6 +72,8 @@ function enemySkillsDetails(row) {
   ]);
 }
 
+const areasText = (areas) => (areas.length ? areas.join(", ") : "Area not listed in guides");
+
 function missingEnemiesDetails(row) {
   const missing = row.items.filter((item) => !item.done);
   if (missing.length === 0) {
@@ -82,14 +84,62 @@ function missingEnemiesDetails(row) {
     el("ul", { className: "grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3" },
       missing.map((item) => el("li", { className: "flex items-baseline gap-2", attrs: { title: item.key } }, [
         el("span", { className: "w-8 shrink-0 text-right text-xs tabular-nums text-base-content/50", text: item.number ? String(item.number).padStart(3, "0") : "" }),
-        item.name,
+        el("span", { className: "min-w-0" }, [
+          el("span", { className: "block", text: item.name }),
+          el("span", { className: "block text-xs text-base-content/60", text: areasText(item.areas) }),
+        ]),
       ]))),
+    el("p", { className: "text-xs text-base-content/50", text: "Areas from GameWith's enemy list, cross-checked against in-game Enemy Intel screens." }),
   ]);
+}
+
+const SHORT_LABELS = {
+  assessed: "Assessed", staggered: "Staggered", partCrippled: "Crippled",
+  weaknessExploited: "Weakness", struckByLimitBreak: "Limit Break", skillLearned: "Skill",
+};
+
+function tick(achieved, label) {
+  return achieved
+    ? el("span", { className: "text-success", attrs: { title: label, "aria-label": label } }, [icon("check", "inline size-4")])
+    : el("span", { className: "text-base-content/25", text: "·", attrs: { "aria-label": `not ${label}` } });
+}
+
+function battleLogRow(item) {
+  const achieved = new Set(item.battleLog.achieved);
+  return el("tr", { attrs: { title: item.key } }, [
+    el("td", { className: "tabular-nums text-base-content/50", text: item.number ? String(item.number).padStart(3, "0") : "" }),
+    el("td", { className: item.done ? "" : "text-base-content/50" }, [
+      el("span", { className: "block", text: item.name }),
+      el("span", { className: "block text-[0.7rem] text-base-content/50", text: areasText(item.areas) }),
+    ]),
+    el("td", { className: "text-right tabular-nums", text: String(item.battleLog.defeated) }),
+    ...BATTLE_LOG_ENTRIES.map((entry) => el("td", { className: "text-center" }, [tick(achieved.has(entry.id), entry.label)])),
+  ]);
+}
+
+function battleLogTable(items) {
+  const header = el("tr", {}, [
+    el("th", { text: "#" }), el("th", { text: "Enemy" }), el("th", { className: "text-right", text: "Defeated" }),
+    ...BATTLE_LOG_ENTRIES.map((entry) => el("th", { className: "text-center", text: SHORT_LABELS[entry.id] })),
+  ]);
+  return el("div", { className: "flex flex-col gap-2" }, [
+    el("h3", { className: "text-sm font-medium", text: "Battle log" }),
+    el("div", { className: "max-h-96 overflow-auto rounded-box bg-base-100" }, [
+      el("table", { className: "table table-xs table-pin-rows" }, [
+        el("thead", {}, [header]),
+        el("tbody", {}, items.map(battleLogRow)),
+      ]),
+    ]),
+  ]);
+}
+
+function enemyIntelDetails(row) {
+  return el("div", { className: "flex flex-col gap-4" }, [missingEnemiesDetails(row), battleLogTable(row.items)]);
 }
 
 const ROW_DETAILS = {
   "enemy-skills": enemySkillsDetails,
-  "enemy-intel": missingEnemiesDetails,
+  "enemy-intel": enemyIntelDetails,
   "enemies-assessed": missingEnemiesDetails,
 };
 
