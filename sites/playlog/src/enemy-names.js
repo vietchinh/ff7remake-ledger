@@ -1,7 +1,7 @@
-// Enemy display names: the game's own English names where known, otherwise a
-// tidied version of the internal key ("EN0000_01_SecuritySoldier_Senior" ->
-// "Security Soldier (Senior)").
-import { ENEMY_NAMES_EN } from "./data/enemy-names-en.js";
+// Enemy display data: the in-game Enemy Intel number and English name where
+// known, otherwise a tidied version of the internal key
+// ("EN0000_01_SecuritySoldier_Senior" -> "Security Soldier (Senior)").
+import { ENEMY_INTEL } from "./data/enemy-names-en.js";
 
 const SILENT_VARIANTS = new Set(["Standard", "Boss", "EnemyBook"]);
 
@@ -14,7 +14,8 @@ export function tidyInternalName(key) {
   return variant ? `${splitCamelCase(baseName)} (${variant})` : splitCamelCase(baseName);
 }
 
-/** @param {string} key internal key such as "SU0000_01_Ifrit_Boss" */
-export function enemyDisplayName(key, englishNames = ENEMY_NAMES_EN) {
-  return englishNames[key] ?? tidyInternalName(key);
+/** @returns {{number: number|null, name: string}} */
+export function enemyIntelEntry(key, intel = ENEMY_INTEL) {
+  const [number, name] = intel[key] ?? [null, tidyInternalName(key)];
+  return { number, name };
 }

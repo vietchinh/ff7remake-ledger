@@ -1,6 +1,6 @@
 // Pure functions: save bytes in, plain report values out. No DOM, no I/O.
 import { ENEMY_BOOK } from "./data/enemy-book.js";
-import { enemyDisplayName } from "./enemy-names.js";
+import { enemyIntelEntry } from "./enemy-names.js";
 import { ENEMY_RECORD_BITS, ENEMY_SKILLS, SAVE_LAYOUT } from "./save-format.js";
 
 export class SaveFormatError extends Error {}
@@ -31,6 +31,9 @@ export function enemyRecordFlags(bytes, recordIndex) {
   return bytes[SAVE_LAYOUT.enemyRecordsOffset + recordIndex * SAVE_LAYOUT.enemyRecordSize];
 }
 
+// Enemies without a known number go last.
+const byIntelNumber = (a, b) => (a.number ?? Infinity) - (b.number ?? Infinity);
+
 /** A Play Log row: done/total plus the items behind it, each marked done or not. */
 function playLogRow(id, label, items) {
   return { id, label, done: items.filter((item) => item.done).length, total: items.length, items };
@@ -43,11 +46,12 @@ function enemySkillsRow(bytes) {
 }
 
 function enemyBookRow(bytes, id, label, bit) {
-  return playLogRow(id, label, ENEMY_BOOK.map(([key, recordIndex]) => ({
+  const items = ENEMY_BOOK.map(([key, recordIndex]) => ({
     key,
-    name: enemyDisplayName(key),
+    ...enemyIntelEntry(key),
     done: (enemyRecordFlags(bytes, recordIndex) & bit) !== 0,
-  })));
+  }));
+  return playLogRow(id, label, items.toSorted(byIntelNumber));
 }
 
 /** @param {Uint8Array} bytes raw contents of an ff7remake0NN.sav file */

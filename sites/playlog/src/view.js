@@ -80,8 +80,8 @@ function missingEnemiesDetails(row) {
   return el("div", { className: "flex flex-col gap-2" }, [
     el("p", { className: "text-sm text-base-content/70", text: `Missing (${missing.length}):` }),
     el("ul", { className: "grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3" },
-      missing.map((item) => el("li", { className: "flex items-center gap-2", attrs: { title: item.key } }, [
-        el("span", { className: "size-1.5 shrink-0 rounded-full bg-base-content/40", attrs: { "aria-hidden": "true" } }),
+      missing.map((item) => el("li", { className: "flex items-baseline gap-2", attrs: { title: item.key } }, [
+        el("span", { className: "w-8 shrink-0 text-right text-xs tabular-nums text-base-content/50", text: item.number ? String(item.number).padStart(3, "0") : "" }),
         item.name,
       ]))),
   ]);

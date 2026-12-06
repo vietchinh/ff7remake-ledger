@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ENEMY_BOOK } from "../src/data/enemy-book.js";
-import { enemyDisplayName } from "../src/enemy-names.js";
-import { ENEMY_NAMES_EN } from "../src/data/enemy-names-en.js";
+import { enemyIntelEntry } from "../src/enemy-names.js";
+import { ENEMY_INTEL } from "../src/data/enemy-names-en.js";
 import { buildPlayLogReport, learnedSkillIds, SaveFormatError } from "../src/playlog-report.js";
 import { ENEMY_RECORD_BITS, ENEMY_SKILLS, SAVE_LAYOUT } from "../src/save-format.js";
 
@@ -50,15 +50,22 @@ test("intel and assessed read bit 0 and bit 1 of each enemy record", () => {
   assert.equal(rowById(report, "enemy-intel").total, 115);
 });
 
-test("enemy names: game's English names, tidied internal name as fallback", () => {
-  assert.equal(enemyDisplayName("EN2016_00_Morbol_Standard"), "Malboro");
-  assert.equal(enemyDisplayName("EN1000_00_1stray_Standard"), "Sentry Ray");
-  assert.equal(enemyDisplayName("SU0005_02_Bahamut_Praeco"), "Whisper Bahamut");
-  assert.equal(enemyDisplayName("EN9999_00_SomeNewEnemy_Hard", {}), "Some New Enemy (Hard)");
+test("enemy intel entries: number and English name, tidied fallback", () => {
+  assert.deepEqual(enemyIntelEntry("EN2016_00_Morbol_Standard"), { number: 74, name: "Malboro" });
+  assert.deepEqual(enemyIntelEntry("EN0008_04_Vice_UniqueStandard"), { number: 42, name: "Butch" });
+  assert.deepEqual(enemyIntelEntry("EN2015_04_Bomb_Shadow").number, 101);
+  assert.deepEqual(enemyIntelEntry("EN9999_00_SomeNewEnemy_Hard", {}), { number: null, name: "Some New Enemy (Hard)" });
 });
 
-test("every counted enemy has a unique English name", () => {
-  const names = ENEMY_BOOK.map(([key]) => ENEMY_NAMES_EN[key]);
-  assert.ok(names.every(Boolean));
-  assert.equal(new Set(names).size, ENEMY_BOOK.length);
+test("every counted enemy has a unique intel number 1..115 and a unique name", () => {
+  const entries = ENEMY_BOOK.map(([key]) => ENEMY_INTEL[key]);
+  assert.ok(entries.every(Boolean));
+  assert.deepEqual(entries.map(([n]) => n).sort((a, b) => a - b), Array.from({ length: 115 }, (_, i) => i + 1));
+  assert.equal(new Set(entries.map(([, name]) => name)).size, 115);
+});
+
+test("missing enemies are listed in Enemy Intel order", () => {
+  const row = buildPlayLogReport(makeSave()).rows.find((r) => r.id === "enemy-intel");
+  const numbers = row.items.map((item) => item.number);
+  assert.deepEqual(numbers, [...numbers].sort((a, b) => a - b));
 });
