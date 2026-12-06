@@ -1,6 +1,6 @@
 // Pure functions: save bytes in, plain report values out. No DOM, no I/O.
 import { ENEMY_BOOK } from "./data/enemy-book.js";
-import { readableEnemyName } from "./enemy-names.js";
+import { enemyDisplayName } from "./enemy-names.js";
 import { ENEMY_RECORD_BITS, ENEMY_SKILLS, SAVE_LAYOUT } from "./save-format.js";
 
 export class SaveFormatError extends Error {}
@@ -45,7 +45,7 @@ function enemySkillsRow(bytes) {
 function enemyBookRow(bytes, id, label, bit) {
   return playLogRow(id, label, ENEMY_BOOK.map(([key, recordIndex]) => ({
     key,
-    name: readableEnemyName(key),
+    name: enemyDisplayName(key),
     done: (enemyRecordFlags(bytes, recordIndex) & bit) !== 0,
   })));
 }

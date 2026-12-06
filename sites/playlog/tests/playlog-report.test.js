@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ENEMY_BOOK } from "../src/data/enemy-book.js";
-import { readableEnemyName } from "../src/enemy-names.js";
+import { enemyDisplayName } from "../src/enemy-names.js";
+import { ENEMY_NAMES_EN } from "../src/data/enemy-names-en.js";
 import { buildPlayLogReport, learnedSkillIds, SaveFormatError } from "../src/playlog-report.js";
 import { ENEMY_RECORD_BITS, ENEMY_SKILLS, SAVE_LAYOUT } from "../src/save-format.js";
 
@@ -49,9 +50,15 @@ test("intel and assessed read bit 0 and bit 1 of each enemy record", () => {
   assert.equal(rowById(report, "enemy-intel").total, 115);
 });
 
-test("readable enemy names", () => {
-  assert.equal(readableEnemyName("EN0000_01_SecuritySoldier_Senior"), "Security Soldier (Senior)");
-  assert.equal(readableEnemyName("EN2016_00_Morbol_Standard"), "Malboro");
-  assert.equal(readableEnemyName("SU0000_01_Ifrit_Boss"), "Ifrit (summon battle)");
-  assert.equal(readableEnemyName("EB0029_00_FeelerPraeco_MiniSword"), "Whisper (Mini Sword)");
+test("enemy names: game's English names, tidied internal name as fallback", () => {
+  assert.equal(enemyDisplayName("EN2016_00_Morbol_Standard"), "Malboro");
+  assert.equal(enemyDisplayName("EN1000_00_1stray_Standard"), "Sentry Ray");
+  assert.equal(enemyDisplayName("SU0005_02_Bahamut_Praeco"), "Whisper Bahamut");
+  assert.equal(enemyDisplayName("EN9999_00_SomeNewEnemy_Hard", {}), "Some New Enemy (Hard)");
+});
+
+test("every counted enemy has a unique English name", () => {
+  const names = ENEMY_BOOK.map(([key]) => ENEMY_NAMES_EN[key]);
+  assert.ok(names.every(Boolean));
+  assert.equal(new Set(names).size, ENEMY_BOOK.length);
 });
