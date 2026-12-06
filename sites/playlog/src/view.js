@@ -130,8 +130,7 @@ function battleLogTable(items) {
     ...BATTLE_LOG_ENTRIES.map((entry) => el("th", { className: "text-center", text: SHORT_LABELS[entry.id] })),
   ]);
   return el("div", { className: "flex flex-col gap-2" }, [
-    el("h3", { className: "text-sm font-medium", text: "Battle log" }),
-    el("div", { className: "max-h-96 overflow-auto rounded-box bg-base-100" }, [
+    el("div", { className: "max-h-[28rem] overflow-auto rounded-box bg-base-100" }, [
       el("table", { className: "table table-xs table-pin-rows" }, [
         el("thead", {}, [header]),
         el("tbody", {}, items.map(battleLogRow)),
@@ -140,13 +139,22 @@ function battleLogTable(items) {
   ]);
 }
 
-function enemyIntelDetails(row) {
-  return el("div", { className: "flex flex-col gap-4" }, [missingEnemiesDetails(row), battleLogTable(row.items)]);
+const totalDefeated = (items) => items.reduce((sum, item) => sum + item.battleLog.defeated, 0);
+
+/** Its own dropdown, separate from the Play Log rows (the game shows it per enemy in Enemy Intel). */
+function battleLogSection(items) {
+  return el("details", { className: "collapse collapse-arrow bg-base-200" }, [
+    el("summary", { className: "collapse-title flex items-baseline justify-between gap-4 pe-12" }, [
+      el("span", { className: "font-medium", text: "Battle Log" }),
+      el("span", { className: "text-sm tabular-nums text-base-content/70", text: `${totalDefeated(items).toLocaleString()} enemies defeated` }),
+    ]),
+    el("div", { className: "collapse-content" }, [battleLogTable(items)]),
+  ]);
 }
 
 const ROW_DETAILS = {
   "enemy-skills": enemySkillsDetails,
-  "enemy-intel": enemyIntelDetails,
+  "enemy-intel": missingEnemiesDetails,
   "enemies-assessed": missingEnemiesDetails,
 };
 
@@ -157,6 +165,12 @@ function playLogRow(row) {
   ]);
 }
 
+// The Play Log rows, with the Battle Log dropdown placed after the two enemy rows.
+function playLogSections(report) {
+  const enemyIntel = report.rows.find((row) => row.id === "enemy-intel");
+  return report.rows.flatMap((row) => (row.id === "enemies-assessed" ? [playLogRow(row), battleLogSection(enemyIntel.items)] : [playLogRow(row)]));
+}
+
 /** @param file {{name: string, modifiedText: string}} */
 export function renderReport(report, file) {
   return [
@@ -164,6 +178,6 @@ export function renderReport(report, file) {
       el("p", { className: "text-sm text-base-content/60", text: `${file.name} · saved ${file.modifiedText}` }),
       el("span", { className: "badge badge-secondary", text: `Chapter ${report.chapter}` }),
     ]),
-    el("div", { className: "flex flex-col gap-2" }, report.rows.map(playLogRow)),
+    el("div", { className: "flex flex-col gap-2" }, playLogSections(report)),
   ];
 }
