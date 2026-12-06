@@ -72,7 +72,14 @@ function enemySkillsDetails(row) {
   ]);
 }
 
-const areasText = (areas) => (areas.length ? areas.join(", ") : "Area not listed in guides");
+// One chip per area, like the separate rows of the in-game "Areas Encountered" list.
+function areaChips(areas) {
+  if (areas.length === 0) {
+    return el("span", { className: "text-xs text-base-content/50", text: "Area not listed in guides" });
+  }
+  return el("span", { className: "mt-0.5 flex flex-wrap gap-1", attrs: { "aria-label": `Areas: ${areas.join(", ")}` } },
+    areas.map((area) => el("span", { className: "badge badge-xs h-auto whitespace-nowrap bg-base-300 px-1.5 py-0.5 text-[0.7rem] text-base-content/80", text: area })));
+}
 
 function missingEnemiesDetails(row) {
   const missing = row.items.filter((item) => !item.done);
@@ -86,7 +93,7 @@ function missingEnemiesDetails(row) {
         el("span", { className: "w-8 shrink-0 text-right text-xs tabular-nums text-base-content/50", text: item.number ? String(item.number).padStart(3, "0") : "" }),
         el("span", { className: "min-w-0" }, [
           el("span", { className: "block", text: item.name }),
-          el("span", { className: "block text-xs text-base-content/60", text: areasText(item.areas) }),
+          areaChips(item.areas),
         ]),
       ]))),
     el("p", { className: "text-xs text-base-content/50", text: "Areas from GameWith's enemy list, cross-checked against in-game Enemy Intel screens." }),
@@ -108,9 +115,9 @@ function battleLogRow(item) {
   const achieved = new Set(item.battleLog.achieved);
   return el("tr", { attrs: { title: item.key } }, [
     el("td", { className: "tabular-nums text-base-content/50", text: item.number ? String(item.number).padStart(3, "0") : "" }),
-    el("td", { className: item.done ? "" : "text-base-content/50" }, [
+    el("td", { className: `min-w-72 ${item.done ? "" : "text-base-content/50"}` }, [
       el("span", { className: "block", text: item.name }),
-      el("span", { className: "block text-[0.7rem] text-base-content/50", text: areasText(item.areas) }),
+      areaChips(item.areas),
     ]),
     el("td", { className: "text-right tabular-nums", text: String(item.battleLog.defeated) }),
     ...BATTLE_LOG_ENTRIES.map((entry) => el("td", { className: "text-center" }, [tick(achieved.has(entry.id), entry.label)])),
