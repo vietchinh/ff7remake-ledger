@@ -93,7 +93,7 @@
   }
   /* After a save is loaded the zone shrinks to one row, leaving the screen for results. */
   .drop-zone.is-compact {
-    @apply flex-row gap-4 py-3 text-left;
+    @apply flex-row flex-wrap gap-4 py-3 text-left;
   }
   .drop-zone.is-compact .drop-icon {
     @apply size-10;
@@ -133,6 +133,90 @@
   .answer.is-chosen {
     @apply font-semibold text-primary;
   }
+  .guide {
+    @apply mt-1;
+  }
+
+  /* Timeline layout: a spine with a numbered node per chapter. */
+  .timeline-flow {
+    @apply relative flex flex-col gap-2;
+  }
+  .timeline-flow::before {
+    content: "";
+    @apply absolute top-4 bottom-4 left-[1.0625rem] w-0.5 bg-primary/30;
+  }
+  .milestone-head {
+    @apply relative flex cursor-pointer list-none items-center gap-3 py-1 select-none;
+  }
+  .milestone-head::-webkit-details-marker {
+    display: none;
+  }
+  .milestone-dot {
+    @apply z-10 grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-content transition-transform;
+  }
+  .milestone-head:hover .milestone-dot {
+    @apply scale-110;
+  }
+  .milestone.is-unreached .milestone-dot {
+    @apply border-2 border-dashed border-base-content/30 bg-base-100 text-base-content/60;
+  }
+  .milestone-body:not([open]) .milestone-dot {
+    @apply ring-4 ring-primary/20;
+  }
+  .steps-list {
+    @apply flex flex-col gap-2 pt-1 pb-3 ps-12;
+  }
+  .step {
+    @apply relative flex flex-col gap-1.5 rounded-2xl bg-base-200 px-4 py-2.5;
+  }
+  /* Connector from the spine to each step. */
+  .step::before {
+    content: "";
+    @apply absolute top-5 -left-[1.875rem] h-0.5 w-[1.875rem] bg-primary/30;
+  }
+  .step.is-unreached {
+    @apply border border-dashed border-base-content/20 bg-transparent;
+  }
+  /* A fork: a bar across the top, one drop per answer; the taken one is lit. */
+  .fork {
+    @apply relative flex w-fit max-w-full flex-wrap gap-x-2 gap-y-3 pt-3;
+  }
+  .fork::before {
+    content: "";
+    @apply absolute top-0 right-4 left-4 h-0.5 bg-base-content/15;
+  }
+  .branch {
+    @apply relative rounded-lg border border-base-content/15 px-2.5 py-1 text-sm text-base-content/60 transition-colors;
+  }
+  .branch::before {
+    content: "";
+    @apply absolute -top-3 left-1/2 h-3 w-0.5 bg-base-content/15;
+  }
+  .branch:hover {
+    @apply border-base-content/40 text-base-content;
+  }
+  .branch.is-taken {
+    @apply border-primary bg-primary font-semibold text-primary-content;
+  }
+  .branch.is-taken::before {
+    @apply bg-primary;
+  }
+  .task-chip {
+    @apply flex items-center gap-1.5 rounded-lg bg-base-100 px-2 py-1 text-sm;
+  }
+  .task-chip-status {
+    @apply rounded px-1.5 text-xs text-base-content/60;
+  }
+  .task-chip.is-done .task-chip-status {
+    @apply bg-success/15 text-success;
+  }
+  .task-chip.is-missed .task-chip-status {
+    @apply bg-warning/15 text-warning;
+  }
+  .task-chip.is-notReached {
+    @apply border border-dashed border-base-content/20 bg-transparent text-base-content/60;
+  }
+
   /* Spoiler view: entries the save hasn't reached sit back a little. */
   .entry.is-unreached {
     @apply border border-dashed border-base-content/20 bg-transparent;

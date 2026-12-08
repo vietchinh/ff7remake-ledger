@@ -120,6 +120,24 @@ export const CHAPTERS = Object.freeze([
         title: "Who joined Cloud on the sleepless night",
         note: "Marks every version you've seen, in any playthrough.",
         multiple: true,
+        // Only what at least two guides agree on (RPG Site, Inverse, GameRant;
+        // GameSpot's guide is the user's pick but refuses automated reads).
+        guide: {
+          title: "How to see each version",
+          steps: [
+            "Who comes depends on how much Cloud did with Tifa and with Aerith earlier on.",
+            "Tifa: finish Tifa's odd jobs in Chapter 3, and check on Tifa first in the Chapter 10 sewers.",
+            "Aerith: finish Aerith's odd jobs in Chapter 8, and check on Aerith first in the Chapter 10 sewers.",
+            "Barret: do only one or two of those odd jobs in each chapter.",
+            "If you finish them all, the Chapter 10 pick decides between Tifa and Aerith.",
+          ],
+          sources: [
+            { label: "GameSpot", url: "https://www.gamespot.com/articles/ff7-remake-chapter-14-resolution-guide-how-to-unlo/1100-6476150/" },
+            { label: "RPG Site", url: "https://www.rpgsite.net/feature/9642-final-fantasy-vii-remake-choices-guide-consequences-for-every-branching-choice-decision" },
+            { label: "Inverse", url: "https://www.inverse.com/gaming/final-fantasy-7-remake-chapter-14-resolutions-cutscenes-date-affection" },
+            { label: "GameRant", url: "https://gamerant.com/final-fantasy-7-remake-chapter-14-resolution-scene/" },
+          ],
+        },
         answers: [
           { label: "Tifa", flags: [6244] },
           { label: "Aerith", flags: [6246] },

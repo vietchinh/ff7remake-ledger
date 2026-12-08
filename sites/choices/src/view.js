@@ -32,6 +32,20 @@ function answerList(answers, multiple) {
 
 const noteNode = (note) => (note ? [el("p", { className: "text-sm text-base-content/60", text: note })] : []);
 
+// An optional, collapsed walkthrough from guides, with its sources.
+function guideNode(guide) {
+  if (!guide) return [];
+  const sources = guide.sources.flatMap((source, i) => [
+    ...(i === 0 ? [] : [", "]),
+    el("a", { className: "link", text: source.label, attrs: { href: source.url, rel: "noopener noreferrer", target: "_blank" } }),
+  ]);
+  return [el("details", { className: "guide" }, [
+    el("summary", { className: "cursor-pointer select-none text-sm font-medium text-primary" }, [guide.title, el("span", { className: "font-normal text-base-content/60", text: " (guide, spoilers)" })]),
+    el("ul", { className: "mt-1 list-disc ps-5 text-sm text-base-content/80" }, guide.steps.map((step) => el("li", { text: step }))),
+    el("p", { className: "mt-1 text-xs text-base-content/60" }, ["From guides: ", ...sources, "."]),
+  ])];
+}
+
 function choiceTitle(entry) {
   return entry.reached
     ? el("p", { className: "font-medium", text: entry.title })
@@ -39,7 +53,7 @@ function choiceTitle(entry) {
 }
 
 function choiceItem(entry) {
-  return el("li", { className: `entry ${entry.reached ? "" : "is-unreached"}` }, [choiceTitle(entry), answerList(entry.answers, entry.multiple), ...noteNode(entry.note)]);
+  return el("li", { className: `entry ${entry.reached ? "" : "is-unreached"}` }, [choiceTitle(entry), answerList(entry.answers, entry.multiple), ...noteNode(entry.note), ...guideNode(entry.guide)]);
 }
 
 function taskItem(entry) {
@@ -71,6 +85,61 @@ function chapterCard(chapter) {
   ]);
 }
 
+// ---- Timeline layout: one spine down the page, a node per chapter, and each
+// choice drawn as a fork whose taken branch is lit. Chapters fold on click.
+
+function fork(entry) {
+  const mark = entry.multiple ? " (yes)" : " (your answer)";
+  return el("div", { className: "fork", attrs: { role: "list" } }, entry.answers.map(({ label, chosen }) =>
+    el("span", { className: `branch ${chosen ? "is-taken" : ""}`, attrs: { role: "listitem" } },
+      chosen ? [label, el("span", { className: "sr-only", text: mark })] : [label])));
+}
+
+function timelineChoice(entry) {
+  return el("li", { className: `step step-choice ${entry.reached ? "" : "is-unreached"}` }, [
+    choiceTitle(entry), fork(entry), ...noteNode(entry.note), ...guideNode(entry.guide),
+  ]);
+}
+
+function timelineTasks(group) {
+  return el("li", { className: "step step-tasks" }, [
+    el("p", { className: "text-xs font-medium uppercase tracking-wide text-primary", text: group.label }),
+    el("ul", { className: "flex flex-wrap gap-1.5" }, group.entries.map((entry) => {
+      const badge = TASK_BADGES[entry.status];
+      return el("li", { className: `task-chip is-${entry.status}`, attrs: { title: badge.text } }, [
+        el("span", { text: entry.title }), el("span", { className: "task-chip-status", text: badge.text }),
+      ]);
+    })),
+  ]);
+}
+
+// Choices are steps of their own; a category's tasks share one step.
+const timelineSteps = (chapter) => chapter.categories.flatMap((group) =>
+  group.entries[0].kind === "choice" ? group.entries.map(timelineChoice) : [timelineTasks(group)]);
+
+function timelineChapter(chapter) {
+  return el("li", { className: `milestone ${chapter.reached ? "" : "is-unreached"}` }, [
+    el("details", { className: "milestone-body", attrs: { open: "" } }, [
+      el("summary", { className: "milestone-head" }, [
+        el("span", { className: "milestone-dot", attrs: { "aria-hidden": "true" }, text: String(chapter.number) }),
+        el("span", { className: "flex flex-wrap items-baseline gap-x-3" }, [
+          el("span", { className: "text-base-content/60", text: `Chapter ${chapter.number}` }),
+          el("span", { className: "font-medium", text: chapter.title }),
+          ...(chapter.reached ? [] : [notReachedBadge()]),
+        ]),
+      ]),
+      el("ol", { className: "steps-list" }, timelineSteps(chapter)),
+    ]),
+  ]);
+}
+
+const timeline = (chapters) => el("ol", { className: "timeline-flow" }, chapters.map(timelineChapter));
+
+const LAYOUTS = {
+  dropdowns: (chapters) => el("div", { className: "flex flex-col gap-2" }, chapters.map(chapterCard)),
+  timeline,
+};
+
 function summaryLine(file) {
   return el("p", { className: "text-sm text-base-content/70" }, [
     el("span", { className: "font-medium text-base-content", text: file.name }),
@@ -99,11 +168,13 @@ const fullMapNote = (fromSave) =>
 
 const emptyNote = () => el("p", { className: "text-base-content/70", text: "Nothing to show yet. Play on, save, and load the new save." });
 
-/** @param file {{name: string, modifiedText: string} | null} null when no save is loaded @returns {Node[]} */
-export function renderReport(report, file) {
-  const body = report.chapters.length > 0
-    ? [el("div", { className: "flex flex-col gap-2" }, report.chapters.map(chapterCard))]
-    : [emptyNote()];
+/**
+ * @param file {{name: string, modifiedText: string} | null} null when no save is loaded
+ * @param {{layout?: "dropdowns" | "timeline"}} [options]
+ * @returns {Node[]}
+ */
+export function renderReport(report, file, { layout = "dropdowns" } = {}) {
+  const body = report.chapters.length > 0 ? [LAYOUTS[layout](report.chapters)] : [emptyNote()];
   const notes = [
     ...(report.showAll ? [fullMapNote(report.fromSave)] : []),
     ...(report.inProgressChapter ? [inProgressNote(report.inProgressChapter)] : []),

@@ -20,7 +20,7 @@ class ShimElement {
 
   /** Text of this element, with block-level children on their own lines. */
   get lines() {
-    const blocks = new Set(["P", "LI", "H3", "SUMMARY", "SECTION", "DETAILS", "DIV", "UL"]);
+    const blocks = new Set(["P", "LI", "H3", "SUMMARY", "SECTION", "DETAILS", "DIV", "UL", "OL"]);
     const own = [];
     let inline = "";
     for (const child of this.children) {

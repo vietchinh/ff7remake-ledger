@@ -9,7 +9,10 @@ const ui = {
   errorText: document.getElementById("error-text"),
   results: document.getElementById("results"),
   showAll: document.getElementById("show-all"),
+  layoutRadios: [...document.querySelectorAll('input[name="layout"]')],
 };
+
+const selectedLayout = () => ui.layoutRadios.find((radio) => radio.checked)?.value ?? "dropdowns";
 
 // The loaded save, kept in memory only so the spoiler switch can re-render it.
 let loaded = null; // { bytes: Uint8Array, file: { name, modifiedText } }
@@ -38,10 +41,11 @@ function hideReport() {
 // the full map without a save, or nothing.
 function render({ focus = false } = {}) {
   const showAll = ui.showAll.checked;
+  const options = { layout: selectedLayout() };
   if (loaded) {
-    showReport(renderReport(buildChoiceReport(loaded.bytes, { showAll }), loaded.file), { focus });
+    showReport(renderReport(buildChoiceReport(loaded.bytes, { showAll }), loaded.file, options), { focus });
   } else if (showAll) {
-    showReport(renderReport(buildFullMap(), null), { focus });
+    showReport(renderReport(buildFullMap(), null, options), { focus });
   } else {
     hideReport();
   }
@@ -80,3 +84,4 @@ function wireDropZone() {
 
 wireDropZone();
 ui.showAll.addEventListener("change", () => render());
+ui.layoutRadios.forEach((radio) => radio.addEventListener("change", () => render()));

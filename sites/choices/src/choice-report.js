@@ -54,7 +54,7 @@ function evaluateChoice(entry, isSet) {
   // A single-answer question with several answer flags set is a save we don't
   // understand; leave it out rather than mark two answers as "yours".
   if (!entry.multiple && answers.filter((answer) => answer.chosen).length > 1) return null;
-  return { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note: entry.note, multiple: Boolean(entry.multiple), answers, reached: true };
+  return { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note: entry.note, guide: entry.guide, multiple: Boolean(entry.multiple), answers, reached: true };
 }
 
 function taskStatus(entry, isSet) {
@@ -80,7 +80,7 @@ export function evaluateEntry(entry, isSet) {
 function notReachedEntry(entry) {
   const shared = { kind: entry.kind, id: entry.id, category: entry.category, title: entry.title, note: entry.note, reached: false };
   return entry.kind === "choice"
-    ? { ...shared, multiple: Boolean(entry.multiple), answers: entry.answers.map(({ label }) => ({ label, chosen: false })) }
+    ? { ...shared, guide: entry.guide, multiple: Boolean(entry.multiple), answers: entry.answers.map(({ label }) => ({ label, chosen: false })) }
     : { ...shared, status: "notReached" };
 }
 
