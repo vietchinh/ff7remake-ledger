@@ -13,19 +13,22 @@
 <body class="min-h-dvh bg-base-100 font-sans text-base-content antialiased">
   <main class="mx-auto flex min-h-dvh max-w-5xl flex-col gap-3 px-4 py-4 sm:px-8">
     <header>
-      <h1 class="text-2xl font-normal tracking-tight sm:text-3xl">FF7R Play Log</h1>
-      <p class="text-base-content/80">Your FINAL FANTASY VII REMAKE INTERGRADE (PC) Play Log, read from a save, plus what's still missing. The save is read in your browser and never uploaded.</p>
+      <h1 class="text-2xl font-normal tracking-tight text-balance sm:text-3xl">FF7R Play Log</h1>
+      <p class="text-pretty text-base-content/80">Your FINAL FANTASY VII REMAKE INTERGRADE (PC) Play Log, read from a save, plus what's still missing. The save is read in your browser and never uploaded.</p>
     </header>
 
-    <label id="drop-zone" class="drop-zone" for="save-input">
-      <span class="drop-icon grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-secondary-content" aria-hidden="true">
+    <!-- daisyUI card-dash as the drop target. After a save loads, main.js sets
+         data-compact and the card shrinks to one row (on phones: title + button only).
+         Hover and drag-over use the M3 state layer: primary at 8%. -->
+    <label id="drop-zone" for="save-input" class="group card card-dash cursor-pointer items-center gap-4 transition-colors duration-200 border-base-content/40 bg-base-200 px-6 py-14 text-center hover:border-primary hover:bg-primary/8 data-dragging:border-primary data-dragging:bg-primary/8 data-compact:flex-row data-compact:flex-wrap data-compact:gap-x-4 data-compact:gap-y-2 data-compact:py-3 data-compact:text-start max-sm:data-compact:py-2 max-sm:data-compact:ps-5 max-sm:data-compact:pe-2">
+      <span class="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-secondary-content group-data-compact:size-10 max-sm:group-data-compact:hidden" aria-hidden="true">
         <svg viewBox="0 0 24 24" class="size-6"><path fill="currentColor" d="M5 20h14v-2H5v2Zm7-18-5.5 5.5 1.41 1.41L11 5.83V16h2V5.83l3.09 3.08 1.41-1.41L12 2Z"/></svg>
       </span>
       <span class="flex flex-col gap-1">
-        <span class="drop-title font-medium">Drop your save here</span>
-        <span class="drop-hint text-sm text-base-content/70">The newest <code class="rounded bg-base-300 px-1.5 py-0.5">ff7remake0NN.sav</code>, about 9 MB</span>
+        <span class="font-medium max-sm:group-data-compact:text-sm">Drop your save here</span>
+        <span class="text-sm text-base-content/70 max-sm:group-data-compact:hidden">The newest <code class="rounded bg-base-300 px-1.5 py-0.5">ff7remake0NN.sav</code>, about 9 MB</span>
       </span>
-      <span class="btn btn-primary px-6">Choose save file</span>
+      <span class="btn btn-primary px-6 font-medium group-data-compact:ms-auto">Choose save file</span>
       <input id="save-input" type="file" accept=".sav" class="sr-only">
     </label>
 
@@ -37,12 +40,14 @@
     <section id="results" class="flex flex-col gap-2 outline-none" tabindex="-1" aria-labelledby="results-heading" hidden></section>
 
     <footer class="mt-auto flex flex-wrap items-start justify-between gap-x-6 gap-y-2 text-sm text-base-content/70">
-      <details>
-        <summary class="-ms-2 flex w-fit cursor-pointer list-none items-center gap-1 rounded-field py-3 ps-1 pe-3 select-none hover:text-base-content sm:py-1">
-          <svg viewBox="0 0 24 24" class="size-5 shrink-0 transition-[rotate] duration-200 rtl:-scale-x-100" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+      <details class="group">
+        <!-- A daisyUI ghost button (M3 text button) with its own hover layer: a 40px
+             target on phones, the 32px small size where a pointer is likely. -->
+        <summary class="btn btn-ghost -ms-4 gap-1 text-sm font-normal sm:btn-sm sm:-ms-3 text-base-content/80 hover:text-base-content [&::-webkit-details-marker]:hidden">
+          <svg viewBox="0 0 24 24" class="size-5 shrink-0 transition-[rotate] duration-200 group-open:rotate-90 rtl:-scale-x-100" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
           Where is my save file?
         </summary>
-        <div class="mt-2 flex flex-col gap-1 text-base-content/80">
+        <div class="mt-1 flex flex-col gap-1 text-pretty text-base-content/80">
           <p><b>Windows:</b> <code class="break-all">Documents\My Games\FINAL FANTASY VII REMAKE\Steam\&lt;SteamID&gt;\</code></p>
           <p><b>Linux / Steam Deck:</b> <code class="break-all">steamapps/compatdata/1462040/pfx/drive_c/users/steamuser/Documents/My Games/FINAL FANTASY VII REMAKE/Steam/&lt;SteamID&gt;/</code></p>
           <p>Save in-game first, so the file has your latest progress.</p>

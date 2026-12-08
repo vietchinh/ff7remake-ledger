@@ -39,8 +39,24 @@ function statusIcon(done) {
     : el("span", { className: "grid size-7 shrink-0 place-items-center rounded-full border-2 border-base-content/50 text-base-content/70" }, [icon("pending", "size-4"), srOnly("Missing: ")]);
 }
 
-// An SVG chevron that turns over when the row opens (CSS: .row-chevron).
-const chevron = () => el("span", { className: "row-chevron" }, [icon("expand", "size-6")]);
+// An SVG chevron (not daisyUI's border-drawn collapse-arrow) that turns over when
+// its row (a .group) opens.
+const chevron = () =>
+  el("span", { className: "grid size-6 shrink-0 place-items-center text-base-content/80 transition-[rotate] duration-200 group-open:rotate-180" }, [icon("expand", "size-6")]);
+
+// A Play Log row is a daisyUI collapse on a surface-container card. Open, it spans
+// both columns of the grid.
+const ROW_CLASS = "group collapse min-w-0 bg-base-200 lg:open:col-span-2";
+
+// Its title: compact padding, the M3 state layer (on-surface at 8% hovered, 10%
+// pressed, painted as a gradient so it stacks on the surface colour), and, while
+// open, pinned to the top so a long list can always be closed again (the Battle
+// Log is 115 cards on a phone).
+const ROW_TITLE_CLASS =
+  "collapse-title min-h-0 rounded-box py-2 pe-4 " +
+  "hover:bg-linear-to-r hover:from-base-content/8 hover:to-base-content/8 " +
+  "active:bg-linear-to-r active:from-base-content/10 active:to-base-content/10 " +
+  "group-open:sticky group-open:top-0 group-open:z-10 group-open:rounded-b-none group-open:bg-base-200";
 
 // "19/20" on screen, "19 of 20" to a screen reader.
 function countText(done, total) {
@@ -56,7 +72,7 @@ function progressBar(done, total) {
 }
 
 function rowSummary(row) {
-  return el("summary", { className: "collapse-title flex flex-col gap-2" }, [
+  return el("summary", { className: `${ROW_TITLE_CLASS} flex flex-col gap-1.5` }, [
     el("div", { className: "flex items-center gap-3" }, [
       el("span", { className: "me-auto font-medium", text: row.label }),
       el("span", { className: `shrink-0 font-semibold tabular-nums ${row.done === row.total ? "text-success" : ""}` }, countText(row.done, row.total)),
@@ -87,7 +103,7 @@ function enemySkillsDetails(row) {
 }
 
 // One chip per area, like the separate rows of the in-game "Areas Encountered" list.
-// Chips stay quieter than the enemy name above them: small, no border, muted surface.
+// daisyUI soft badges as M3 tonal chips (8dp corners), smaller than the name they belong to.
 function areaChips(areas) {
   if (areas.length === 0) {
     return el("span", { className: "block text-xs text-base-content/70", text: "Area not listed in guides" });
@@ -95,7 +111,7 @@ function areaChips(areas) {
   return el("span", { className: "mt-1 block" }, [
     srOnly("Areas: "),
     el("ul", { className: "flex flex-wrap gap-1" },
-      areas.map((area) => el("li", { className: "area-chip", text: area }))),
+      areas.map((area) => el("li", { className: "badge badge-sm badge-soft px-1.5 whitespace-nowrap", text: area }))),
   ]);
 }
 
@@ -138,39 +154,62 @@ const SHORT_LABELS = {
   weaknessExploited: "Weakness", struckByLimitBreak: "Limit Break", skillLearned: "Skill",
 };
 
-// A check, or a faint dot for "not yet". The label beside it shows only in the
-// phone layout, where the table becomes one card per enemy and has no header row.
-function tick(achieved, entry) {
-  return el("td", { className: `bl-stat ${achieved ? "" : "is-missing"}` }, [
-    achieved ? icon("check", "size-4 shrink-0 text-success") : el("span", { className: "bl-dot", attrs: { "aria-hidden": "true" } }),
-    el("span", { className: "bl-label", text: SHORT_LABELS[entry.id] }),
+// The Battle Log is a daisyUI table while its own box is at least 48rem wide
+// (@3xl container). Narrower (@max-3xl), each row becomes one card:
+//     number | name (+ areas)              defeated
+//            | six achievements in a 3 x 2 grid, each with its label.
+// The header row then stays for screen readers only.
+const BATTLE_LOG = {
+  scroll: "block rounded-box bg-base-100 focus-visible:-outline-offset-3 @3xl:max-h-[28rem] @3xl:overflow-auto",
+  head: "@max-3xl:sr-only",
+  th: "text-xs font-medium text-base-content/80",
+  row: "@max-3xl:grid @max-3xl:grid-cols-[2rem_1fr_1fr_1fr] @max-3xl:gap-x-2 @max-3xl:gap-y-1.5 @max-3xl:border-b @max-3xl:border-base-content/10 @max-3xl:p-3 @max-3xl:last:border-b-0",
+  num: "w-10 pt-2.5 align-top text-end text-xs tabular-nums text-base-content/70 @max-3xl:block @max-3xl:w-auto @max-3xl:border-0 @max-3xl:p-0 @max-3xl:pt-0.5",
+  enemy: "min-w-64 align-top @max-3xl:col-[2/5] @max-3xl:row-start-1 @max-3xl:block @max-3xl:min-w-0 @max-3xl:border-0 @max-3xl:p-0",
+  enemyName: "block font-medium @max-3xl:pe-24",
+  defeated: "text-end align-top tabular-nums @max-3xl:col-start-4 @max-3xl:row-start-1 @max-3xl:block @max-3xl:justify-self-end @max-3xl:border-0 @max-3xl:p-0 @max-3xl:text-sm @max-3xl:whitespace-nowrap",
+  defeatedLabel: "hidden text-xs text-base-content/70 @max-3xl:inline",
+  stat: "text-center align-top @max-3xl:flex @max-3xl:items-center @max-3xl:gap-1.5 @max-3xl:border-0 @max-3xl:p-0 @max-3xl:text-start @max-3xl:text-xs @max-3xl:whitespace-nowrap",
+  statFirstInLine: "@max-3xl:col-start-2",
+  statMissing: "@max-3xl:text-base-content/70",
+  label: "hidden @max-3xl:inline",
+};
+
+// A check, or a daisyUI status dot for "not yet". The label beside it shows only
+// in the card layout, which has no visible header row.
+function tick(achieved, entry, index) {
+  const className = [BATTLE_LOG.stat, index % 3 === 0 ? BATTLE_LOG.statFirstInLine : "", achieved ? "" : BATTLE_LOG.statMissing].join(" ");
+  return el("td", { className }, [
+    achieved ? icon("check", "inline size-4 shrink-0 text-success") : el("span", { className: "status mx-1", attrs: { "aria-hidden": "true" } }),
+    el("span", { className: BATTLE_LOG.label, text: SHORT_LABELS[entry.id] }),
     srOnly(achieved ? " yes" : " no"),
   ]);
 }
 
 function battleLogRow(item) {
   const achieved = new Set(item.battleLog.achieved);
-  return el("tr", { attrs: { title: item.key } }, [
-    el("td", { className: "bl-num", text: paddedNumber(item.number) }),
-    el("td", { className: "bl-enemy" }, [
-      el("span", { className: `block font-medium ${item.done ? "" : "text-base-content/70"}`, text: item.name }),
+  return el("tr", { className: BATTLE_LOG.row, attrs: { title: item.key } }, [
+    el("td", { className: BATTLE_LOG.num, text: paddedNumber(item.number) }),
+    el("td", { className: BATTLE_LOG.enemy }, [
+      el("span", { className: `${BATTLE_LOG.enemyName} ${item.done ? "" : "text-base-content/70"}`, text: item.name }),
       item.done ? "" : el("span", { className: "block text-xs text-base-content/70", text: "Not in Enemy Intel yet" }),
       areaChips(item.areas),
     ]),
-    el("td", { className: "bl-defeated" }, [String(item.battleLog.defeated), el("span", { className: "bl-label", text: " defeated" })]),
-    ...BATTLE_LOG_ENTRIES.map((entry) => tick(achieved.has(entry.id), entry)),
+    el("td", { className: BATTLE_LOG.defeated }, [String(item.battleLog.defeated), el("span", { className: BATTLE_LOG.defeatedLabel, text: " defeated" })]),
+    ...BATTLE_LOG_ENTRIES.map((entry, index) => tick(achieved.has(entry.id), entry, index)),
   ]);
 }
 
 function battleLogTable(items) {
   const header = el("tr", {}, [
-    el("th", { className: "text-end", text: "#" }), el("th", { text: "Enemy" }), el("th", { className: "text-end", text: "Defeated" }),
-    ...BATTLE_LOG_ENTRIES.map((entry) => el("th", { className: "text-center", attrs: { title: entry.label } }, [SHORT_LABELS[entry.id]])),
+    el("th", { className: `${BATTLE_LOG.th} text-end`, text: "#" }), el("th", { className: BATTLE_LOG.th, text: "Enemy" }),
+    el("th", { className: `${BATTLE_LOG.th} text-end`, text: "Defeated" }),
+    ...BATTLE_LOG_ENTRIES.map((entry) => el("th", { className: `${BATTLE_LOG.th} text-center`, attrs: { title: entry.label } }, [SHORT_LABELS[entry.id]])),
   ]);
   // The scroll box is focusable so keyboard users can scroll it too.
-  return el("div", { className: "battle-log-scroll", attrs: { tabindex: "0", role: "region", "aria-label": "Battle Log table" } }, [
-    el("table", { className: "battle-log table table-sm table-pin-rows" }, [
-      el("thead", {}, [header]),
+  return el("div", { className: BATTLE_LOG.scroll, attrs: { tabindex: "0", role: "region", "aria-label": "Battle Log table" } }, [
+    el("table", { className: "table table-sm table-pin-rows" }, [
+      el("thead", { className: BATTLE_LOG.head }, [header]),
       el("tbody", {}, items.map(battleLogRow)),
     ]),
   ]);
@@ -180,8 +219,8 @@ const totalDefeated = (items) => items.reduce((sum, item) => sum + item.battleLo
 
 /** Its own dropdown, separate from the Play Log rows (the game shows it per enemy in Enemy Intel). */
 function battleLogSection(items) {
-  return el("details", { className: "playlog-row collapse bg-base-200" }, [
-    el("summary", { className: "collapse-title flex items-center gap-3" }, [
+  return el("details", { className: ROW_CLASS }, [
+    el("summary", { className: `${ROW_TITLE_CLASS} flex items-center gap-3` }, [
       el("span", { className: "me-auto font-medium", text: "Battle Log" }),
       el("span", { className: "text-sm tabular-nums text-base-content/80", text: `${totalDefeated(items).toLocaleString()} enemies defeated` }),
       chevron(),
@@ -262,7 +301,7 @@ const ROW_DETAILS = {
 };
 
 function playLogRow(row) {
-  return el("details", { className: "playlog-row collapse bg-base-200" }, [
+  return el("details", { className: ROW_CLASS }, [
     rowSummary(row),
     el("div", { className: "collapse-content @container" }, [(ROW_DETAILS[row.id] ?? itemsDetails)(row)]),
   ]);
@@ -295,6 +334,6 @@ export function renderReport(report, file) {
       el("p", { className: "text-sm text-base-content/70", text: `${file.name}, saved ${file.modifiedText}` }),
       report.chapterLabel ? el("span", { className: "badge badge-secondary", text: report.chapterLabel }) : "",
     ]),
-    report.story === "intermission" ? intermissionNotice() : el("div", { className: "playlog-grid" }, playLogSections(report)),
+    report.story === "intermission" ? intermissionNotice() : el("div", { className: "grid items-start gap-2 lg:grid-cols-2" }, playLogSections(report)),
   ];
 }

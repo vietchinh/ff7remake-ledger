@@ -20,7 +20,7 @@ function showError(message) {
 
 function showReport(nodes) {
   ui.error.hidden = true;
-  ui.dropZone.classList.add("is-compact");
+  ui.dropZone.toggleAttribute("data-compact", true);
   ui.results.replaceChildren(...nodes);
   ui.results.hidden = false;
   ui.results.focus();
@@ -37,7 +37,7 @@ async function handleFile(file) {
 }
 
 function setDragging(isDragging) {
-  ui.dropZone.classList.toggle("is-dragging", isDragging);
+  ui.dropZone.toggleAttribute("data-dragging", isDragging);
 }
 
 function wireDropZone() {

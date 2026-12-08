@@ -7,10 +7,17 @@
 }
 
 /* Material Design 3 colour roles from one "mako teal" seed (hue ~190).
-   base-100/200/300 = surface / surface-container / surface-container-highest,
-   secondary = secondary-container, accent = tertiary.
-   Shapes follow the M3 scale: cards are extra-large (28dp), buttons are
-   pill-shaped, chips/badges are small (8dp). Elevation is tonal, so depth is 0. */
+   daisyUI role -> M3 role:
+     base-100/200/300 = surface / surface-container / surface-container-highest
+     primary          = primary          (filled button, progress, focus ring)
+     secondary        = secondary-container (tonal icon, chapter badge)
+     accent, info     = tertiary
+     neutral          = inverse-surface  (daisyUI uses it for tooltips/neutral fills)
+   Shape and size come from daisyUI's own theme variables, so every stock
+   component picks them up: --radius-box 28dp (extra-large: cards, collapse rows,
+   alerts, the table), --radius-field fully round (buttons), --radius-selector 8dp
+   (badges as chips), --size-field 0.25rem x 10 = 40px buttons, 1px borders.
+   M3 is flat and tonal, so --depth and --noise are 0. */
 @plugin "daisyui/theme" {
   name: "mako-light";
   default: true;
@@ -25,8 +32,8 @@
   --color-secondary-content: oklch(23% 0.035 195);
   --color-accent: oklch(47% 0.055 255);
   --color-accent-content: oklch(100% 0 0);
-  --color-neutral: oklch(40% 0.015 190);
-  --color-neutral-content: oklch(98% 0.005 190);
+  --color-neutral: oklch(31% 0.012 195);
+  --color-neutral-content: oklch(96% 0.008 190);
   --color-info: oklch(47% 0.055 255);
   --color-info-content: oklch(100% 0 0);
   --color-success: oklch(50% 0.120 150);
@@ -55,12 +62,12 @@
   --color-base-content: oklch(91% 0.010 190);
   --color-primary: oklch(81% 0.090 192);
   --color-primary-content: oklch(30% 0.050 195);
-  --color-secondary: oklch(37% 0.026 192);
-  --color-secondary-content: oklch(91% 0.032 190);
+  --color-secondary: oklch(39% 0.045 192);
+  --color-secondary-content: oklch(93% 0.030 190);
   --color-accent: oklch(81% 0.050 255);
   --color-accent-content: oklch(30% 0.045 255);
-  --color-neutral: oklch(65% 0.012 190);
-  --color-neutral-content: oklch(17.5% 0.010 195);
+  --color-neutral: oklch(90% 0.010 190);
+  --color-neutral-content: oklch(27% 0.012 195);
   --color-info: oklch(81% 0.050 255);
   --color-info-content: oklch(30% 0.045 255);
   --color-success: oklch(83% 0.120 150);
@@ -85,224 +92,26 @@
   --font-sans: "Roboto Flex", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-@layer base {
-  /* Chrome modern-web-guidance, dark mode: native controls and scrollbars
-     follow the theme; typography: balance short headings, avoid orphans in prose. */
-  :root {
-    accent-color: var(--color-primary);
-  }
-  h1, h2, h3 {
-    text-wrap: balance;
-  }
-  p, li {
-    text-wrap: pretty;
-  }
-}
+/* Everything else is stock daisyUI components plus Tailwind utilities in the
+   markup (index.html, src/view.js). Only two rules have no stock equivalent: */
 
-@layer components {
-  .drop-zone {
-    @apply relative flex cursor-pointer flex-col items-center gap-4 rounded-box border-2 border-dashed
-      border-base-content/25 bg-base-200 px-6 py-14 text-center transition-[background-color,border-color] duration-200;
-  }
-  /* After a save is loaded the zone shrinks to one row, leaving the screen for results. */
-  .drop-zone.is-compact {
-    @apply flex-row flex-wrap gap-x-4 gap-y-2 py-3 text-start;
-  }
-  .drop-zone.is-compact > .btn {
-    @apply ms-auto;
-  }
-  /* Smaller button only where a pointer is likely; phones keep the 40px one. */
-  @media (width >= 40rem) {
-    .drop-zone.is-compact > .btn {
-      @apply btn-sm;
-    }
-  }
-  /* M3 state layer: primary at 8% while hovering or dragging a file over. */
-  .drop-zone:hover,
-  .drop-zone.is-dragging {
-    @apply border-primary bg-primary/8;
-  }
-
-  /* Play Log rows: two columns on wide screens so all 16 collapsed rows fit one
-     1366x768 screen; an opened row spans the full width for its details. */
-  .playlog-grid {
-    @apply grid items-start gap-2 lg:grid-cols-2;
-  }
-  .playlog-row {
-    @apply min-w-0;
-  }
-  .playlog-row[open] {
-    @apply lg:col-span-2;
-  }
-
-  /* SVG chevron (not daisyUI's border-drawn arrow), turned over when open.
-     daisyUI already animates the content height via ::details-content +
-     interpolate-size, only when motion is allowed. */
-  .row-chevron {
-    @apply grid size-6 shrink-0 place-items-center text-base-content/80 transition-[rotate] duration-200;
-  }
-  details[open] > summary .row-chevron {
-    rotate: 180deg;
-  }
-
-  /* Areas: tonal chips (M3 assist-chip colours), smaller than the name they belong to. */
-  .area-chip {
-    @apply rounded-selector bg-base-300 px-1.5 py-px text-xs whitespace-nowrap text-base-content/80;
-  }
-
-  /* Battle Log: a table with a pinned header when its box is wide enough... */
-  .battle-log-scroll {
-    @apply rounded-box bg-base-100;
-    scrollbar-color: color-mix(in oklch, var(--color-base-content) 50%, transparent) transparent;
-  }
-  .battle-log th {
-    @apply bg-base-100 text-xs font-medium text-base-content/80;
-  }
-  .battle-log td {
-    @apply align-top;
-  }
-  .bl-num {
-    @apply w-10 pt-2.5 text-end text-xs tabular-nums text-base-content/70;
-  }
-  .bl-enemy {
-    @apply min-w-64;
-  }
-  .bl-defeated {
-    @apply text-end tabular-nums;
-  }
-  .bl-stat {
-    @apply text-center;
-  }
-  .bl-stat > svg {
-    @apply inline;
-  }
-  .bl-dot {
-    @apply inline-block size-1.5 rounded-full bg-base-content/30 align-middle;
-  }
-  .bl-label {
-    @apply hidden;
-  }
-}
-
-/* daisyUI puts .collapse-title in a nested utilities layer, so these overrides
-   must live in the utilities layer too to win. */
+/* 1. One keyboard focus ring everywhere, after M3: 3px primary, 2px offset
+   (>= 5.7:1 on every surface). daisyUI draws a different outline per component
+   (2px base-content on collapse, 2px btn colour on buttons), so this replaces
+   them all. The ring goes on the whole collapse row rather than its summary, and
+   on the drop zone card when its visually hidden file input has focus.
+   It sits in the utilities layer to beat daisyUI's nested layers, and :where()
+   keeps it at zero specificity so a utility (focus-visible:-outline-offset-3)
+   can still adjust it. */
 @layer utilities {
-  /* (Here, not in components, so they beat the icon's own size/display utilities.) */
-  .drop-zone.is-compact .drop-icon {
-    @apply size-10;
-  }
-  /* On a phone the loaded state keeps only the title and the button: the icon
-     and the file-size hint matter before a save is chosen, not after. */
-  @media (width < 40rem) {
-    .drop-zone.is-compact {
-      @apply py-2 ps-5 pe-2;
-    }
-    .drop-zone.is-compact .drop-icon,
-    .drop-zone.is-compact .drop-hint {
-      @apply hidden;
-    }
-    .drop-zone.is-compact .drop-title {
-      @apply text-sm;
-    }
-  }
-
-  .playlog-row > .collapse-title {
-    @apply min-h-0 gap-1.5 py-2 pe-4;
-    border-radius: inherit;
-  }
-  /* An opened row's title stays on screen while its long list scrolls past, so
-     it can always be closed again (the Battle Log is 115 cards on a phone). */
-  .playlog-row[open] > .collapse-title {
-    @apply sticky top-0 z-10 rounded-b-none bg-base-200;
-  }
-  /* M3 state layers: on-surface at 8% on hover, 10% when pressed. */
-  .playlog-row > .collapse-title:hover,
-  footer summary:hover {
-    background-image: linear-gradient(color-mix(in oklch, var(--color-base-content) 8%, transparent));
-  }
-  .playlog-row > .collapse-title:active,
-  footer summary:active {
-    background-image: linear-gradient(color-mix(in oklch, var(--color-base-content) 10%, transparent));
-  }
-
-  /* One keyboard focus indicator everywhere, after M3: 3px, 2px offset, in a
-     colour with >= 5.7:1 contrast on both surfaces. Rows, the scrollable Battle
-     Log box, the file picker (focus is on the hidden input, so the zone shows it)
-     and the footer disclosure. */
-  .playlog-row:has(> summary:focus-visible),
-  .battle-log-scroll:focus-visible,
-  .drop-zone:has(:focus-visible),
-  footer summary:focus-visible {
+  :where(:focus-visible:not(.collapse-title), .collapse:has(> .collapse-title:focus-visible), label:has(> input:focus-visible)) {
     outline: 3px solid var(--color-primary);
     outline-offset: 2px;
   }
-  .battle-log-scroll:focus-visible {
-    outline-offset: -3px;
-  }
-
-  /* Container queries (not viewport): the table needs ~48rem of its own box. */
-  @container (width >= 48rem) {
-    .battle-log-scroll {
-      @apply max-h-[28rem] overflow-auto;
-    }
-  }
-  /* ...narrower, one card per enemy:
-       number | name (+ areas)              defeated
-              | six achievements in a 3 x 2 grid, each with its label.
-     The header row stays for screen readers only. */
-  @container (width < 48rem) {
-    .battle-log thead {
-      @apply sr-only;
-    }
-    .battle-log tr {
-      @apply grid grid-cols-[2rem_1fr_1fr_1fr] gap-x-2 gap-y-1.5 border-b border-base-content/10 px-3 py-3 last:border-b-0;
-    }
-    .battle-log td {
-      @apply block border-0 p-0;
-    }
-    .bl-num {
-      @apply w-auto pt-0.5;
-    }
-    /* Name and areas take the full card width; the count sits at the name's end. */
-    .bl-enemy {
-      @apply col-[2/5] row-start-1 min-w-0;
-    }
-    .bl-enemy > :first-child {
-      @apply pe-24;
-    }
-    .bl-defeated {
-      @apply col-start-4 row-start-1 justify-self-end text-sm whitespace-nowrap;
-    }
-    .bl-stat {
-      @apply flex items-center gap-1.5 text-start text-xs;
-    }
-    .bl-stat:nth-child(4),
-    .bl-stat:nth-child(7) {
-      @apply col-start-2;
-    }
-    .bl-stat.is-missing {
-      @apply text-base-content/70;
-    }
-    .bl-stat > .bl-dot {
-      @apply mx-[5px];
-    }
-    .bl-label {
-      @apply inline;
-    }
-    .bl-defeated > .bl-label {
-      @apply text-xs text-base-content/70;
-    }
-  }
 }
 
-/* Footer disclosure: SVG chevron instead of the text marker. */
-footer summary::-webkit-details-marker {
-  display: none;
-}
-footer details[open] > summary > svg {
-  rotate: 90deg;
-}
-
+/* 2. Reduced motion. daisyUI guards its collapse and progress animations, but
+   .btn still transitions colours and nudges on press; this stops all of it. */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::details-content { transition: none !important; animation: none !important; }
 }
