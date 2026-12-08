@@ -9,8 +9,11 @@
 /* Material Design 3 colour roles from one "mako teal" seed (hue ~190).
    base-100/200/300 = surface / surface-container / surface-container-highest,
    secondary = secondary-container, accent = tertiary.
-   Shapes follow the M3 scale: cards are extra-large (28dp), buttons are
-   pill-shaped, chips/badges are small (8dp). Elevation is tonal, so depth is 0. */
+   The look comes from daisyUI's theme variables, not per-component CSS:
+   --radius-box 28dp (M3 extra-large: cards, collapses), --radius-field fully
+   round (buttons, the segmented button), --radius-selector 8dp (chips/badges),
+   --size-field 40px buttons, --size-selector 32px chips and switch,
+   1px borders, and --depth/--noise 0 because M3 elevation is tonal and flat. */
 @plugin "daisyui/theme" {
   name: "mako-light";
   default: true;
@@ -39,7 +42,7 @@
   --radius-field: 2rem;
   --radius-selector: 0.5rem;
   --size-field: 0.25rem;
-  --size-selector: 0.25rem;
+  --size-selector: 0.3333rem;
   --border: 1px;
   --depth: 0;
   --noise: 0;
@@ -73,7 +76,7 @@
   --radius-field: 2rem;
   --radius-selector: 0.5rem;
   --size-field: 0.25rem;
-  --size-selector: 0.25rem;
+  --size-selector: 0.3333rem;
   --border: 1px;
   --depth: 0;
   --noise: 0;
@@ -83,32 +86,9 @@
   /* M3 uses Roboto/Roboto Flex; fall back to the system UI font so the page
      needs no third-party font requests (the CSP blocks them). */
   --font-sans: "Roboto Flex", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-
-@layer components {
-  /* M3 state layer: a translucent overlay of the content colour on hover/drag. */
-  .drop-zone {
-    @apply relative flex cursor-pointer flex-col items-center gap-4 rounded-box border-2 border-dashed
-      border-base-content/45 bg-base-200 px-6 py-12 text-center transition-colors duration-200;
-  }
-  /* After a save is loaded the zone shrinks to one row, leaving the screen for results. */
-  .drop-zone.is-compact {
-    @apply flex-row flex-wrap gap-4 py-3 text-left;
-  }
-  .drop-zone.is-compact .drop-icon {
-    @apply size-10;
-  }
-  .drop-zone.is-compact > .btn {
-    @apply ml-auto btn-sm;
-  }
-  .drop-zone:hover,
-  .drop-zone.is-dragging {
-    @apply border-primary bg-primary/8;
-  }
-  /* Ring only for keyboard focus, not after a mouse click on the zone. */
-  .drop-zone:has(:focus-visible) {
-    @apply outline-2 outline-offset-2 outline-primary;
-  }
+  /* M3 "outline" role (borders of outlined buttons, chips, dashed placeholders);
+     usable as border-outline or var(--color-outline). */
+  --color-outline: color-mix(in oklab, var(--color-base-content) 45%, transparent);
 }
 
 @layer base {
@@ -122,118 +102,34 @@
   }
 }
 
+/* Timeline fork: each choice drawn as a bar with one drop per answer, the taken
+   drop lit. daisyUI has no fork/branch drawing; the chips themselves are badges.
+   When the answers wrap (a phone, or a long answer) the lines would cross the
+   rows, so the container query falls back to plain chips. */
 @layer components {
-  /* Display options: an M3 connected button group and a switch with supporting
-     text, each at least 40px tall so they are easy to hit on a phone. */
-  .controls {
-    @apply flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box bg-base-200 px-4 py-2;
-  }
-
-  /* Segmented button: one shared outline, a divider between the options, and
-     the selected half filled with the secondary container plus a check icon,
-     so the state never rests on colour alone. Native radios underneath give
-     arrow-key movement and the radio role. */
-  .button-group {
-    @apply inline-flex h-10 overflow-hidden rounded-full border border-base-content/45;
-  }
-  .group-button {
-    @apply relative isolate inline-flex cursor-pointer items-center justify-center gap-1.5 px-5 text-sm font-medium
-      text-base-content select-none;
-    transition-property: background-color, color;
-    transition-duration: 150ms;
-  }
-  .group-button + .group-button {
-    @apply border-s border-base-content/45;
-  }
-  .group-button:has(:checked) {
-    @apply bg-secondary text-secondary-content;
-  }
-  /* State layer: 8% on hover, 10% when pressed (M3). */
-  .group-button::before {
+  .fork::before,
+  .branch::before {
     content: "";
-    @apply absolute inset-0 -z-10 bg-current opacity-0 transition-opacity;
+    @apply absolute bg-base-content/30;
   }
-  .group-button:hover::before {
-    @apply opacity-8;
+  .fork::before {
+    @apply top-0 right-4 left-4 h-0.5;
   }
-  .group-button:active::before {
-    @apply opacity-10;
+  .branch::before {
+    @apply -top-3 left-1/2 h-3 w-0.5;
   }
-  /* The group clips its children, so the focus ring sits inside the segment. */
-  .group-button:has(:focus-visible) {
-    @apply outline-2 -outline-offset-4 outline-primary;
+  .branch.is-taken::before {
+    @apply bg-primary;
   }
-  .group-check {
-    @apply size-[1.125rem] shrink-0;
-  }
-  .group-button:not(:has(:checked)) .group-check {
-    @apply hidden;
-  }
-
-  .spoiler-switch {
-    @apply flex min-h-11 w-fit cursor-pointer items-center gap-3;
-  }
-  .category-label {
-    @apply text-sm font-medium text-primary;
-  }
-
-  /* Keyboard focus on any disclosure: the same primary ring as the buttons. */
-  summary:focus-visible {
-    @apply rounded-box outline-2 outline-offset-2 outline-primary;
-  }
-  /* Disclosure marker beside its label (modern-web-guidance: accordion):
-     a chevron pointing to the inline end when closed, down when open. */
-  .disclosure,
-  .chapter-summary,
-  .milestone-head {
-    list-style: none;
-  }
-  .disclosure::-webkit-details-marker,
-  .chapter-summary::-webkit-details-marker,
-  .milestone-head::-webkit-details-marker {
-    display: none;
-  }
-  .disclosure::before,
-  .chapter-summary::before,
-  .milestone-head::after {
-    content: "";
-    @apply size-2 shrink-0 self-center border-r-2 border-b-2 border-current;
-    rotate: -45deg;
-    margin-inline: 0.125rem 0.25rem;
-  }
-  .chapter-summary::before,
-  .milestone-head::after {
-    @apply text-base-content/70;
-  }
-  details[open] > .disclosure::before,
-  details[open] > .chapter-summary::before,
-  details[open] > .milestone-head::after {
-    rotate: 45deg;
-    translate: 0 -0.125rem;
+  @container (width < 30rem) {
+    .fork::before,
+    .branch::before {
+      display: none;
+    }
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .disclosure::before,
-  .chapter-summary::before,
-  .milestone-head::after {
-    transition: rotate 200ms, translate 200ms;
-  }
-  /* Open and close at the content's own height (interpolate-size); browsers
-     without it simply open instantly. */
-  .chapter,
-  .milestone-body {
-    interpolate-size: allow-keywords;
-  }
-  .chapter::details-content,
-  .milestone-body::details-content {
-    overflow: clip;
-    transition: block-size 250ms cubic-bezier(0.2, 0, 0, 1), content-visibility 250ms allow-discrete;
-  }
-  .chapter:not([open])::details-content,
-  .milestone-body:not([open])::details-content {
-    block-size: 0;
-  }
   /* Switching layouts cross-fades the report (startViewTransition in main.js). */
   ::view-transition-old(root),
   ::view-transition-new(root) {
@@ -241,155 +137,12 @@
   }
 }
 
-/* M3 switch proportions (about 52 x 32). Unlayered because daisyUI puts
-   .toggle in the utilities layer. */
-.spoiler-switch > .toggle {
-  --size: 1.75rem;
-  --radius-selector: 1rem;
-}
-.spoiler-switch > .toggle:focus-visible {
-  @apply outline-2 outline-offset-2 outline-primary;
-}
-
-/* Reduced motion: drop movement, keep colour changes (modern-web-guidance: motion). */
+/* Reduced motion: drop movement, keep colour changes (modern-web-guidance: motion).
+   daisyUI's collapse, toggle and btn already gate their own transitions. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
-  }
-}
-
-@layer components {
-  .chapter {
-    @apply rounded-box bg-base-200;
-  }
-  .chapter-summary {
-    @apply flex min-h-12 cursor-pointer flex-wrap items-baseline gap-x-3 rounded-box px-5 py-3 select-none;
-  }
-  /* M3 state layer on hover. */
-  .chapter-summary:hover {
-    @apply bg-base-content/5;
-  }
-  .chapter[open] > .chapter-summary {
-    @apply pb-2;
-  }
-  .entry {
-    @apply flex flex-col gap-1 rounded-2xl bg-base-100 px-4 py-2;
-  }
-  .answers {
-    @apply text-base-content/70;
-  }
-  .answer.is-chosen {
-    @apply font-semibold text-primary;
-  }
-  .guide {
-    @apply mt-1;
-  }
-  .explain-yours {
-    @apply rounded-lg bg-secondary px-3 py-1.5 text-sm text-secondary-content;
-  }
-  .explain-rules {
-    @apply mt-1 flex list-decimal flex-col gap-0.5 ps-5 text-sm text-base-content/70;
-  }
-  .explain-rules > li.is-match {
-    @apply font-semibold text-primary marker:text-primary;
-  }
-  .explain-arrow {
-    @apply whitespace-nowrap;
-  }
-
-  /* Timeline layout: a spine with a numbered node per chapter. */
-  .timeline-flow {
-    @apply relative flex flex-col gap-2;
-  }
-  .timeline-flow::before {
-    content: "";
-    @apply absolute top-4 bottom-4 left-[1.0625rem] w-0.5 bg-primary/45;
-  }
-  .milestone-head {
-    @apply relative flex min-h-11 w-fit cursor-pointer items-center gap-3 rounded-box py-1 pe-3 select-none;
-  }
-  .milestone-head::-webkit-details-marker {
-    display: none;
-  }
-  .milestone-dot {
-    @apply z-10 grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-content;
-  }
-  .milestone-head:hover .milestone-dot {
-    @apply ring-4 ring-primary/20;
-  }
-  .milestone.is-unreached .milestone-dot {
-    @apply border-2 border-dashed border-base-content/45 bg-base-100 text-base-content/70;
-  }
-  .milestone-body:not([open]) .milestone-dot {
-    @apply ring-4 ring-primary/20;
-  }
-  .steps-list {
-    @apply flex flex-col gap-2 pt-1 pb-3 ps-12;
-  }
-  .step {
-    @apply relative flex flex-col gap-1.5 rounded-2xl bg-base-200 px-4 py-2.5;
-    container-type: inline-size;
-  }
-  /* Connector from the spine to each step. */
-  .step::before {
-    content: "";
-    @apply absolute top-5 -left-[1.875rem] h-0.5 w-[1.875rem] bg-primary/45;
-  }
-  .step.is-unreached {
-    @apply border border-dashed border-base-content/45 bg-transparent;
-  }
-  /* A fork: a bar across the top, one drop per answer; the taken one is lit. */
-  .fork {
-    @apply relative flex w-fit max-w-full flex-wrap gap-x-2 gap-y-3 pt-3;
-  }
-  .fork::before {
-    content: "";
-    @apply absolute top-0 right-4 left-4 h-0.5 bg-base-content/30;
-  }
-  .branch {
-    @apply relative rounded-lg border border-base-content/45 px-2.5 py-1 text-sm text-base-content/75 transition-colors;
-  }
-  .branch::before {
-    content: "";
-    @apply absolute -top-3 left-1/2 h-3 w-0.5 bg-base-content/30;
-  }
-  .branch.is-taken {
-    @apply border-primary bg-primary font-semibold text-primary-content;
-  }
-  .branch.is-taken::before {
-    @apply bg-primary;
-  }
-  /* When the answers no longer fit on one row (a phone, or a long answer),
-     the fork's bar and drops would cross the wrapped rows: show plain chips. */
-  @container (width < 30rem) {
-    .fork {
-      @apply gap-y-2 pt-0;
-    }
-    .fork::before,
-    .branch::before {
-      display: none;
-    }
-  }
-  .task-chip {
-    @apply flex items-center gap-1.5 rounded-lg bg-base-100 px-2 py-1 text-sm;
-  }
-  .task-chip-status {
-    @apply rounded px-1.5 text-xs text-base-content/70;
-  }
-  .task-chip.is-done .task-chip-status {
-    @apply bg-success/15 text-success;
-  }
-  .task-chip.is-missed .task-chip-status {
-    @apply bg-warning/15 text-warning;
-  }
-  .task-chip.is-notReached {
-    @apply border border-dashed border-base-content/45 bg-transparent text-base-content/70;
-  }
-
-  /* Spoiler view: entries the save hasn't reached sit back a little. */
-  .entry.is-unreached {
-    @apply border border-dashed border-base-content/45 bg-transparent;
   }
 }

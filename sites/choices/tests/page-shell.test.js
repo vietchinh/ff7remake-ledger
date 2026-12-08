@@ -19,7 +19,7 @@ test("page words and control labels carry no hints", () => {
 
 test("display controls are labelled: view options with visible text, spoiler switch and its hint", () => {
   assert.match(html, /aria-labelledby="layout-label"/);
-  const options = [...html.matchAll(/<label class="group-button">[\s\S]*?value="(\w+)"[\s\S]*?<span>([^<]+)<\/span>/g)].map((m) => `${m[1]}=${m[2]}`);
+  const options = [...html.matchAll(/<label class="view-option[^"]*">[\s\S]*?value="(\w+)"[\s\S]*?<span>([^<]+)<\/span>/g)].map((m) => `${m[1]}=${m[2]}`);
   assert.deepEqual(options, ["dropdowns=List", "timeline=Timeline"]);
   assert.match(html, /id="show-all" type="checkbox" role="switch"/);
   assert.match(html, /aria-describedby="show-all-hint"/);

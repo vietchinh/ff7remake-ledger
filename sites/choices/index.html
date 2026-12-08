@@ -20,15 +20,17 @@
       </div>
     </header>
 
-    <label id="drop-zone" class="drop-zone" for="save-input">
-      <span class="drop-icon grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-secondary-content" aria-hidden="true">
+    <!-- Drop zone: daisyUI has no drag-and-drop file target, so this is plain
+         Tailwind; main.js toggles is-compact (after a load) and is-dragging. -->
+    <label id="drop-zone" for="save-input" class="group relative flex cursor-pointer flex-col items-center gap-4 rounded-box border-2 border-dashed border-outline bg-base-200 px-6 py-12 text-center transition-colors duration-200 hover:border-primary hover:bg-primary/8 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary [&.is-compact]:flex-row [&.is-compact]:flex-wrap [&.is-compact]:py-3 [&.is-compact]:text-left [&.is-dragging]:border-primary [&.is-dragging]:bg-primary/8">
+      <span class="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-secondary-content group-[.is-compact]:size-10" aria-hidden="true">
         <svg viewBox="0 0 24 24" class="size-6"><path fill="currentColor" d="M5 20h14v-2H5v2Zm7-18-5.5 5.5 1.41 1.41L11 5.83V16h2V5.83l3.09 3.08 1.41-1.41L12 2Z"/></svg>
       </span>
       <span class="flex flex-col gap-1">
         <span class="font-medium">Drop your save here</span>
         <span class="text-sm text-base-content/60">The newest <code class="rounded bg-base-300 px-1.5 py-0.5">ff7remake0NN.sav</code>, <span class="whitespace-nowrap">about 9 MB</span></span>
       </span>
-      <span class="btn btn-primary px-6">Choose save file</span>
+      <span class="btn btn-primary px-6 group-[.is-compact]:ms-auto group-[.is-compact]:btn-sm">Choose save file</span>
       <input id="save-input" type="file" accept=".sav" class="sr-only">
     </label>
 
@@ -37,24 +39,29 @@
       <span id="error-text"></span>
     </div>
 
-    <div class="controls" role="group" aria-label="Display options">
+    <div class="controls flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box bg-base-200 px-4 py-2" role="group" aria-label="Display options">
       <div class="flex items-center gap-3">
         <span id="layout-label" class="text-sm font-medium text-base-content/80">View</span>
-        <div class="button-group" role="radiogroup" aria-labelledby="layout-label">
-          <label class="group-button">
-            <input class="sr-only" type="radio" name="layout" value="dropdowns" checked>
-            <svg class="group-check" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>
+        <!-- M3 segmented button from daisyUI join + btn: one shared outline (the
+             join overlaps the item borders into a single divider), the selected
+             half filled with the secondary container plus a check icon. Native
+             radios underneath give the radio role and arrow-key movement. -->
+        <div class="join" role="radiogroup" aria-labelledby="layout-label">
+          <label class="view-option btn join-item gap-1.5 px-5 font-medium [--btn-border:var(--color-outline)] outline-primary -outline-offset-4 has-checked:btn-secondary">
+            <input class="peer sr-only" type="radio" name="layout" value="dropdowns" checked>
+            <svg class="hidden size-[1.125rem] shrink-0 peer-checked:block" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>
             <span>List</span>
           </label>
-          <label class="group-button">
-            <input class="sr-only" type="radio" name="layout" value="timeline">
-            <svg class="group-check" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>
+          <label class="view-option btn join-item gap-1.5 px-5 font-medium [--btn-border:var(--color-outline)] outline-primary -outline-offset-4 has-checked:btn-secondary">
+            <input class="peer sr-only" type="radio" name="layout" value="timeline">
+            <svg class="hidden size-[1.125rem] shrink-0 peer-checked:block" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>
             <span>Timeline</span>
           </label>
         </div>
       </div>
-      <label class="spoiler-switch">
-        <input id="show-all" type="checkbox" role="switch" class="toggle toggle-primary" aria-describedby="show-all-hint">
+      <label class="flex min-h-11 w-fit cursor-pointer items-center gap-3">
+        <!-- M3 switch: a fully round track, 32px tall from --size-selector. -->
+        <input id="show-all" type="checkbox" role="switch" class="toggle toggle-primary [--radius-selector:1rem] outline-primary" aria-describedby="show-all-hint">
         <span class="flex flex-col">
           <span class="text-sm font-medium">Show chapters ahead of you too</span>
           <span id="show-all-hint" class="text-sm text-base-content/70">Spoilers, for trophy hunting</span>
@@ -65,9 +72,9 @@
     <section id="results" class="flex flex-col gap-4 outline-none" tabindex="-1" aria-live="polite" hidden></section>
 
     <footer class="mt-auto flex flex-col gap-1 pt-6 text-sm text-base-content/70">
-      <details class="group">
-        <summary class="disclosure inline-flex min-h-11 cursor-pointer items-center gap-2 select-none hover:text-base-content">Where is my save file?</summary>
-        <div class="mt-2 flex flex-col gap-1 text-base-content/80">
+      <details class="collapse collapse-arrow overflow-visible rounded-none">
+        <summary class="collapse-title flex min-h-11 w-fit items-center p-0 pe-10 select-none hover:text-base-content">Where is my save file?</summary>
+        <div class="collapse-content flex flex-col gap-1 px-0 text-base-content/80">
           <p><b>Windows:</b> <code class="break-all">Documents\My Games\FINAL FANTASY VII REMAKE\Steam\&lt;SteamID&gt;\</code></p>
           <p><b>Linux / Steam Deck:</b> <code class="break-all">steamapps/compatdata/1462040/pfx/drive_c/users/steamuser/Documents/My Games/FINAL FANTASY VII REMAKE/Steam/&lt;SteamID&gt;/</code></p>
           <p>Save in-game first, so the file has your latest choices.</p>
