@@ -122,3 +122,11 @@ test("chapter 14 resolutions and hard chapters: the user's 1/3 and 1/18", () => 
   assert.equal(summary(hard), "1/18");
   assert.equal(hard.items[13].name, "Chapter 14: In Search of Hope");
 });
+
+test("every hint is keyed by a name the report actually uses", async () => {
+  const { ITEM_HINTS } = await import("../src/hints.js");
+  const names = new Set(buildPlayLogReport(makeSave()).rows.flatMap((row) => row.items.map((item) => item.name)));
+  assert.deepEqual(Object.keys(ITEM_HINTS).filter((name) => !names.has(name)), []);
+  const missingDisc = rowById(buildPlayLogReport(makeSave()), "music-discs").items.find((i) => i.name === "Stamp");
+  assert.match(missingDisc.hint, /^Ch5/);
+});
