@@ -82,6 +82,27 @@ export const CHAPTERS = Object.freeze([
     ],
   },
   {
+    number: 7,
+    title: "A Trap Is Sprung",
+    entries: [
+      {
+        kind: "choice",
+        id: "ch7-airbuster-parts",
+        category: "story",
+        title: "Which Airbuster parts Cloud's keycards removed most",
+        note: "Counted over every console you used a keycard on.",
+        // Exactly one of the four is set when Chapter 7 is cleared. The last
+        // one is the game's own "two kinds came out even" result.
+        answers: [
+          { label: "AI programming cores", flags: [5650] },
+          { label: "Big Bomber shells", flags: [5651] },
+          { label: "M-units", flags: [5652] },
+          { label: "A tie between two kinds", flags: [5653] },
+        ],
+      },
+    ],
+  },
+  {
     number: 8,
     title: "Budding Bodyguard",
     entries: [

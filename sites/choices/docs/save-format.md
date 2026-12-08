@@ -7,6 +7,17 @@
 | Offset | Meaning |
 |---|---|
 | `0x42780` | Story-flag bitfield. Flag *n* is byte `0x42780 + n/8`, bit `n % 8` |
+| `0x349d0` | The game's small table of saved integer variables: variable *i* is the little-endian int32 at `0x349d0 + 4*i` |
+
+## Saved integer variables
+Besides the flags the game keeps a few dozen named integers (minigame high scores, a few counters). Their index comes from the game's own variable table; the location was found from the code that reads them. Variables that belong to the chapter being played live in a working area while you play it. None of them records a dialogue answer: the Chapter 2 flower purchase, the Chapter 3 drink and the individual Wall Market answers are not in the save.
+
+| Index | Meaning |
+|---|---|
+| `0x4d` | Chapter 3 odd jobs Tifa saw cleared (0–6; same as counting bits 7019–7024) |
+| `0x4e` | Chapter 8 odd jobs Aerith saw cleared (0–6; same as counting bits 7203, 7208, 7213, 7218, 7223, 7228) |
+
+The page doesn't need to read these: the two counts agree with the flags in every save checked.
 
 ## Progress flags
 | Bits | Meaning |

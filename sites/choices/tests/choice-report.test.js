@@ -145,3 +145,11 @@ test("Chapter 10: who Cloud checked on first shows only once Chapter 10 is reach
   assert.equal(findEntry(buildChoiceReport(makeSave([...visitedUpTo(9), started(9), 5925])), "ch10-checked-first"), undefined);
   assert.equal(findEntry(buildChoiceReport(makeSave([...visitedUpTo(11), started(11), 5925])), "ch10-checked-first").answers[1].chosen, true);
 });
+
+test("Chapter 7: the Airbuster parts result marks the one kind set, and needs Chapter 7 reached", () => {
+  const parts = CHAPTERS.find((c) => c.number === 7).entries.find((e) => e.id === "ch7-airbuster-parts");
+  assert.equal(evaluateEntry(parts, () => false), null);
+  assert.deepEqual(evaluateEntry(parts, (f) => f === 5653).answers.map((a) => a.chosen), [false, false, false, true]);
+  assert.equal(findEntry(buildChoiceReport(makeSave([...visitedUpTo(6), started(6), 5650])), "ch7-airbuster-parts"), undefined);
+  assert.equal(findEntry(buildChoiceReport(makeSave([...visitedUpTo(8), started(8), 5650])), "ch7-airbuster-parts").answers[0].chosen, true);
+});
