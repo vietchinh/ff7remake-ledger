@@ -8,7 +8,9 @@
 // Entries we could not pin down are left out rather than guessed.
 //
 // Entry kinds:
-//   choice — a question with fixed answers. Shown only when one of
+//   choice — a question with fixed answers. An answer's `fallbackFlags` count
+//            only when no answer's own `flags` are set (with `fallbackNote`).
+//            Shown only when one of
 //            `reachedWhen` is set (default: any answer flag) and every flag in
 //            `requires` is set (the scene's own preconditions), so a scene you
 //            haven't played never appears. All answers are listed and the
@@ -48,7 +50,10 @@ export const CHAPTERS = Object.freeze([
         category: "story",
         title: "How long Cloud set the bomb's timer for",
         answers: [
-          { label: "20 minutes", flags: [1024] },
+          // A Hard run of Chapter 1 only offers 20 minutes; it records a
+          // lasting result flag (5098) instead of 1024. Counted only when
+          // neither normal flag is set.
+          { label: "20 minutes", flags: [1024], fallbackFlags: [5098], fallbackNote: "Recorded from a Hard run, where 20 minutes is the only option." },
           { label: "30 minutes", flags: [1025] },
         ],
       },

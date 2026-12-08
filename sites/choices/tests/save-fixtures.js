@@ -16,7 +16,7 @@ export function makeSave(flags = []) {
 // Every flag the catalogue reads: the most a save could ever reveal.
 export const ALL_CATALOGUE_FLAGS = CHAPTERS.flatMap((chapter) =>
   chapter.entries.flatMap((entry) => [
-    ...(entry.answers ?? []).flatMap((answer) => answer.flags),
+    ...(entry.answers ?? []).flatMap((answer) => [...answer.flags, ...(answer.fallbackFlags ?? [])]),
     ...(entry.reachedWhen ?? []),
     ...(entry.requires ?? []),
     ...(entry.offeredWhen ?? []),

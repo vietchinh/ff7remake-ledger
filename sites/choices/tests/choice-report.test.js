@@ -153,3 +153,16 @@ test("Chapter 7: the Airbuster parts result marks the one kind set, and needs Ch
   assert.equal(findEntry(buildChoiceReport(makeSave([...visitedUpTo(6), started(6), 5650])), "ch7-airbuster-parts"), undefined);
   assert.equal(findEntry(buildChoiceReport(makeSave([...visitedUpTo(8), started(8), 5650])), "ch7-airbuster-parts").answers[0].chosen, true);
 });
+
+test("bomb timer: a Hard run's result flag counts as 20 minutes only when no normal flag is set", () => {
+  const bomb = (flags) => findEntry(buildChoiceReport(makeSave([...visitedUpTo(2), started(2), ...flags])), "ch1-bomb-timer");
+  const marks = (entry) => entry.answers.map((a) => a.chosen);
+  const hard = bomb([5098]);
+  assert.deepEqual(marks(hard), [true, false]);
+  assert.match(hard.note, /Hard run/);
+  const normal30 = bomb([1025, 5098]);
+  assert.deepEqual(marks(normal30), [false, true]);
+  assert.equal(normal30.note, undefined);
+  assert.deepEqual(marks(bomb([1024])), [true, false]);
+  assert.equal(bomb([]), undefined);
+});

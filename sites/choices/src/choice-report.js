@@ -44,17 +44,29 @@ export function progress(isSet) {
   return { gameCleared, reached, current };
 }
 
-const reachedWhen = (entry) => entry.reachedWhen ?? entry.answers.flatMap((answer) => answer.flags);
+const reachedWhen = (entry) => entry.reachedWhen ?? entry.answers.flatMap((answer) => [...answer.flags, ...(answer.fallbackFlags ?? [])]);
+
+// The answer flags as recorded, falling back to `fallbackFlags` only when no
+// answer's own flags are set. Returns which answers are chosen and any note.
+function chosenAnswers(entry, isSet) {
+  const direct = entry.answers.map(({ flags }) => flags.some(isSet));
+  if (direct.some(Boolean)) return { chosen: direct, note: null };
+  const fallback = entry.answers.map(({ fallbackFlags = [] }) => fallbackFlags.some(isSet));
+  const used = entry.answers.find((answer, i) => fallback[i]);
+  return { chosen: fallback, note: used?.fallbackNote ?? null };
+}
 
 const sceneReached = (entry, isSet) => reachedWhen(entry).some(isSet) && (entry.requires ?? []).every(isSet);
 
 function evaluateChoice(entry, isSet) {
   if (!sceneReached(entry, isSet)) return null;
-  const answers = entry.answers.map(({ label, flags }) => ({ label, chosen: flags.some(isSet) }));
+  const picked = chosenAnswers(entry, isSet);
+  const answers = entry.answers.map(({ label }, i) => ({ label, chosen: picked.chosen[i] }));
+  const note = [entry.note, picked.note].filter(Boolean).join(" ") || undefined;
   // A single-answer question with several answer flags set is a save we don't
   // understand; leave it out rather than mark two answers as "yours".
   if (!entry.multiple && answers.filter((answer) => answer.chosen).length > 1) return null;
-  return { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note: entry.note, multiple: Boolean(entry.multiple), answers, reached: true };
+  return { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note, multiple: Boolean(entry.multiple), answers, reached: true };
 }
 
 function taskStatus(entry, isSet) {
