@@ -14,12 +14,14 @@ A static web page that reads a FINAL FANTASY VII REMAKE INTERGRADE (PC) save fil
 ## What's covered so far
 | Chapter | Entries |
 |---|---|
-| 3 Home Sweet Slum | Tifa's "Alone at Last" answer (only once every Chapter 3 odd job is cleared, since the scene needs that); odd jobs Chadley's Report, On the Prowl, Just Flew in from the Graveyard, Lost Friends |
-| 8 Budding Bodyguard | Odd jobs (done / missed / not finished); how much Aerith saw Cloud help out (rank C / B / A) |
+| 1 The Destruction of Mako Reactor 1 | Bomb timer (20 or 30 minutes) |
+| 3 Home Sweet Slum | Tifa's "Alone at Last" answer (only once every Chapter 3 odd job is cleared, since the scene needs that); odd jobs Rat Problem, Nuisance in the Factory, Chadley's Report, On the Prowl, Just Flew in from the Graveyard, Lost Friends |
+| 8 Budding Bodyguard | Odd jobs (done / missed / not finished); which flowers the Leaf House mural was made from (yellow / white / green); how much Aerith saw Cloud help out (rank C / B / A) |
 | 9 The Town That Never Sleeps | Sam's or Madam M's route |
+| 10 Rough Waters | Who Cloud checked on first in the sewers (Tifa / Aerith) |
 | 14 In Search of Hope | Odd jobs Chocobo Search, Wavering Heart, The Power of Music, Secret Medicine; each pull-up level, once won; who joined Cloud on the sleepless night |
 
-Entries are added only when both the game data and at least two guides agree on what a flag means. Anything uncertain stays out.
+Entries are added only when at least two of these agree on what a flag means: the game's own data (flag tables, text, rule tables), at least two guides, and the flags' behaviour across real saves (exactly one answer set, only after the chapter). Anything uncertain stays out (for example the Chapter 2 flower purchase, the Chapter 3 drink, the individual Wall Market answers and the Chapter 16 stairs or elevator, for which no reliable flag was found).
 
 ## How it works
 The game keeps its story progress as a bitfield of "story flags" at save offset `0x42780` (flag *n* is bit `n % 8` of byte `0x42780 + n/8`). The flag numbers come from the game's StoryFlag table, read from the running game's memory. See [docs/save-format.md](docs/save-format.md).
@@ -27,13 +29,14 @@ The game keeps its story progress as a bitfield of "story flags" at save offset 
 - A chapter counts as reached when its per-chapter "visited" flag is set, or once the game has been finished (Chapter Select is only available then).
 - Flags that belong to one chapter are written into the save when you finish that chapter, so some choices from the chapter you're playing show up only after you clear it, and the page says so. A few flags (such as the Chapter 14 night scene) are written straight away.
 - After a Chapter Select replay, the save holds the latest answer recorded for each choice, and that's what the page shows.
-- Odd-job titles for Chapter 8 were read from the game's own text. Chapter 3 and 14 jobs were matched by unique details in their flags (the keycard, the cats, Chadley, the chocobos, the pull-up contest, the jukebox, the medicine ingredients) and checked against the guides below.
+- Odd-job titles for Chapter 8, and Rat Problem / Nuisance in the Factory in Chapter 3, were read from the game's own text. The other Chapter 3 and Chapter 14 jobs were matched by unique details in their flags (the keycard, the cats, Chadley, the chocobos, the pull-up contest, the jukebox, the medicine ingredients) and checked against the guides below.
 
 Only bit numbers and our own descriptions are published. Internal flag names are not.
 
 ### Sources
 - [RPG Site: Final Fantasy VII Remake side quests guide](https://www.rpgsite.net/feature/9640-final-fantasy-vii-remake-quests-guide-complete-side-quest-walkthroughs-rewards) (quest lists, Sam / Madam M routes)
 - [Gamepressure: list of all quests](https://www.gamepressure.com/final-fantasy-vii-remake/list-of-all-quests/z2d28d)
+- [RPG Site: choices guide](https://www.rpgsite.net/feature/9642-final-fantasy-vii-remake-choices-guide-consequences-for-every-branching-choice-decision), [Fextralife walkthrough](https://finalfantasy7remake.wiki.fextralife.com/Walkthrough) and [PowerPyx walkthroughs](https://www.powerpyx.com/final-fantasy-vii-remake-wiki-strategy-guide/) (bomb timer lengths, the Leaf House mural, the Chapter 10 sewer scene)
 - Chapter 14 night visit: the rule is read from the game's own data (it counts cleared odd jobs for Tifa in Chapter 3 and Aerith in Chapter 8; the Chapter 10 sewer pick breaks ties). It disagrees with guides that say the flowers, the drink or Wall Market answers count. For comparison: [GameSpot](https://www.gamespot.com/articles/ff7-remake-chapter-14-resolution-guide-how-to-unlo/1100-6476150/), [RPG Site](https://www.rpgsite.net/feature/9642-final-fantasy-vii-remake-choices-guide-consequences-for-every-branching-choice-decision), [Inverse](https://www.inverse.com/gaming/final-fantasy-7-remake-chapter-14-resolutions-cutscenes-date-affection).
 - Dress choices: [IGN](https://www.ign.com/articles/ff7-remake-dress-guide-how-to-get-all-dresses), the [Final Fantasy Wiki](https://finalfantasy.fandom.com/wiki/Dress_mechanics_(VII_Remake)), the [Fextralife wiki](https://finalfantasy7remake.wiki.fextralife.com/Outfits) (as in [ff7r-dress-tracker](https://github.com/vietchinh/ff7r-dress-tracker))
 
