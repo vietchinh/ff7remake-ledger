@@ -29,9 +29,9 @@
   --color-neutral-content: oklch(98% 0.005 190);
   --color-info: oklch(47% 0.055 255);
   --color-info-content: oklch(100% 0 0);
-  --color-success: oklch(50% 0.120 150);
+  --color-success: oklch(44% 0.110 150);
   --color-success-content: oklch(100% 0 0);
-  --color-warning: oklch(55% 0.115 75);
+  --color-warning: oklch(47% 0.100 70);
   --color-warning-content: oklch(100% 0 0);
   --color-error: oklch(51% 0.190 27);
   --color-error-content: oklch(100% 0 0);
@@ -89,7 +89,7 @@
   /* M3 state layer: a translucent overlay of the content colour on hover/drag. */
   .drop-zone {
     @apply relative flex cursor-pointer flex-col items-center gap-4 rounded-box border-2 border-dashed
-      border-base-content/25 bg-base-200 px-6 py-14 text-center transition-all duration-200;
+      border-base-content/45 bg-base-200 px-6 py-12 text-center transition-all duration-200;
   }
   /* After a save is loaded the zone shrinks to one row, leaving the screen for results. */
   .drop-zone.is-compact {
@@ -105,9 +105,87 @@
   .drop-zone.is-dragging {
     @apply border-primary bg-primary/8;
   }
-  .drop-zone:focus-within {
+  /* Ring only for keyboard focus, not after a mouse click on the zone. */
+  .drop-zone:has(:focus-visible) {
     @apply outline-2 outline-offset-2 outline-primary;
   }
+}
+
+@layer components {
+  /* Display options: an M3 segmented button and a switch with supporting text,
+     each at least 40px tall so they are easy to hit on a phone. */
+  .controls {
+    @apply flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box bg-base-200 px-4 py-2;
+  }
+  .spoiler-switch {
+    @apply flex min-h-11 w-fit cursor-pointer items-center gap-3;
+  }
+  .category-label {
+    @apply text-sm font-medium text-primary;
+  }
+
+  /* Keyboard focus on any disclosure: the same primary ring as the buttons. */
+  summary:focus-visible {
+    @apply rounded-box outline-2 outline-offset-2 outline-primary;
+  }
+  /* A chevron that turns when the section opens (M3 expansion indicator). */
+  .disclosure,
+  .chapter-summary,
+  .milestone-head {
+    list-style: none;
+  }
+  .disclosure::-webkit-details-marker,
+  .chapter-summary::-webkit-details-marker {
+    display: none;
+  }
+  .disclosure::before,
+  .chapter-summary::after,
+  .milestone-head::after {
+    content: "";
+    @apply size-2 shrink-0 rotate-45 border-r-2 border-b-2 border-current transition-transform duration-200;
+  }
+  .milestone-head::after {
+    @apply ml-auto self-center text-base-content/70;
+  }
+  /* The chapter title wraps on a phone; the chevron stays pinned on the right. */
+  .chapter-summary::after {
+    @apply absolute top-1/2 right-6 -mt-1.5 text-base-content/70;
+  }
+  .disclosure::before {
+    @apply -mt-1 ms-1;
+  }
+  details[open] > .disclosure::before,
+  details[open] > .milestone-head::after {
+    @apply mt-1 -rotate-135;
+  }
+  details[open] > .chapter-summary::after {
+    @apply -mt-0.5 -rotate-135;
+  }
+}
+
+/* M3 segmented button: one outlined pill, the selected segment filled with
+   the secondary container and marked with a check, not colour alone.
+   Unlayered on purpose: daisyUI puts .btn in the utilities layer. */
+.segmented {
+  @apply rounded-field border border-base-content/45;
+}
+.segmented > .btn {
+  @apply min-h-10 border-0 bg-transparent px-5 font-medium text-base-content shadow-none;
+}
+.segmented > .btn + .btn {
+  @apply border-s border-base-content/45;
+}
+.segmented > .btn:hover {
+  @apply bg-base-content/8;
+}
+.segmented > .btn:checked {
+  @apply bg-secondary text-secondary-content;
+}
+.segmented > .btn:checked::after {
+  content: "✓ " attr(aria-label);
+}
+.segmented > .btn:focus-visible {
+  @apply z-10 outline-2 outline-offset-2 outline-primary;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -119,7 +197,11 @@
     @apply rounded-box bg-base-200;
   }
   .chapter-summary {
-    @apply flex cursor-pointer flex-wrap items-baseline gap-x-3 px-5 py-3 select-none;
+    @apply relative flex min-h-12 cursor-pointer flex-wrap items-baseline gap-x-3 rounded-box py-3 ps-5 pe-12 select-none;
+  }
+  /* M3 state layer on hover. */
+  .chapter-summary:hover {
+    @apply bg-base-content/5;
   }
   .chapter[open] > .chapter-summary {
     @apply pb-2;
@@ -128,7 +210,7 @@
     @apply flex flex-col gap-1 rounded-2xl bg-base-100 px-4 py-2;
   }
   .answers {
-    @apply text-base-content/60;
+    @apply text-base-content/70;
   }
   .answer.is-chosen {
     @apply font-semibold text-primary;
@@ -155,10 +237,10 @@
   }
   .timeline-flow::before {
     content: "";
-    @apply absolute top-4 bottom-4 left-[1.0625rem] w-0.5 bg-primary/30;
+    @apply absolute top-4 bottom-4 left-[1.0625rem] w-0.5 bg-primary/45;
   }
   .milestone-head {
-    @apply relative flex cursor-pointer list-none items-center gap-3 py-1 select-none;
+    @apply relative flex min-h-11 cursor-pointer items-center gap-3 rounded-box py-1 pe-3 select-none;
   }
   .milestone-head::-webkit-details-marker {
     display: none;
@@ -170,7 +252,7 @@
     @apply scale-110;
   }
   .milestone.is-unreached .milestone-dot {
-    @apply border-2 border-dashed border-base-content/30 bg-base-100 text-base-content/60;
+    @apply border-2 border-dashed border-base-content/45 bg-base-100 text-base-content/70;
   }
   .milestone-body:not([open]) .milestone-dot {
     @apply ring-4 ring-primary/20;
@@ -184,10 +266,10 @@
   /* Connector from the spine to each step. */
   .step::before {
     content: "";
-    @apply absolute top-5 -left-[1.875rem] h-0.5 w-[1.875rem] bg-primary/30;
+    @apply absolute top-5 -left-[1.875rem] h-0.5 w-[1.875rem] bg-primary/45;
   }
   .step.is-unreached {
-    @apply border border-dashed border-base-content/20 bg-transparent;
+    @apply border border-dashed border-base-content/45 bg-transparent;
   }
   /* A fork: a bar across the top, one drop per answer; the taken one is lit. */
   .fork {
@@ -195,17 +277,14 @@
   }
   .fork::before {
     content: "";
-    @apply absolute top-0 right-4 left-4 h-0.5 bg-base-content/15;
+    @apply absolute top-0 right-4 left-4 h-0.5 bg-base-content/30;
   }
   .branch {
-    @apply relative rounded-lg border border-base-content/15 px-2.5 py-1 text-sm text-base-content/60 transition-colors;
+    @apply relative rounded-lg border border-base-content/45 px-2.5 py-1 text-sm text-base-content/75 transition-colors;
   }
   .branch::before {
     content: "";
-    @apply absolute -top-3 left-1/2 h-3 w-0.5 bg-base-content/15;
-  }
-  .branch:hover {
-    @apply border-base-content/40 text-base-content;
+    @apply absolute -top-3 left-1/2 h-3 w-0.5 bg-base-content/30;
   }
   .branch.is-taken {
     @apply border-primary bg-primary font-semibold text-primary-content;
@@ -217,7 +296,7 @@
     @apply flex items-center gap-1.5 rounded-lg bg-base-100 px-2 py-1 text-sm;
   }
   .task-chip-status {
-    @apply rounded px-1.5 text-xs text-base-content/60;
+    @apply rounded px-1.5 text-xs text-base-content/70;
   }
   .task-chip.is-done .task-chip-status {
     @apply bg-success/15 text-success;
@@ -226,11 +305,11 @@
     @apply bg-warning/15 text-warning;
   }
   .task-chip.is-notReached {
-    @apply border border-dashed border-base-content/20 bg-transparent text-base-content/60;
+    @apply border border-dashed border-base-content/45 bg-transparent text-base-content/70;
   }
 
   /* Spoiler view: entries the save hasn't reached sit back a little. */
   .entry.is-unreached {
-    @apply border border-dashed border-base-content/20 bg-transparent;
+    @apply border border-dashed border-base-content/45 bg-transparent;
   }
 }

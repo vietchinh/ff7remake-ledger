@@ -49,7 +49,7 @@ function explainNode(explain, reached) {
   return [el("div", { className: "explain" }, [
     ...(explain.yours ? [yoursLine(explain.yours, reached)] : []),
     el("details", { className: "guide" }, [
-      el("summary", { className: "cursor-pointer select-none text-sm font-medium text-primary", text: "How the game decides" }),
+      el("summary", { className: "disclosure flex min-h-8 w-fit cursor-pointer items-center gap-2 select-none text-sm font-medium text-primary", text: "How the game decides" }),
       el("p", { className: "mt-1 text-sm text-base-content/70", text: "No hidden points: the game counts the odd jobs you cleared for Tifa (Chapter 3) and for Aerith (Chapter 8), then takes the first rule that matches." }),
       el("ol", { className: "explain-rules" }, explain.rules.map((rule, i) =>
         el("li", { className: i === matched ? "is-match" : "" }, [
@@ -83,7 +83,7 @@ const ITEM_BUILDERS = { choice: choiceItem, task: taskItem };
 
 function categoryBlock(group) {
   return el("section", { className: "flex flex-col gap-2" }, [
-    el("h3", { className: "text-sm font-medium uppercase tracking-wide text-primary", text: group.label }),
+    el("h3", { className: "category-label", text: group.label }),
     el("ul", { className: "flex flex-col gap-2" }, group.entries.map((entry) => ITEM_BUILDERS[entry.kind](entry))),
   ]);
 }
@@ -118,7 +118,7 @@ function timelineChoice(entry) {
 
 function timelineTasks(group) {
   return el("li", { className: "step step-tasks" }, [
-    el("p", { className: "text-xs font-medium uppercase tracking-wide text-primary", text: group.label }),
+    el("p", { className: "category-label", text: group.label }),
     el("ul", { className: "flex flex-wrap gap-1.5" }, group.entries.map((entry) => {
       const badge = TASK_BADGES[entry.status];
       return el("li", { className: `task-chip is-${entry.status}`, attrs: { title: badge.text } }, [
