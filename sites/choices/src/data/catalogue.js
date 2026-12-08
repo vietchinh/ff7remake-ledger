@@ -93,6 +93,18 @@ export const CHAPTERS = Object.freeze([
       task("ch8-paying-respects", "Paying Respects", { offeredWhen: [7225], doneWhen: [7228], missedWhen: [7229] }),
       {
         kind: "choice",
+        id: "ch8-leaf-house-mural",
+        category: "story",
+        title: "Which flowers the Leaf House mural was made from",
+        note: "Set by the flowers you and Aerith picked for it.",
+        answers: [
+          { label: "Yellow", flags: [6887] },
+          { label: "White", flags: [6888] },
+          { label: "Green", flags: [6889] },
+        ],
+      },
+      {
+        kind: "choice",
         id: "ch8-aerith-rank",
         category: "relationships",
         title: "How much Aerith saw Cloud help out",

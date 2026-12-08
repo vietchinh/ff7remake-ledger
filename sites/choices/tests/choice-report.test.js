@@ -131,3 +131,10 @@ test("Chapter 1: the bomb timer shows once set, with both lengths listed", () =>
   assert.deepEqual(chapterNumbers(report), [1]);
   assert.equal(findEntry(report, "ch1-bomb-timer").answers[0].chosen, true);
 });
+
+test("Chapter 8: the Leaf House mural marks the one colour set, and hides a save with two", () => {
+  const mural = CHAPTERS.find((c) => c.number === 8).entries.find((e) => e.id === "ch8-leaf-house-mural");
+  assert.equal(evaluateEntry(mural, () => false), null);
+  assert.deepEqual(evaluateEntry(mural, (f) => f === 6889).answers.map((a) => a.chosen), [false, false, true]);
+  assert.equal(evaluateEntry(mural, (f) => f === 6887 || f === 6888), null);
+});
