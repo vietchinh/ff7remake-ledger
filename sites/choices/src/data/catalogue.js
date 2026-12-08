@@ -57,6 +57,8 @@ export const CHAPTERS = Object.freeze([
           { label: "Something exotic?", flags: [7064] },
         ],
       },
+      task("ch3-rat-problem", "Rat Problem", { offeredWhen: [7000, 7006], doneWhen: [7019], missedWhen: [7025] }),
+      task("ch3-nuisance-in-the-factory", "Nuisance in the Factory", { offeredWhen: [7001, 7008], doneWhen: [7020], missedWhen: [7026] }),
       task("ch3-chadleys-report", "Chadley's Report", { offeredWhen: [7005, 7012], doneWhen: [7024], missedWhen: [7030] }),
       task("ch3-on-the-prowl", "On the Prowl", { offeredWhen: [7002, 7009], doneWhen: [7021], missedWhen: [7027] }),
       task("ch3-graveyard", "Just Flew in from the Graveyard", { offeredWhen: [7003, 7010], doneWhen: [7022], missedWhen: [7028] }),

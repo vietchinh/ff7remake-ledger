@@ -108,3 +108,14 @@ test("pull-up levels appear one by one, only once won", () => {
   assert.deepEqual(ids, ["ch14-pullups-easy"]);
   assert.equal(findEntry(report, "ch14-pullups-easy").status, "done");
 });
+
+test("Chapter 3: Rat Problem and Nuisance in the Factory follow offered / done / missed", () => {
+  const ch3 = CHAPTERS.find((c) => c.number === 3).entries;
+  const rat = ch3.find((e) => e.id === "ch3-rat-problem");
+  const nuisance = ch3.find((e) => e.id === "ch3-nuisance-in-the-factory");
+  assert.equal(evaluateEntry(rat, () => false), null);
+  assert.equal(evaluateEntry(rat, (f) => f === 7000).status, "open");
+  assert.equal(evaluateEntry(rat, (f) => f === 7000 || f === 7019).status, "done");
+  assert.equal(evaluateEntry(nuisance, (f) => f === 7001 || f === 7026).status, "missed");
+  assert.equal(evaluateEntry(nuisance, (f) => f === 7000), null);
+});
