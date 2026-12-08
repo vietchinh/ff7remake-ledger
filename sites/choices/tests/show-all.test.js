@@ -1,0 +1,69 @@
+// The opt-in "Show every choice" switch: everything catalogued appears, the
+// save's answers stay marked, and nothing unreached is ever marked.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { buildChoiceReport, buildFullMap } from "../src/choice-report.js";
+import { CHAPTERS } from "../src/data/catalogue.js";
+import { installDocumentShim, renderedText } from "./dom-shim.js";
+import { CH3_ALL_JOBS_CLEARED, makeSave, started, visitedUpTo } from "./save-fixtures.js";
+
+installDocumentShim();
+const { renderReport } = await import("../src/view.js");
+
+const allEntries = (report) => report.chapters.flatMap((c) => c.categories.flatMap((g) => g.entries));
+const catalogueIds = CHAPTERS.flatMap((chapter) => chapter.entries.map((entry) => entry.id)).sort();
+const FILE = { name: "ff7remake000.sav", modifiedText: "today" };
+
+// Early Chapter 4: Chapter 3 done with Tifa's scene answered "sporty", two jobs finished.
+const EARLY = makeSave([...visitedUpTo(4), started(4), 7002, 7003, 7004, 7005, ...CH3_ALL_JOBS_CLEARED, 7063]);
+
+test("off by default: the spoiler-safe report is unchanged", () => {
+  assert.deepEqual(buildChoiceReport(EARLY), buildChoiceReport(EARLY, { showAll: false }));
+  assert.deepEqual(buildChoiceReport(EARLY).chapters.map((c) => c.number), [3]);
+});
+
+test("on: every catalogued chapter and entry appears", () => {
+  const report = buildChoiceReport(EARLY, { showAll: true });
+  assert.deepEqual(report.chapters.map((c) => c.number), CHAPTERS.map((c) => c.number));
+  assert.deepEqual(allEntries(report).map((e) => e.id).sort(), catalogueIds);
+});
+
+test("on: the save's answers stay marked, unreached entries are flagged and unmarked", () => {
+  const entries = allEntries(buildChoiceReport(EARLY, { showAll: true }));
+  const tifa = entries.find((e) => e.id === "ch3-tifa-outfit");
+  assert.equal(tifa.reached, true);
+  assert.deepEqual(tifa.answers.map((a) => a.chosen), [false, true, false]);
+  const unreached = entries.filter((e) => !e.reached);
+  assert.ok(unreached.length > 0);
+  unreached.forEach((entry) => {
+    if (entry.kind === "choice") assert.ok(entry.answers.every((a) => !a.chosen), entry.id);
+    else assert.equal(entry.status, "notReached", entry.id);
+  });
+  assert.equal(entries.find((e) => e.id === "ch8-aerith-rank").reached, false);
+});
+
+test("on: flags set in an unreached chapter are not shown as answers", () => {
+  // Rank A flag set but Chapter 8 not reached: still not reached, nothing marked.
+  const entries = allEntries(buildChoiceReport(makeSave([...visitedUpTo(3), started(3), 5826]), { showAll: true }));
+  const aerith = entries.find((e) => e.id === "ch8-aerith-rank");
+  assert.equal(aerith.reached, false);
+  assert.ok(aerith.answers.every((a) => !a.chosen));
+});
+
+test("full map without a save: everything listed, nothing marked", () => {
+  const report = buildFullMap();
+  assert.equal(report.fromSave, false);
+  assert.deepEqual(allEntries(report).map((e) => e.id).sort(), catalogueIds);
+  assert.ok(allEntries(report).every((e) => !e.reached));
+  const text = renderedText(renderReport(report, null));
+  assert.match(text, /Load a save to mark your answers/);
+  assert.doesNotMatch(text, /\(your answer\)|\(yes\)/);
+  assert.match(text, /Not reached/);
+});
+
+test("rendered with a save: unreached chapters carry a Not reached badge, one answer marked", () => {
+  const text = renderedText(renderReport(buildChoiceReport(EARLY, { showAll: true }), FILE));
+  assert.match(text, /Showing every choice/);
+  assert.match(text, /Chapter 8[\s\S]*Not reached/);
+  assert.equal(text.split("(your answer)").length - 1, 1);
+});

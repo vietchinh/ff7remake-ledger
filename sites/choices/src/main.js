@@ -1,5 +1,5 @@
 // Entry point: the only module that touches the page, events and files.
-import { buildChoiceReport, SaveFormatError } from "./choice-report.js";
+import { buildChoiceReport, buildFullMap, SaveFormatError } from "./choice-report.js";
 import { renderReport } from "./view.js";
 
 const ui = {
@@ -8,7 +8,11 @@ const ui = {
   error: document.getElementById("error"),
   errorText: document.getElementById("error-text"),
   results: document.getElementById("results"),
+  showAll: document.getElementById("show-all"),
 };
+
+// The loaded save, kept in memory only so the spoiler switch can re-render it.
+let loaded = null; // { bytes: Uint8Array, file: { name, modifiedText } }
 
 const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format;
 
@@ -18,19 +22,39 @@ function showError(message) {
   ui.results.hidden = true;
 }
 
-function showReport(nodes) {
+function showReport(nodes, { focus }) {
   ui.error.hidden = true;
-  ui.dropZone.classList.add("is-compact");
   ui.results.replaceChildren(...nodes);
   ui.results.hidden = false;
-  ui.results.focus();
+  if (focus) ui.results.focus();
+}
+
+function hideReport() {
+  ui.results.replaceChildren();
+  ui.results.hidden = true;
+}
+
+// Draws whatever the current state calls for: the save (spoiler-safe or full),
+// the full map without a save, or nothing.
+function render({ focus = false } = {}) {
+  const showAll = ui.showAll.checked;
+  if (loaded) {
+    showReport(renderReport(buildChoiceReport(loaded.bytes, { showAll }), loaded.file), { focus });
+  } else if (showAll) {
+    showReport(renderReport(buildFullMap(), null), { focus });
+  } else {
+    hideReport();
+  }
 }
 
 async function handleFile(file) {
   try {
     // Read into memory only; the file is never stored or sent anywhere.
-    const report = buildChoiceReport(new Uint8Array(await file.arrayBuffer()));
-    showReport(renderReport(report, { name: file.name, modifiedText: formatDate(file.lastModified) }));
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    buildChoiceReport(bytes); // validates before replacing what's shown
+    loaded = { bytes, file: { name: file.name, modifiedText: formatDate(file.lastModified) } };
+    ui.dropZone.classList.add("is-compact");
+    render({ focus: true });
   } catch (error) {
     showError(error instanceof SaveFormatError ? error.message : `Couldn't read that file: ${error.message}`);
   }
@@ -55,3 +79,4 @@ function wireDropZone() {
 }
 
 wireDropZone();
+ui.showAll.addEventListener("change", () => render());

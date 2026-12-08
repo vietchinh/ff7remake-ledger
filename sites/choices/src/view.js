@@ -13,7 +13,10 @@ const TASK_BADGES = {
   done: { text: "Done", className: "badge badge-success badge-soft" },
   missed: { text: "Missed", className: "badge badge-warning badge-soft" },
   open: { text: "Not finished", className: "badge badge-ghost" },
+  notReached: { text: "Not reached", className: "badge badge-ghost badge-outline" },
 };
+
+const notReachedBadge = () => el("span", { className: "badge badge-ghost badge-outline badge-sm shrink-0", text: "Not reached" });
 
 // "Refined / **Sporty** / Exotic": every answer, with the player's emphasised.
 // The screen-reader suffix makes the mark audible, not just visual.
@@ -29,13 +32,19 @@ function answerList(answers, multiple) {
 
 const noteNode = (note) => (note ? [el("p", { className: "text-sm text-base-content/60", text: note })] : []);
 
+function choiceTitle(entry) {
+  return entry.reached
+    ? el("p", { className: "font-medium", text: entry.title })
+    : el("p", { className: "flex items-baseline justify-between gap-3 font-medium" }, [el("span", { text: entry.title }), notReachedBadge()]);
+}
+
 function choiceItem(entry) {
-  return el("li", { className: "entry" }, [el("p", { className: "font-medium", text: entry.title }), answerList(entry.answers, entry.multiple), ...noteNode(entry.note)]);
+  return el("li", { className: `entry ${entry.reached ? "" : "is-unreached"}` }, [choiceTitle(entry), answerList(entry.answers, entry.multiple), ...noteNode(entry.note)]);
 }
 
 function taskItem(entry) {
   const badge = TASK_BADGES[entry.status];
-  return el("li", { className: "entry flex-row items-center justify-between gap-3" }, [
+  return el("li", { className: `entry flex-row items-center justify-between gap-3 ${entry.reached ? "" : "is-unreached"}` }, [
     el("span", { text: entry.title }),
     el("span", { className: badge.className, text: badge.text }),
   ]);
@@ -56,6 +65,7 @@ function chapterCard(chapter) {
     el("summary", { className: "chapter-summary" }, [
       el("span", { className: "text-base-content/60", text: `Chapter ${chapter.number}` }),
       el("span", { className: "font-medium", text: chapter.title }),
+      ...(chapter.reached ? [] : [notReachedBadge()]),
     ]),
     el("div", { className: "flex flex-col gap-4 px-5 pb-5" }, chapter.categories.map(categoryBlock)),
   ]);
@@ -79,16 +89,25 @@ function inProgressNote(chapter) {
 const replayNote = () =>
   el("p", { className: "text-sm text-base-content/70", text: "If you've replayed a chapter, each answer shown is the latest one recorded in the save." });
 
+const fullMapNote = (fromSave) =>
+  el("p", {
+    className: "text-sm text-base-content/70",
+    text: fromSave
+      ? "Showing every choice in the map. Ones your save hasn't reached are marked “Not reached”."
+      : "Showing every choice in the map. Load a save to mark your answers.",
+  });
+
 const emptyNote = () => el("p", { className: "text-base-content/70", text: "Nothing to show yet. Play on, save, and load the new save." });
 
-/** @returns {Node[]} */
+/** @param file {{name: string, modifiedText: string} | null} null when no save is loaded @returns {Node[]} */
 export function renderReport(report, file) {
   const body = report.chapters.length > 0
     ? [el("div", { className: "flex flex-col gap-2" }, report.chapters.map(chapterCard))]
     : [emptyNote()];
   const notes = [
+    ...(report.showAll ? [fullMapNote(report.fromSave)] : []),
     ...(report.inProgressChapter ? [inProgressNote(report.inProgressChapter)] : []),
     ...(report.gameCleared && report.chapters.length > 0 ? [replayNote()] : []),
   ];
-  return [summaryLine(file), ...notes, ...body];
+  return [...(file ? [summaryLine(file)] : []), ...notes, ...body];
 }

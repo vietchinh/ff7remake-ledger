@@ -15,7 +15,7 @@
     <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
       <div>
         <h1 class="text-3xl font-normal tracking-tight sm:text-4xl">What did you choose?</h1>
-        <p class="text-base-content/70">Load a FINAL FANTASY VII REMAKE INTERGRADE (PC) save to see your choices chapter by chapter. Only scenes you've reached are shown. The file is read in your browser and never uploaded.</p>
+        <p class="text-base-content/70">Load a FINAL FANTASY VII REMAKE INTERGRADE (PC) save to see your choices chapter by chapter. Only scenes you've reached are shown, unless you turn on spoilers. The file is read in your browser and never uploaded.</p>
       </div>
       <a class="link link-primary text-sm" href="https://github.com/vietchinh/ff7r-choices" rel="noopener">How it works ↗</a>
     </header>
@@ -30,6 +30,11 @@
       </span>
       <span class="btn btn-primary px-6">Choose save file</span>
       <input id="save-input" type="file" accept=".sav" class="sr-only">
+    </label>
+
+    <label class="flex w-fit cursor-pointer items-center gap-3 text-sm">
+      <input id="show-all" type="checkbox" class="toggle toggle-primary toggle-sm">
+      <span>Show every choice <span class="text-base-content/60">(spoilers)</span></span>
     </label>
 
     <div id="error" role="alert" class="alert alert-error alert-soft" hidden>

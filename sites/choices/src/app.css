@@ -133,4 +133,8 @@
   .answer.is-chosen {
     @apply font-semibold text-primary;
   }
+  /* Spoiler view: entries the save hasn't reached sit back a little. */
+  .entry.is-unreached {
+    @apply border border-dashed border-base-content/20 bg-transparent;
+  }
 }

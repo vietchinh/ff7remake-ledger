@@ -5,6 +5,9 @@
 //   2. Inside a reached chapter, only entries whose scene was reached appear.
 //   3. Nothing in the report hints that more exists: no totals, no
 //      placeholders. Empty categories and empty chapters are dropped.
+// The one exception is opt-in: with { showAll: true } (the page's "Show every
+// choice" switch) every catalogued chapter and entry is included, and what the
+// save hasn't reached is flagged `reached: false` with nothing marked.
 import { CHAPTER_COUNT, PROGRESS_FLAGS, SAVE_LAYOUT } from "./save-format.js";
 import { CATEGORIES, CHAPTERS } from "./data/catalogue.js";
 
@@ -51,7 +54,7 @@ function evaluateChoice(entry, isSet) {
   // A single-answer question with several answer flags set is a save we don't
   // understand; leave it out rather than mark two answers as "yours".
   if (!entry.multiple && answers.filter((answer) => answer.chosen).length > 1) return null;
-  return { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note: entry.note, multiple: Boolean(entry.multiple), answers };
+  return { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note: entry.note, multiple: Boolean(entry.multiple), answers, reached: true };
 }
 
 function taskStatus(entry, isSet) {
@@ -63,7 +66,7 @@ function taskStatus(entry, isSet) {
 function evaluateTask(entry, isSet) {
   const offered = [...entry.offeredWhen, ...entry.doneWhen].some(isSet);
   if (!offered) return null;
-  return { kind: "task", id: entry.id, category: entry.category, title: entry.title, note: entry.note, status: taskStatus(entry, isSet) };
+  return { kind: "task", id: entry.id, category: entry.category, title: entry.title, note: entry.note, status: taskStatus(entry, isSet), reached: true };
 }
 
 const EVALUATORS = { choice: evaluateChoice, task: evaluateTask };
@@ -73,26 +76,46 @@ export function evaluateEntry(entry, isSet) {
   return EVALUATORS[entry.kind](entry, isSet);
 }
 
+// Spoiler view of an entry the save hasn't reached: every answer, none marked.
+function notReachedEntry(entry) {
+  const shared = { kind: entry.kind, id: entry.id, category: entry.category, title: entry.title, note: entry.note, reached: false };
+  return entry.kind === "choice"
+    ? { ...shared, multiple: Boolean(entry.multiple), answers: entry.answers.map(({ label }) => ({ label, chosen: false })) }
+    : { ...shared, status: "notReached" };
+}
+
 function groupByCategory(entries) {
   return CATEGORIES
     .map(({ id, label }) => ({ id, label, entries: entries.filter((entry) => entry.category === id) }))
     .filter((group) => group.entries.length > 0);
 }
 
-function chapterReport(chapter, isSet) {
-  const visible = chapter.entries.map((entry) => evaluateEntry(entry, isSet)).filter(Boolean);
-  return { number: chapter.number, title: chapter.title, categories: groupByCategory(visible) };
+function chapterReport(chapter, isSet, { reached, showAll }) {
+  const evaluate = (entry) => (reached ? evaluateEntry(entry, isSet) : null) ?? (showAll ? notReachedEntry(entry) : null);
+  const visible = chapter.entries.map(evaluate).filter(Boolean);
+  return { number: chapter.number, title: chapter.title, reached, categories: groupByCategory(visible) };
 }
 
-/** @param {Uint8Array} bytes the whole save file */
-export function buildChoiceReport(bytes) {
-  const isSet = storyFlagReader(requireSlotSave(bytes));
+function reportFromFlags(isSet, { showAll = false } = {}) {
   const { gameCleared, reached, current } = progress(isSet);
   const chapters = CHAPTERS
-    .filter((chapter) => reached.includes(chapter.number))
-    .map((chapter) => chapterReport(chapter, isSet))
+    .filter((chapter) => showAll || reached.includes(chapter.number))
+    .map((chapter) => chapterReport(chapter, isSet, { reached: reached.includes(chapter.number), showAll }))
     .filter((chapter) => chapter.categories.length > 0);
   // Many of the chapter being played's flags are only written into the save's
   // story flags when the chapter is cleared, so the view mentions the delay.
-  return { gameCleared, inProgressChapter: current, chapters };
+  return { fromSave: true, showAll, gameCleared, inProgressChapter: current, chapters };
+}
+
+/**
+ * @param {Uint8Array} bytes the whole save file
+ * @param {{showAll?: boolean}} [options] showAll: include unreached chapters and entries (spoilers)
+ */
+export function buildChoiceReport(bytes, options) {
+  return reportFromFlags(storyFlagReader(requireSlotSave(bytes)), options);
+}
+
+/** The whole map with nothing marked, for browsing without a save (spoilers). */
+export function buildFullMap() {
+  return { ...reportFromFlags(() => false, { showAll: true }), fromSave: false };
 }
