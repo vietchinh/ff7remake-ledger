@@ -14,7 +14,7 @@
   <main class="mx-auto flex min-h-dvh max-w-5xl flex-col gap-3 px-4 py-4 sm:px-8">
     <header>
       <h1 class="text-2xl font-normal tracking-tight sm:text-3xl">FF7R Play Log</h1>
-      <p class="text-base-content/70">Your FINAL FANTASY VII REMAKE INTERGRADE (PC) Play Log, read from a save, plus what's still missing. The save is read in your browser and never uploaded.</p>
+      <p class="text-base-content/80">Your FINAL FANTASY VII REMAKE INTERGRADE (PC) Play Log, read from a save, plus what's still missing. The save is read in your browser and never uploaded.</p>
     </header>
 
     <label id="drop-zone" class="drop-zone" for="save-input">
@@ -22,8 +22,8 @@
         <svg viewBox="0 0 24 24" class="size-6"><path fill="currentColor" d="M5 20h14v-2H5v2Zm7-18-5.5 5.5 1.41 1.41L11 5.83V16h2V5.83l3.09 3.08 1.41-1.41L12 2Z"/></svg>
       </span>
       <span class="flex flex-col gap-1">
-        <span class="font-medium">Drop your save here</span>
-        <span class="text-sm text-base-content/60">The newest <code class="rounded bg-base-300 px-1.5 py-0.5">ff7remake0NN.sav</code>, about 9 MB</span>
+        <span class="drop-title font-medium">Drop your save here</span>
+        <span class="drop-hint text-sm text-base-content/70">The newest <code class="rounded bg-base-300 px-1.5 py-0.5">ff7remake0NN.sav</code>, about 9 MB</span>
       </span>
       <span class="btn btn-primary px-6">Choose save file</span>
       <input id="save-input" type="file" accept=".sav" class="sr-only">
@@ -34,11 +34,14 @@
       <span id="error-text"></span>
     </div>
 
-    <section id="results" class="flex flex-col gap-2 outline-none" tabindex="-1" aria-live="polite" hidden></section>
+    <section id="results" class="flex flex-col gap-2 outline-none" tabindex="-1" aria-labelledby="results-heading" hidden></section>
 
-    <footer class="mt-auto flex flex-wrap items-start justify-between gap-x-6 gap-y-2 text-sm text-base-content/60">
+    <footer class="mt-auto flex flex-wrap items-start justify-between gap-x-6 gap-y-2 text-sm text-base-content/70">
       <details>
-        <summary class="cursor-pointer select-none hover:text-base-content">Where is my save file?</summary>
+        <summary class="-ms-2 flex w-fit cursor-pointer list-none items-center gap-1 rounded-field py-3 ps-1 pe-3 select-none hover:text-base-content sm:py-1">
+          <svg viewBox="0 0 24 24" class="size-5 shrink-0 transition-[rotate] duration-200 rtl:-scale-x-100" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+          Where is my save file?
+        </summary>
         <div class="mt-2 flex flex-col gap-1 text-base-content/80">
           <p><b>Windows:</b> <code class="break-all">Documents\My Games\FINAL FANTASY VII REMAKE\Steam\&lt;SteamID&gt;\</code></p>
           <p><b>Linux / Steam Deck:</b> <code class="break-all">steamapps/compatdata/1462040/pfx/drive_c/users/steamuser/Documents/My Games/FINAL FANTASY VII REMAKE/Steam/&lt;SteamID&gt;/</code></p>

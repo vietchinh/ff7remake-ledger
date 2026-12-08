@@ -85,26 +85,44 @@
   --font-sans: "Roboto Flex", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+@layer base {
+  /* Chrome modern-web-guidance, dark mode: native controls and scrollbars
+     follow the theme; typography: balance short headings, avoid orphans in prose. */
+  :root {
+    accent-color: var(--color-primary);
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p, li {
+    text-wrap: pretty;
+  }
+}
+
 @layer components {
-  /* M3 state layer: a translucent overlay of the content colour on hover/drag. */
   .drop-zone {
     @apply relative flex cursor-pointer flex-col items-center gap-4 rounded-box border-2 border-dashed
-      border-base-content/25 bg-base-200 px-6 py-14 text-center transition-all duration-200;
+      border-base-content/25 bg-base-200 px-6 py-14 text-center transition-[background-color,border-color] duration-200;
   }
   /* After a save is loaded the zone shrinks to one row, leaving the screen for results. */
   .drop-zone.is-compact {
-    @apply flex-row flex-wrap gap-x-4 gap-y-2 py-3 text-left;
-  }
-  .drop-zone.is-compact .drop-icon {
-    @apply size-10;
+    @apply flex-row flex-wrap gap-x-4 gap-y-2 py-3 text-start;
   }
   .drop-zone.is-compact > .btn {
-    @apply ml-auto btn-sm;
+    @apply ms-auto;
   }
+  /* Smaller button only where a pointer is likely; phones keep the 40px one. */
+  @media (width >= 40rem) {
+    .drop-zone.is-compact > .btn {
+      @apply btn-sm;
+    }
+  }
+  /* M3 state layer: primary at 8% while hovering or dragging a file over. */
   .drop-zone:hover,
   .drop-zone.is-dragging {
     @apply border-primary bg-primary/8;
   }
+
   /* Play Log rows: two columns on wide screens so all 16 collapsed rows fit one
      1366x768 screen; an opened row spans the full width for its details. */
   .playlog-grid {
@@ -116,22 +134,175 @@
   .playlog-row[open] {
     @apply lg:col-span-2;
   }
-  .drop-zone:focus-within {
-    @apply outline-2 outline-offset-2 outline-primary;
+
+  /* SVG chevron (not daisyUI's border-drawn arrow), turned over when open.
+     daisyUI already animates the content height via ::details-content +
+     interpolate-size, only when motion is allowed. */
+  .row-chevron {
+    @apply grid size-6 shrink-0 place-items-center text-base-content/80 transition-[rotate] duration-200;
+  }
+  details[open] > summary .row-chevron {
+    rotate: 180deg;
+  }
+
+  /* Areas: tonal chips (M3 assist-chip colours), smaller than the name they belong to. */
+  .area-chip {
+    @apply rounded-selector bg-base-300 px-1.5 py-px text-xs whitespace-nowrap text-base-content/80;
+  }
+
+  /* Battle Log: a table with a pinned header when its box is wide enough... */
+  .battle-log-scroll {
+    @apply rounded-box bg-base-100;
+    scrollbar-color: color-mix(in oklch, var(--color-base-content) 50%, transparent) transparent;
+  }
+  .battle-log th {
+    @apply bg-base-100 text-xs font-medium text-base-content/80;
+  }
+  .battle-log td {
+    @apply align-top;
+  }
+  .bl-num {
+    @apply w-10 pt-2.5 text-end text-xs tabular-nums text-base-content/70;
+  }
+  .bl-enemy {
+    @apply min-w-64;
+  }
+  .bl-defeated {
+    @apply text-end tabular-nums;
+  }
+  .bl-stat {
+    @apply text-center;
+  }
+  .bl-stat > svg {
+    @apply inline;
+  }
+  .bl-dot {
+    @apply inline-block size-1.5 rounded-full bg-base-content/30 align-middle;
+  }
+  .bl-label {
+    @apply hidden;
   }
 }
 
-/* daisyUI puts .collapse-title in a nested utilities layer, so these compact
-   overrides must live in the utilities layer too to win. */
+/* daisyUI puts .collapse-title in a nested utilities layer, so these overrides
+   must live in the utilities layer too to win. */
 @layer utilities {
+  /* (Here, not in components, so they beat the icon's own size/display utilities.) */
+  .drop-zone.is-compact .drop-icon {
+    @apply size-10;
+  }
+  /* On a phone the loaded state keeps only the title and the button: the icon
+     and the file-size hint matter before a save is chosen, not after. */
+  @media (width < 40rem) {
+    .drop-zone.is-compact {
+      @apply py-2 ps-5 pe-2;
+    }
+    .drop-zone.is-compact .drop-icon,
+    .drop-zone.is-compact .drop-hint {
+      @apply hidden;
+    }
+    .drop-zone.is-compact .drop-title {
+      @apply text-sm;
+    }
+  }
+
   .playlog-row > .collapse-title {
-    @apply min-h-0 gap-1.5 py-2;
+    @apply min-h-0 gap-1.5 py-2 pe-4;
+    border-radius: inherit;
   }
-  .playlog-row > .collapse-title::after {
-    top: 1.05rem;
+  /* An opened row's title stays on screen while its long list scrolls past, so
+     it can always be closed again (the Battle Log is 115 cards on a phone). */
+  .playlog-row[open] > .collapse-title {
+    @apply sticky top-0 z-10 rounded-b-none bg-base-200;
   }
+  /* M3 state layers: on-surface at 8% on hover, 10% when pressed. */
+  .playlog-row > .collapse-title:hover,
+  footer summary:hover {
+    background-image: linear-gradient(color-mix(in oklch, var(--color-base-content) 8%, transparent));
+  }
+  .playlog-row > .collapse-title:active,
+  footer summary:active {
+    background-image: linear-gradient(color-mix(in oklch, var(--color-base-content) 10%, transparent));
+  }
+
+  /* One keyboard focus indicator everywhere, after M3: 3px, 2px offset, in a
+     colour with >= 5.7:1 contrast on both surfaces. Rows, the scrollable Battle
+     Log box, the file picker (focus is on the hidden input, so the zone shows it)
+     and the footer disclosure. */
+  .playlog-row:has(> summary:focus-visible),
+  .battle-log-scroll:focus-visible,
+  .drop-zone:has(:focus-visible),
+  footer summary:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .battle-log-scroll:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* Container queries (not viewport): the table needs ~48rem of its own box. */
+  @container (width >= 48rem) {
+    .battle-log-scroll {
+      @apply max-h-[28rem] overflow-auto;
+    }
+  }
+  /* ...narrower, one card per enemy:
+       number | name (+ areas)              defeated
+              | six achievements in a 3 x 2 grid, each with its label.
+     The header row stays for screen readers only. */
+  @container (width < 48rem) {
+    .battle-log thead {
+      @apply sr-only;
+    }
+    .battle-log tr {
+      @apply grid grid-cols-[2rem_1fr_1fr_1fr] gap-x-2 gap-y-1.5 border-b border-base-content/10 px-3 py-3 last:border-b-0;
+    }
+    .battle-log td {
+      @apply block border-0 p-0;
+    }
+    .bl-num {
+      @apply w-auto pt-0.5;
+    }
+    /* Name and areas take the full card width; the count sits at the name's end. */
+    .bl-enemy {
+      @apply col-[2/5] row-start-1 min-w-0;
+    }
+    .bl-enemy > :first-child {
+      @apply pe-24;
+    }
+    .bl-defeated {
+      @apply col-start-4 row-start-1 justify-self-end text-sm whitespace-nowrap;
+    }
+    .bl-stat {
+      @apply flex items-center gap-1.5 text-start text-xs;
+    }
+    .bl-stat:nth-child(4),
+    .bl-stat:nth-child(7) {
+      @apply col-start-2;
+    }
+    .bl-stat.is-missing {
+      @apply text-base-content/70;
+    }
+    .bl-stat > .bl-dot {
+      @apply mx-[5px];
+    }
+    .bl-label {
+      @apply inline;
+    }
+    .bl-defeated > .bl-label {
+      @apply text-xs text-base-content/70;
+    }
+  }
+}
+
+/* Footer disclosure: SVG chevron instead of the text marker. */
+footer summary::-webkit-details-marker {
+  display: none;
+}
+footer details[open] > summary > svg {
+  rotate: 90deg;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { transition: none !important; animation: none !important; }
+  *, ::before, ::after, ::details-content { transition: none !important; animation: none !important; }
 }
