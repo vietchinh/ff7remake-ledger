@@ -1,32 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildChoiceReport, evaluateEntry, progress, SaveFormatError, storyFlagReader } from "../src/choice-report.js";
-import { PROGRESS_FLAGS, SAVE_LAYOUT } from "../src/save-format.js";
+import { PROGRESS_FLAGS } from "../src/save-format.js";
 import { CATEGORIES, CHAPTERS } from "../src/data/catalogue.js";
-
-const visited = (n) => PROGRESS_FLAGS.chapterVisitedFirst + n - 1;
-const started = (n) => PROGRESS_FLAGS.chapterStartedFirst + n - 1;
-const visitedUpTo = (n) => Array.from({ length: n }, (_, i) => visited(i + 1));
-
-function makeSave(flags = []) {
-  const bytes = new Uint8Array(SAVE_LAYOUT.size);
-  bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
-  flags.forEach((flag) => { bytes[SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)] |= 1 << (flag & 7); });
-  return bytes;
-}
+import { ALL_CATALOGUE_FLAGS, CH3_ALL_JOBS_CLEARED, makeSave, started, visited, visitedUpTo } from "./save-fixtures.js";
 
 const chapterNumbers = (report) => report.chapters.map((chapter) => chapter.number);
 const entryIds = (report) => report.chapters.flatMap((c) => c.categories.flatMap((g) => g.entries.map((e) => e.id)));
 const findEntry = (report, id) =>
   report.chapters.flatMap((c) => c.categories.flatMap((g) => g.entries)).find((entry) => entry.id === id);
-
-// Every catalogue flag set: the most a save could ever reveal.
-const ALL_CATALOGUE_FLAGS = CHAPTERS.flatMap((chapter) =>
-  chapter.entries.flatMap((entry) => [
-    ...(entry.answers ?? []).flatMap((answer) => answer.flags),
-    ...(entry.offeredWhen ?? []),
-    ...(entry.doneWhen ?? []),
-  ]));
 
 test("rejects files that are not slot saves", () => {
   assert.throws(() => buildChoiceReport(new Uint8Array(1056)), SaveFormatError);
@@ -62,7 +44,7 @@ test("inside a reached chapter, unreached choices are absent", () => {
 });
 
 test("a reached choice lists every answer and marks the player's", () => {
-  const report = buildChoiceReport(makeSave([...visitedUpTo(4), 7063]));
+  const report = buildChoiceReport(makeSave([...visitedUpTo(4), ...CH3_ALL_JOBS_CLEARED, 7063]));
   const choice = findEntry(report, "ch3-tifa-outfit");
   assert.deepEqual(choice.answers.map((a) => a.label), ["Something refined", "Something… sporty?", "Something exotic?"]);
   assert.deepEqual(choice.answers.map((a) => a.chosen), [false, true, false]);
@@ -98,4 +80,31 @@ test("catalogue: ids unique, categories known, every bit inside the story bitfie
   const known = new Set(CATEGORIES.map((c) => c.id));
   entries.forEach((e) => assert.ok(known.has(e.category), e.id));
   ALL_CATALOGUE_FLAGS.forEach((flag) => assert.ok(Number.isInteger(flag) && flag >= 0 && flag < 0x800 * 8));
+});
+
+const catalogueEntry = (id) => CHAPTERS.flatMap((c) => c.entries).find((e) => e.id === id);
+
+test("Tifa's question is hidden unless her scene could play (every Chapter 3 odd job cleared)", () => {
+  // The game may set the first answer as a default without asking.
+  const defaultOnly = buildChoiceReport(makeSave([...visitedUpTo(4), 7062, 7019, 7021, 7022, 7023, 7024]));
+  assert.equal(findEntry(defaultOnly, "ch3-tifa-outfit"), undefined);
+  const asked = buildChoiceReport(makeSave([...visitedUpTo(4), 7062, ...CH3_ALL_JOBS_CLEARED]));
+  assert.deepEqual(findEntry(asked, "ch3-tifa-outfit").answers.map((a) => a.chosen), [true, false, false]);
+});
+
+test("a single-answer choice never has two answers marked", () => {
+  const isSet = (flag) => [7062, 7063, ...CH3_ALL_JOBS_CLEARED].includes(flag);
+  assert.equal(evaluateEntry(catalogueEntry("ch3-tifa-outfit"), isSet), null);
+  const everyFlag = (flag) => ALL_CATALOGUE_FLAGS.includes(flag);
+  CHAPTERS.flatMap((c) => c.entries).filter((e) => e.kind === "choice" && !e.multiple).forEach((entry) => {
+    const seen = evaluateEntry(entry, everyFlag);
+    assert.ok(seen === null || seen.answers.filter((a) => a.chosen).length <= 1, entry.id);
+  });
+});
+
+test("pull-up levels appear one by one, only once won", () => {
+  const report = buildChoiceReport(makeSave([PROGRESS_FLAGS.gameCleared, 7557]));
+  const ids = entryIds(report).filter((id) => id.startsWith("ch14-pullups"));
+  assert.deepEqual(ids, ["ch14-pullups-easy"]);
+  assert.equal(findEntry(report, "ch14-pullups-easy").status, "done");
 });

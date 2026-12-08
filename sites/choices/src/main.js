@@ -41,7 +41,12 @@ function setDragging(isDragging) {
 }
 
 function wireDropZone() {
-  ui.input.addEventListener("change", () => ui.input.files[0] && handleFile(ui.input.files[0]));
+  ui.input.addEventListener("change", () => {
+    const file = ui.input.files[0];
+    // Clear the input so choosing the same file again (after a new save) fires "change".
+    ui.input.value = "";
+    if (file) handleFile(file);
+  });
   ["dragenter", "dragover"].forEach((type) =>
     ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(true); }));
   ["dragleave", "drop"].forEach((type) =>

@@ -1,5 +1,7 @@
 # Save format (what `choice-report.js` reads)
 
+> **Spoiler warning:** this document covers events from the whole game.
+
 `ff7remakeNNN.sav` is an unencrypted 9 434 752-byte image with `RESD` at `0x10`.
 
 | Offset | Meaning |

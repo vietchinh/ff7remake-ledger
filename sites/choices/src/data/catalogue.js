@@ -8,11 +8,15 @@
 //
 // Entry kinds:
 //   choice — a question with fixed answers. Shown only when one of
-//            `reachedWhen` is set (default: any answer flag), so a scene you
+//            `reachedWhen` is set (default: any answer flag) and every flag in
+//            `requires` is set (the scene's own preconditions), so a scene you
 //            haven't played never appears. All answers are listed and the
 //            ones whose flag is set are marked.
 //   task   — an odd job or challenge. Shown only once offered.
 //            Status: done (doneWhen), missed (missedWhen) or open.
+//
+// Wording rule: notes and labels never mention anything the player can't
+// have seen yet when the entry appears (no counts of jobs, no later events).
 //
 // Chapter-scoped flags are written into the save when a chapter is cleared,
 // so they describe the latest finished run of that chapter.
@@ -22,11 +26,15 @@ export const CATEGORIES = Object.freeze([
   { id: "sideQuests", label: "Odd jobs" },
   { id: "minigames", label: "Minigames and challenges" },
   { id: "relationships", label: "Relationships" },
-  { id: "dresses", label: "Dresses" },
 ]);
 
-const task = (id, title, { offeredWhen, doneWhen, missedWhen = [] }, note) =>
-  Object.freeze({ kind: "task", id, category: "sideQuests", title, note, offeredWhen, doneWhen, missedWhen });
+const task = (id, title, { offeredWhen, doneWhen, missedWhen = [], category = "sideQuests" }, note) =>
+  Object.freeze({ kind: "task", id, category, title, note, offeredWhen, doneWhen, missedWhen });
+
+// Each pull-up level counts as its own entry, shown only once won, so a level
+// the player never unlocked is never named.
+const pullUpLevel = (level, flag) =>
+  task(`ch14-pullups-${level.toLowerCase()}`, `Pull-up contest won on ${level}`, { offeredWhen: [flag], doneWhen: [flag], category: "minigames" });
 
 export const CHAPTERS = Object.freeze([
   {
@@ -38,7 +46,10 @@ export const CHAPTERS = Object.freeze([
         id: "ch3-tifa-outfit",
         category: "story",
         title: "Tifa asks what she'd look good in (“Alone at Last”)",
-        note: "With all six odd jobs done, this picks Tifa's Wall Market dress.",
+        // The scene only plays once every Chapter 3 odd job is cleared
+        // (bits 7019-7024, one "cleared" flag per job). Without it the game
+        // may still set the first answer as a default, which must not show.
+        requires: [7019, 7020, 7021, 7022, 7023, 7024],
         answers: [
           { label: "Something refined", flags: [7062] },
           { label: "Something… sporty?", flags: [7063] },
@@ -64,13 +75,12 @@ export const CHAPTERS = Object.freeze([
       {
         kind: "choice",
         id: "ch8-aerith-rank",
-        category: "dresses",
-        title: "How much Aerith saw Cloud help out (her dress rank)",
-        note: "Counts this chapter's six odd jobs and picks Aerith's Wall Market dress.",
+        category: "relationships",
+        title: "How much Aerith saw Cloud help out",
         answers: [
-          { label: "0–2 odd jobs", flags: [5824] },
-          { label: "3–5 odd jobs", flags: [5825] },
-          { label: "All 6", flags: [5826] },
+          { label: "Rank C", flags: [5824] },
+          { label: "Rank B", flags: [5825] },
+          { label: "Rank A", flags: [5826] },
         ],
       },
     ],
@@ -84,7 +94,7 @@ export const CHAPTERS = Object.freeze([
         id: "ch9-route",
         category: "story",
         title: "Whose favours Cloud ran around Wall Market for",
-        note: "Decided by your answers to Sam, the massage parlour and others; it picks Cloud's dress.",
+        note: "Decided by your answers to Sam, the massage parlour and others.",
         answers: [
           { label: "Sam's", flags: [6878] },
           { label: "Madam M's", flags: [6877] },
@@ -100,24 +110,15 @@ export const CHAPTERS = Object.freeze([
       task("ch14-wavering-heart", "Wavering Heart", { offeredWhen: [7459, 7417], doneWhen: [7418] }),
       task("ch14-power-of-music", "The Power of Music", { offeredWhen: [7460, 7419], doneWhen: [7424] }),
       task("ch14-secret-medicine", "Secret Medicine", { offeredWhen: [7461, 7425], doneWhen: [7430] }),
-      {
-        kind: "choice",
-        id: "ch14-pullups",
-        category: "minigames",
-        title: "Pull-up contest levels won",
-        multiple: true,
-        answers: [
-          { label: "Easy", flags: [7557] },
-          { label: "Normal", flags: [7558] },
-          { label: "Hard", flags: [7559] },
-        ],
-      },
+      pullUpLevel("Easy", 7557),
+      pullUpLevel("Normal", 7558),
+      pullUpLevel("Hard", 7559),
       {
         kind: "choice",
         id: "ch14-night-visit",
         category: "relationships",
         title: "Who joined Cloud on the sleepless night",
-        note: "Depends on hidden affection. Marks every version you've seen, in any playthrough.",
+        note: "Marks every version you've seen, in any playthrough.",
         multiple: true,
         answers: [
           { label: "Tifa", flags: [6244] },

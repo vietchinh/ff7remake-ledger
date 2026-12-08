@@ -43,9 +43,14 @@ export function progress(isSet) {
 
 const reachedWhen = (entry) => entry.reachedWhen ?? entry.answers.flatMap((answer) => answer.flags);
 
+const sceneReached = (entry, isSet) => reachedWhen(entry).some(isSet) && (entry.requires ?? []).every(isSet);
+
 function evaluateChoice(entry, isSet) {
-  if (!reachedWhen(entry).some(isSet)) return null;
+  if (!sceneReached(entry, isSet)) return null;
   const answers = entry.answers.map(({ label, flags }) => ({ label, chosen: flags.some(isSet) }));
+  // A single-answer question with several answer flags set is a save we don't
+  // understand; leave it out rather than mark two answers as "yours".
+  if (!entry.multiple && answers.filter((answer) => answer.chosen).length > 1) return null;
   return { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note: entry.note, multiple: Boolean(entry.multiple), answers };
 }
 
@@ -87,8 +92,7 @@ export function buildChoiceReport(bytes) {
     .filter((chapter) => reached.includes(chapter.number))
     .map((chapter) => chapterReport(chapter, isSet))
     .filter((chapter) => chapter.categories.length > 0);
-  // The chapter being played keeps its choices in a working area that is only
-  // written into the save's story flags when the chapter is cleared, so the
-  // view tells the player that chapter's new answers show up later.
+  // Many of the chapter being played's flags are only written into the save's
+  // story flags when the chapter is cleared, so the view mentions the delay.
   return { gameCleared, inProgressChapter: current, chapters };
 }

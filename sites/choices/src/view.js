@@ -61,7 +61,7 @@ function chapterCard(chapter) {
   ]);
 }
 
-function summaryLine(report, file) {
+function summaryLine(file) {
   return el("p", { className: "text-sm text-base-content/70" }, [
     el("span", { className: "font-medium text-base-content", text: file.name }),
     ` · saved ${file.modifiedText}`,
@@ -71,9 +71,13 @@ function summaryLine(report, file) {
 function inProgressNote(chapter) {
   return el("p", {
     className: "text-sm text-base-content/70",
-    text: `You're in Chapter ${chapter}. What you choose there is written to the save when you finish the chapter, so it shows up here after that.`,
+    text: `You're in Chapter ${chapter}. Parts of your progress in it may only reach the save once you finish the chapter.`,
   });
 }
+
+// After the ending, chapters can be replayed; the save keeps one answer each.
+const replayNote = () =>
+  el("p", { className: "text-sm text-base-content/70", text: "If you've replayed a chapter, each answer shown is the latest one recorded in the save." });
 
 const emptyNote = () => el("p", { className: "text-base-content/70", text: "Nothing to show yet. Play on, save, and load the new save." });
 
@@ -82,6 +86,9 @@ export function renderReport(report, file) {
   const body = report.chapters.length > 0
     ? [el("div", { className: "flex flex-col gap-2" }, report.chapters.map(chapterCard))]
     : [emptyNote()];
-  const note = report.inProgressChapter ? [inProgressNote(report.inProgressChapter)] : [];
-  return [summaryLine(report, file), ...note, ...body];
+  const notes = [
+    ...(report.inProgressChapter ? [inProgressNote(report.inProgressChapter)] : []),
+    ...(report.gameCleared && report.chapters.length > 0 ? [replayNote()] : []),
+  ];
+  return [summaryLine(file), ...notes, ...body];
 }

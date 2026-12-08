@@ -7,8 +7,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -17,14 +15,19 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       # actions/checkout always creates a SHA-1 repository and cannot fetch
       # from this SHA-256 repository, so clone with plain git instead
-      # (git clone detects the remote's object format by itself).
+      # (git clone detects the remote's object format by itself). Then check
+      # out the exact commit that triggered the run, in case the branch moved.
       - name: Clone repository (SHA-256)
         run: |
           git clone --depth 1 --branch "$GITHUB_REF_NAME" \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout FETCH_HEAD
           git log --oneline -1
       - uses: actions/setup-node@v4
         with:
@@ -46,6 +49,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
