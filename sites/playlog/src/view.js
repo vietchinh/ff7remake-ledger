@@ -143,12 +143,63 @@ const totalDefeated = (items) => items.reduce((sum, item) => sum + item.battleLo
 
 /** Its own dropdown, separate from the Play Log rows (the game shows it per enemy in Enemy Intel). */
 function battleLogSection(items) {
-  return el("details", { className: "collapse collapse-arrow bg-base-200" }, [
+  return el("details", { className: "playlog-row collapse collapse-arrow bg-base-200" }, [
     el("summary", { className: "collapse-title flex items-baseline justify-between gap-4 pe-12" }, [
       el("span", { className: "font-medium", text: "Battle Log" }),
       el("span", { className: "text-sm tabular-nums text-base-content/70", text: `${totalDefeated(items).toLocaleString()} enemies defeated` }),
     ]),
     el("div", { className: "collapse-content" }, [battleLogTable(items)]),
+  ]);
+}
+
+// Secondary lines of an item: its group (chapter / character), the game's own
+// mastery condition for weapons, and a cross-checked "how to get" hint.
+function itemLines(item) {
+  return [
+    item.note ? el("span", { className: "text-xs text-base-content/60", text: item.note }) : "",
+    item.mastery ? el("span", { className: "block text-xs text-base-content/70", text: `Ability mastery: ${item.mastery}` }) : "",
+    item.hint ? el("span", { className: "block text-xs text-base-content/80", text: item.hint }) : "",
+  ];
+}
+
+function itemNumber(item) {
+  return el("span", { className: "w-8 shrink-0 text-right text-xs tabular-nums text-base-content/50", text: item.number ?? "" });
+}
+
+function missingItem(item) {
+  return el("li", { className: "flex items-baseline gap-2" }, [
+    itemNumber(item),
+    el("span", { className: "min-w-0" }, [el("span", { className: "me-2", text: item.name }), ...itemLines(item)]),
+  ]);
+}
+
+function shortListItem(item) {
+  return el("li", { className: "list-row items-start py-2" }, [
+    statusIcon(item.done),
+    el("div", { className: "min-w-0" }, [
+      el("div", { className: "font-medium", text: item.name }),
+      ...(item.done ? [] : itemLines(item)),
+    ]),
+  ]);
+}
+
+// Short rows (dresses, resolutions) list every item with its status, like the
+// enemy skills; long rows list only what is missing.
+const SHORT_ROW_MAX = 4;
+
+function itemsDetails(row) {
+  if (row.items.length <= SHORT_ROW_MAX) {
+    return el("ul", { className: "list rounded-box bg-base-100" }, row.items.map(shortListItem));
+  }
+  const missing = row.items.filter((item) => !item.done);
+  if (missing.length === 0) {
+    return el("p", { className: "text-sm text-success", text: "Complete. Nothing missing." });
+  }
+  const hasLongLines = missing.some((item) => item.hint || item.mastery);
+  return el("div", { className: "flex flex-col gap-2" }, [
+    el("p", { className: "text-sm text-base-content/70", text: `Missing (${missing.length}):` }),
+    el("ul", { className: `grid gap-x-6 gap-y-1 text-sm ${hasLongLines ? "md:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}` },
+      missing.map(missingItem)),
   ]);
 }
 
@@ -159,9 +210,9 @@ const ROW_DETAILS = {
 };
 
 function playLogRow(row) {
-  return el("details", { className: "collapse collapse-arrow bg-base-200" }, [
+  return el("details", { className: "playlog-row collapse collapse-arrow bg-base-200" }, [
     rowSummary(row),
-    el("div", { className: "collapse-content" }, [ROW_DETAILS[row.id](row)]),
+    el("div", { className: "collapse-content" }, [(ROW_DETAILS[row.id] ?? itemsDetails)(row)]),
   ]);
 }
 
@@ -178,6 +229,6 @@ export function renderReport(report, file) {
       el("p", { className: "text-sm text-base-content/60", text: `${file.name} · saved ${file.modifiedText}` }),
       el("span", { className: "badge badge-secondary", text: `Chapter ${report.chapter}` }),
     ]),
-    el("div", { className: "flex flex-col gap-2" }, playLogSections(report)),
+    el("div", { className: "playlog-grid" }, playLogSections(report)),
   ];
 }

@@ -1,8 +1,19 @@
 // Pure functions: save bytes in, plain report values out. No DOM, no I/O.
+import { BATTLE_REPORTS } from "./data/battle-reports.js";
+import { COLOSSEUM_COURSES } from "./data/colosseum.js";
 import { ENEMY_AREAS } from "./data/enemy-areas.js";
 import { ENEMY_BOOK } from "./data/enemy-book.js";
+import { HARD_CHAPTERS } from "./data/hard-chapters.js";
+import { MANUSCRIPTS } from "./data/manuscripts.js";
+import { MUSIC_DISCS } from "./data/music-discs.js";
+import { ODD_JOBS } from "./data/odd-jobs.js";
+import { WEAPONS } from "./data/weapons.js";
 import { enemyIntelEntry } from "./enemy-names.js";
-import { BATTLE_LOG_ENTRIES, ENEMY_RECORD_BITS, ENEMY_SKILLS, SAVE_LAYOUT } from "./save-format.js";
+import { ITEM_HINTS } from "./hints.js";
+import {
+  BATTLE_LOG_ENTRIES, CHAPTER_14_RESOLUTIONS, CHAPTER_TITLES, DRESSES, ENEMY_RECORD_BITS, ENEMY_SKILLS,
+  SAVE_LAYOUT, SEEN_DRESS_FIRST_FLAG,
+} from "./save-format.js";
 
 export class SaveFormatError extends Error {}
 
@@ -66,15 +77,114 @@ function enemyBookRow(bytes, id, label, bit) {
   return playLogRow(id, label, items.toSorted(byIntelNumber));
 }
 
+/** Story flag n is bit n%8 of byte storyFlagsOffset + n/8 (the game's permanent flag bitfield). */
+export function isStoryFlagSet(bytes, flag) {
+  return ((bytes[SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)] >> (flag & 7)) & 1) === 1;
+}
+
+/** Item ID -> count held, summed over the inventory entries (the game sums them the same way). */
+export function inventoryCounts(bytes) {
+  const { inventoryOffset, inventoryCapacity, inventoryEntrySize } = SAVE_LAYOUT;
+  const view = new DataView(bytes.buffer, bytes.byteOffset + inventoryOffset, inventoryCapacity * inventoryEntrySize);
+  const entries = Array.from({ length: inventoryCapacity }, (_, i) => ({
+    id: view.getUint32(i * inventoryEntrySize + 8, true),
+    count: view.getUint32(i * inventoryEntrySize + 12, true),
+  }));
+  return entries.filter((entry) => entry.count > 0)
+    .reduce((counts, entry) => counts.set(entry.id, (counts.get(entry.id) ?? 0) + entry.count), new Map());
+}
+
+const pad3 = (n) => String(n).padStart(3, "0");
+const withHint = (item) => ({ ...item, hint: item.hint ?? ITEM_HINTS[item.name] });
+
+function flagRow(bytes, id, label, items) {
+  return playLogRow(id, label, items.map((item) => withHint({ ...item, done: isStoryFlagSet(bytes, item.flag) })));
+}
+
+function battleReportsRow(bytes) {
+  return flagRow(bytes, "battle-reports", "Battle Intel Reports Completed",
+    BATTLE_REPORTS.map(([number, flag, name, condition]) => ({ number: pad3(number), flag, name, hint: condition })));
+}
+
+// One table feeds two rows: venue 0 is Corneo's Colosseum, venue 1 Chadley's
+// Shinra Combat Simulator. INTERmission-only courses are not counted in the main game.
+function colosseumRow(bytes, id, label, venue) {
+  const courses = COLOSSEUM_COURSES.filter(([, courseVenue, intermissionOnly]) => courseVenue === venue && !intermissionOnly);
+  return flagRow(bytes, id, label, courses.map(([flag, , , name]) => ({ flag, name })));
+}
+
+function oddJobsRow(bytes) {
+  return flagRow(bytes, "odd-jobs", "Odd Jobs Completed",
+    ODD_JOBS.map(([chapter, flag, name]) => ({ flag, name, note: `Chapter ${chapter}` })));
+}
+
+/** Rows counted from the inventory: an item counts once it is held. */
+function inventoryRow(bytes, id, label, items) {
+  const counts = inventoryCounts(bytes);
+  return playLogRow(id, label, items.map((item) => withHint({ ...item, done: (counts.get(item.id) ?? 0) > 0 })));
+}
+
+// "The Art of Swordplay Vol. I" -> Cloud, by the item ID block (14 IDs per character, 316/331/346/361).
+const MANUSCRIPT_OWNERS = ["Cloud", "Barret", "Tifa", "Aerith"];
+const manuscriptOwner = (id) => MANUSCRIPT_OWNERS[Math.floor((id - 316) / 15)];
+
+function manuscriptsRow(bytes) {
+  return inventoryRow(bytes, "manuscripts", "Manuscripts Obtained",
+    MANUSCRIPTS.map(([id, name]) => ({ id, name, note: manuscriptOwner(id) })));
+}
+
+// Disc titles carry their jukebox number ("14. Main Theme of FFVII"): split it off as the item number.
+function musicDiscsRow(bytes) {
+  return inventoryRow(bytes, "music-discs", "Music Discs Collected",
+    MUSIC_DISCS.map(([id, title]) => {
+      const [, number, name] = title.match(/^(\d+)\. (.*)$/) ?? [null, null, title];
+      return { id, number: number && pad3(number), name };
+    }));
+}
+
+function weaponAbilitiesRow(bytes) {
+  return flagRow(bytes, "weapon-abilities", "Weapon Abilities Learned",
+    WEAPONS.map(([character, flag, name, learn]) => ({
+      flag, name, note: character, mastery: learn === "---" ? null : learn,
+    })));
+}
+
+function dressRow(bytes, character) {
+  return flagRow(bytes, `dresses-${character.id}`, character.label,
+    character.dresses.map((dress, slot) => ({
+      flag: SEEN_DRESS_FIRST_FLAG + 3 * slot + character.column, name: `Dress ${slot + 1} · ${dress.look}`, hint: dress.hint,
+    })));
+}
+
+function chapter14Row(bytes) {
+  return flagRow(bytes, "chapter-14", "Chapter 14 Resolutions Witnessed", CHAPTER_14_RESOLUTIONS.map((r) => ({ ...r })));
+}
+
+function hardChaptersRow(bytes) {
+  return flagRow(bytes, "hard-chapters", "Chapters Cleared on Hard Difficulty",
+    HARD_CHAPTERS.map(([chapter, flag]) => ({ flag, number: pad3(chapter), name: `Chapter ${chapter}: ${CHAPTER_TITLES[chapter]}` })));
+}
+
 /** @param {Uint8Array} bytes raw contents of an ff7remake0NN.sav file */
 export function buildPlayLogReport(bytes) {
   const save = requireSlotSave(bytes);
+  // Rows in the order of the in-game Play Log (menu_mainmenu_playlog_item_000..014).
   return {
     chapter: save[SAVE_LAYOUT.chapterOffset] + 1,
     rows: [
+      battleReportsRow(save),
+      colosseumRow(save, "colosseum", "Colosseum Challenges Completed", 0),
+      colosseumRow(save, "combat-simulator", "Shinra Combat Simulation Battles Completed", 1),
+      oddJobsRow(save),
       enemyBookRow(save, "enemy-intel", "Enemy Intel Collected", ENEMY_RECORD_BITS.intelCollected),
       enemyBookRow(save, "enemies-assessed", "Enemies Assessed", ENEMY_RECORD_BITS.assessed),
       enemySkillsRow(save),
+      manuscriptsRow(save),
+      musicDiscsRow(save),
+      weaponAbilitiesRow(save),
+      ...DRESSES.map((character) => dressRow(save, character)),
+      chapter14Row(save),
+      hardChaptersRow(save),
     ],
   };
 }

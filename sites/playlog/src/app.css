@@ -93,7 +93,7 @@
   }
   /* After a save is loaded the zone shrinks to one row, leaving the screen for results. */
   .drop-zone.is-compact {
-    @apply flex-row gap-4 py-3 text-left;
+    @apply flex-row flex-wrap gap-x-4 gap-y-2 py-3 text-left;
   }
   .drop-zone.is-compact .drop-icon {
     @apply size-10;
@@ -105,8 +105,30 @@
   .drop-zone.is-dragging {
     @apply border-primary bg-primary/8;
   }
+  /* Play Log rows: two columns on wide screens so all 16 collapsed rows fit one
+     1366x768 screen; an opened row spans the full width for its details. */
+  .playlog-grid {
+    @apply grid items-start gap-2 lg:grid-cols-2;
+  }
+  .playlog-row {
+    @apply min-w-0;
+  }
+  .playlog-row[open] {
+    @apply lg:col-span-2;
+  }
   .drop-zone:focus-within {
     @apply outline-2 outline-offset-2 outline-primary;
+  }
+}
+
+/* daisyUI puts .collapse-title in a nested utilities layer, so these compact
+   overrides must live in the utilities layer too to win. */
+@layer utilities {
+  .playlog-row > .collapse-title {
+    @apply min-h-0 gap-1.5 py-2;
+  }
+  .playlog-row > .collapse-title::after {
+    top: 1.05rem;
   }
 }
 

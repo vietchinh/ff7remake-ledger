@@ -11,9 +11,9 @@
 <script type="module" src="src/main.js"></script>
 </head>
 <body class="min-h-dvh bg-base-100 font-sans text-base-content antialiased">
-  <main class="mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-4 py-5 sm:px-8">
+  <main class="mx-auto flex min-h-dvh max-w-5xl flex-col gap-3 px-4 py-4 sm:px-8">
     <header>
-      <h1 class="text-3xl font-normal tracking-tight sm:text-4xl">FF7R Play Log</h1>
+      <h1 class="text-2xl font-normal tracking-tight sm:text-3xl">FF7R Play Log</h1>
       <p class="text-base-content/70">Your FINAL FANTASY VII REMAKE INTERGRADE (PC) Play Log, read from a save, plus what's still missing. The save is read in your browser and never uploaded.</p>
     </header>
 
@@ -34,9 +34,9 @@
       <span id="error-text"></span>
     </div>
 
-    <section id="results" class="flex flex-col gap-3 outline-none" tabindex="-1" aria-live="polite" hidden></section>
+    <section id="results" class="flex flex-col gap-2 outline-none" tabindex="-1" aria-live="polite" hidden></section>
 
-    <footer class="mt-auto flex flex-col gap-2 text-sm text-base-content/60">
+    <footer class="mt-auto flex flex-wrap items-start justify-between gap-x-6 gap-y-2 text-sm text-base-content/60">
       <details>
         <summary class="cursor-pointer select-none hover:text-base-content">Where is my save file?</summary>
         <div class="mt-2 flex flex-col gap-1 text-base-content/80">
@@ -45,7 +45,7 @@
           <p>Save in-game first, so the file has your latest progress.</p>
         </div>
       </details>
-      <p class="text-xs">Unofficial fan tool, not affiliated with Square Enix. GPL-3.0.</p>
+      <p class="order-last text-xs sm:order-none">Unofficial fan tool, not affiliated with Square Enix. GPL-3.0.</p>
     </footer>
   </main>
 </body>

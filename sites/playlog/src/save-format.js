@@ -1,7 +1,7 @@
 // Layout of an FF7 Remake Intergrade (PC) slot save, for the Play Log rows we
 // have decoded. Found by reading the game's Play Log code (UEndMainPlaylogList)
-// and data tables in memory; each row below was checked against the in-game
-// Play Log on 2026-12-06.
+// and data tables in memory; each row was checked against the values the
+// in-game Play Log screen rendered (2026-12-06 and 2026-12-08).
 
 export const SAVE_LAYOUT = Object.freeze({
   size: 9_434_752,
@@ -12,6 +12,10 @@ export const SAVE_LAYOUT = Object.freeze({
   learnedSkillsCapacity: 100,
   enemyRecordsOffset: 0x42f94, // one 8-byte record per enemy book index
   enemyRecordSize: 8,
+  storyFlagsOffset: 0x42780, // story flag n = byte offset + n/8, bit n%8
+  inventoryOffset: 0x34dd0, // 0x800 entries of 0x18 bytes: uint32 item ID at +8, uint32 count at +0xc
+  inventoryCapacity: 0x800,
+  inventoryEntrySize: 0x18,
 });
 
 // An enemy record is a uint32 of flags followed by a uint32 "Number Defeated".
@@ -70,3 +74,51 @@ export const ENEMY_SKILLS = Object.freeze([
 
 export const ENEMY_SKILL_PREREQUISITE =
   "Equip the Enemy Skill materia (Battle Intel Report 16, then buy it from Chadley for 100 gil) and get hit by the move.";
+
+// Chapter 14 Resolutions Witnessed: stfStory110_SLU5A_{Tifa,Barret,Aerith}RootClear.
+export const CHAPTER_14_RESOLUTIONS = Object.freeze([
+  { flag: 6244, name: "Tifa" },
+  { flag: 6245, name: "Barret" },
+  { flag: 6246, name: "Aerith" },
+]);
+
+// Chapter titles as the game shows them (its localisation table, checked against the chapter select).
+export const CHAPTER_TITLES = Object.freeze({
+  1: "The Destruction of Mako Reactor 1", 2: "Fateful Encounters", 3: "Home Sweet Slum", 4: "Mad Dash",
+  5: "Dogged Pursuit", 6: "Light the Way", 7: "A Trap Is Sprung", 8: "Budding Bodyguard",
+  9: "The Town That Never Sleeps", 10: "Rough Waters", 11: "Haunted", 12: "Fight for Survival",
+  13: "A Broken World", 14: "In Search of Hope", 15: "The Day Midgar Stood Still", 16: "The Belly of the Beast",
+  17: "Deliverance from Chaos", 18: "Destiny's Crossroads",
+});
+
+// Dresses: stfSeeChangeCloth_00.._08 (flags 150-158), one per dress, interleaved
+// by character column (Cloud 0, Tifa 1, Aerith 2) across three dress slots.
+// Looks and requirements are the ones the FF7R Dress Tracker cross-checked
+// (IGN, Final Fantasy Wiki, Game8, Fextralife, PowerPyx).
+export const SEEN_DRESS_FIRST_FLAG = 150;
+export const DRESSES = Object.freeze([
+  {
+    id: "cloud", label: "Cloud's Dresses Obtained", column: 0,
+    dresses: [
+      { look: "Basic black", hint: "Chapter 9: do none of the side quests (finishing either quest set changes the dress)." },
+      { look: "Blue corset", hint: "Chapter 9: Chocobo Sam's set: Burning Thighs, The Party Never Stops, A Dynamite Body (play his coin toss, pick the Poor Man's Massage)." },
+      { look: "Purple with tiara", hint: "Chapter 9: Madam M's set: Burning Thighs, The Price of Thievery, Shears' Counterattack (skip Sam's coin toss, pick the Expensive Massage)." },
+    ],
+  },
+  {
+    id: "tifa", label: "Tifa's Dresses Obtained", column: 1,
+    dresses: [
+      { look: "Violet (refined)", hint: "Chapter 3: skip “Alone at Last”, or answer “Something refined”." },
+      { look: "Leopard cheongsam", hint: "Chapter 3: do all 6 side quests, then answer “Something… sporty?” in “Alone at Last”." },
+      { look: "Black kimono", hint: "Chapter 3: do all 6 side quests, then answer “Something exotic?” in “Alone at Last”." },
+    ],
+  },
+  {
+    id: "aerith", label: "Aerith's Dresses Obtained", column: 2,
+    dresses: [
+      { look: "Light pink", hint: "Chapter 8: do 0–2 of the 6 side quests (rank C)." },
+      { look: "Pink halter", hint: "Chapter 8: do 3–5 of the 6 side quests (rank B)." },
+      { look: "Red gown", hint: "Chapter 8: do all 6 side quests (rank A)." },
+    ],
+  },
+]);
