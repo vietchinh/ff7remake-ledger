@@ -19,7 +19,7 @@ export class SaveFormatError extends Error {}
 
 /** @param {Uint8Array} bytes @returns {Uint8Array} the same bytes, proven to be a slot save */
 export function requireSlotSave(bytes) {
-  const { size, magic, magicOffset } = SAVE_LAYOUT;
+  const { size, magic, magicOffset, versionOffset, version } = SAVE_LAYOUT;
   const found = String.fromCharCode(...bytes.subarray(magicOffset, magicOffset + magic.length));
   if (bytes.length !== size || found !== magic) {
     throw new SaveFormatError(
@@ -27,7 +27,25 @@ export function requireSlotSave(bytes) {
         "not ff7remakecommon.sav or ff7remakedevice.sav.",
     );
   }
+  const foundVersion = new DataView(bytes.buffer, bytes.byteOffset + versionOffset, 4).getUint32(0, true);
+  if (foundVersion !== version) {
+    throw new SaveFormatError(
+      `This save has format version ${foundVersion}, but only version ${version} (the current PC release) can be read. ` +
+        "The game itself ignores the progress in saves of other versions.",
+    );
+  }
   return bytes;
+}
+
+/** Likely an INTERmission (Yuffie episode) save: its chapter byte is past the main game's chapters. */
+export function isIntermissionSave(bytes) {
+  return bytes[SAVE_LAYOUT.chapterOffset] >= SAVE_LAYOUT.firstIntermissionChapterByte;
+}
+
+/** "Chapter 10", or null when the chapter byte is not a main-game chapter. */
+export function chapterLabel(bytes) {
+  const chapter = bytes[SAVE_LAYOUT.chapterOffset] + 1;
+  return CHAPTER_TITLES[chapter] ? `Chapter ${chapter}` : null;
 }
 
 /** The learned enemy-skill IDs: uint32 little-endian, ending at the first 0. */
@@ -57,9 +75,11 @@ export function battleLog(record) {
 // Enemies without a known number go last.
 const byIntelNumber = (a, b) => (a.number ?? Infinity) - (b.number ?? Infinity);
 
+const countDone = (items) => items.filter((item) => item.done).length;
+
 /** A Play Log row: done/total plus the items behind it, each marked done or not. */
-function playLogRow(id, label, items) {
-  return { id, label, done: items.filter((item) => item.done).length, total: items.length, items };
+function playLogRow(id, label, items, done = countDone(items)) {
+  return { id, label, done, total: items.length, items };
 }
 
 function enemySkillsRow(bytes) {
@@ -118,19 +138,25 @@ function oddJobsRow(bytes) {
     ODD_JOBS.map(([chapter, flag, name]) => ({ flag, name, note: `Chapter ${chapter}` })));
 }
 
-/** Rows counted from the inventory: an item counts once it is held. */
-function inventoryRow(bytes, id, label, items) {
+/** Inventory items, each with the count held; an item is done once it is held. */
+function heldItems(bytes, items) {
   const counts = inventoryCounts(bytes);
-  return playLogRow(id, label, items.map((item) => withHint({ ...item, done: (counts.get(item.id) ?? 0) > 0 })));
+  return items.map((item) => {
+    const count = counts.get(item.id) ?? 0;
+    return withHint({ ...item, count, done: count > 0 });
+  });
 }
 
-// "The Art of Swordplay Vol. I" -> Cloud, by the item ID block (14 IDs per character, 316/331/346/361).
-const MANUSCRIPT_OWNERS = ["Cloud", "Barret", "Tifa", "Aerith"];
-const manuscriptOwner = (id) => MANUSCRIPT_OWNERS[Math.floor((id - 316) / 15)];
+function inventoryRow(bytes, id, label, items) {
+  return playLogRow(id, label, heldItems(bytes, items));
+}
 
+// The game's count (0x140b07f00) adds the quantity held of each manuscript, not
+// the number of distinct ones, and prints it unclamped next to the row count
+// (0x140b07e40). Mirror that: done is the summed quantity.
 function manuscriptsRow(bytes) {
-  return inventoryRow(bytes, "manuscripts", "Manuscripts Obtained",
-    MANUSCRIPTS.map(([id, name]) => ({ id, name, note: manuscriptOwner(id) })));
+  const items = heldItems(bytes, MANUSCRIPTS.map(([id, name, owner]) => ({ id, name, note: owner })));
+  return playLogRow("manuscripts", "Manuscripts Obtained", items, items.reduce((sum, item) => sum + item.count, 0));
 }
 
 // Disc titles carry their jukebox number ("14. Main Theme of FFVII"): split it off as the item number.
@@ -165,12 +191,21 @@ function hardChaptersRow(bytes) {
     HARD_CHAPTERS.map(([chapter, flag]) => ({ flag, number: pad3(chapter), name: `Chapter ${chapter}: ${CHAPTER_TITLES[chapter]}` })));
 }
 
-/** @param {Uint8Array} bytes raw contents of an ff7remake0NN.sav file */
+/**
+ * @param {Uint8Array} bytes raw contents of an ff7remake0NN.sav file
+ * @returns {{story: "main" | "intermission", chapterLabel: string | null, rows: object[]}}
+ *   INTERmission saves get no rows: the game counts different things for them (its
+ *   second Play Log table), which are not decoded yet.
+ */
 export function buildPlayLogReport(bytes) {
   const save = requireSlotSave(bytes);
+  if (isIntermissionSave(save)) {
+    return { story: "intermission", chapterLabel: "INTERmission", rows: [] };
+  }
   // Rows in the order of the in-game Play Log (menu_mainmenu_playlog_item_000..014).
   return {
-    chapter: save[SAVE_LAYOUT.chapterOffset] + 1,
+    story: "main",
+    chapterLabel: chapterLabel(save),
     rows: [
       battleReportsRow(save),
       colosseumRow(save, "colosseum", "Colosseum Challenges Completed", 0),

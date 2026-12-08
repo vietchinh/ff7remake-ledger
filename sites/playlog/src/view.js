@@ -222,13 +222,25 @@ function playLogSections(report) {
   return report.rows.flatMap((row) => (row.id === "enemies-assessed" ? [playLogRow(row), battleLogSection(enemyIntel.items)] : [playLogRow(row)]));
 }
 
+// Shown instead of rows: the INTERmission Play Log counts other things (Fort
+// Condor, Happy Turtle flyers, Yuffie's manuscripts), which aren't decoded yet.
+function intermissionNotice() {
+  return el("div", { className: "alert alert-info alert-soft", attrs: { role: "status" } }, [
+    el("span", {}, [
+      el("span", { className: "block font-medium", text: "INTERmission saves aren't supported yet." }),
+      "This looks like a save from Yuffie's INTERmission episode, whose Play Log counts different things. " +
+        "Choose a save from the main story to see its Play Log.",
+    ]),
+  ]);
+}
+
 /** @param file {{name: string, modifiedText: string}} */
 export function renderReport(report, file) {
   return [
     el("div", { className: "flex flex-wrap items-end justify-between gap-x-4 gap-y-1" }, [
       el("p", { className: "text-sm text-base-content/60", text: `${file.name} · saved ${file.modifiedText}` }),
-      el("span", { className: "badge badge-secondary", text: `Chapter ${report.chapter}` }),
+      report.chapterLabel ? el("span", { className: "badge badge-secondary", text: report.chapterLabel }) : "",
     ]),
-    el("div", { className: "playlog-grid" }, playLogSections(report)),
+    report.story === "intermission" ? intermissionNotice() : el("div", { className: "playlog-grid" }, playLogSections(report)),
   ];
 }

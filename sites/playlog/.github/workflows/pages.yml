@@ -5,10 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# Least privilege: the build job only reads; only the deploy job can publish.
+permissions: {}
 
 concurrency:
   group: pages
@@ -17,21 +15,27 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       # actions/checkout always creates a SHA-1 repository and cannot fetch
       # from a SHA-256 repository, so clone with plain git instead (git clone
       # detects the remote's object format by itself; works for SHA-1 too).
+      # Then check out the exact commit that triggered the run, not whatever the
+      # branch points at by the time the job starts.
       - name: Clone repository
         run: |
           git clone --depth 1 --branch "$GITHUB_REF_NAME" \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
           git log --oneline -1
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
       - name: Install build tools (Tailwind CSS + daisyUI)
         run: npm ci
-      - name: Unit tests (the real-save test is skipped: test-saves/ is not committed)
+      - name: Unit tests (real-save values via tests/fixtures/real-save.json; the full-save test is skipped)
         run: npm test
       - name: Build site into dist/
         run: npm run build
@@ -46,6 +50,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

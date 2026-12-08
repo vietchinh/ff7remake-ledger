@@ -10,9 +10,11 @@ import { buildPlayLogReport, inventoryCounts, isStoryFlagSet } from "../src/play
 import { SAVE_LAYOUT } from "../src/save-format.js";
 
 // A blank slot save with the given story flags set and inventory entries ([id, count]).
-function makeSave({ flags = [], items = [] } = {}) {
+function makeSave({ flags = [], items = [], chapterByte = 9 } = {}) {
   const bytes = new Uint8Array(SAVE_LAYOUT.size);
   bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
+  bytes[SAVE_LAYOUT.versionOffset] = SAVE_LAYOUT.version;
+  bytes[SAVE_LAYOUT.chapterOffset] = chapterByte;
   flags.forEach((flag) => { bytes[SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)] |= 1 << (flag & 7); });
   const view = new DataView(bytes.buffer);
   items.forEach(([id, count], i) => {
@@ -75,20 +77,45 @@ test("colosseum vs combat simulator: the user's 11/11 and 6/15", () => {
   assert.equal(COLOSSEUM_COURSES.filter(([, , intermissionOnly]) => intermissionOnly).length, 3);
 });
 
-test("odd jobs: 26 jobs over chapters 3, 8, 9, 14", () => {
+test("odd jobs: 26 jobs over chapters 3, 8, 9, 14, listed by chapter then flag number", () => {
   const row = rowById(buildPlayLogReport(makeSave({ flags: [7069, 7394] })), "odd-jobs");
   assert.equal(summary(row), "2/26");
+  // The game keeps them in an unordered set, so the site sorts them (not a game order).
+  assert.deepEqual(ODD_JOBS.map(([chapter, flag]) => [chapter, flag]),
+    ODD_JOBS.map(([chapter, flag]) => [chapter, flag]).toSorted(([c1, f1], [c2, f2]) => c1 - c2 || f1 - f2));
   assert.deepEqual(Object.groupBy(ODD_JOBS, ([chapter]) => chapter)[9].map(([, , name]) => name),
     ["The Price of Thievery", "A Dynamite Body", "Burning Thighs", "The Party Never Stops", "Shears' Counterattack"]);
   assert.equal(row.items.find((i) => i.name === "Rat Problem").note, "Chapter 3");
 });
 
-test("manuscripts: the user's 13/56 from the inventory, owner from the ID block", () => {
+test("manuscripts: the user's 13/56 from the inventory, owner from the Item category byte", () => {
   const owned = [316, 317, 318, 331, 332, 333, 334, 346, 347, 348, 361, 362, 363];
   const row = rowById(buildPlayLogReport(makeSave({ items: owned.map((id) => [id, 1]) })), "manuscripts");
   assert.equal(summary(row), "13/56");
   assert.deepEqual(row.items.filter((i) => i.name.endsWith("Vol. XIV")).map((i) => i.note), ["Cloud", "Barret", "Tifa", "Aerith"]);
   assert.equal(MANUSCRIPTS.length, 56);
+  assert.deepEqual(Object.entries(Object.groupBy(MANUSCRIPTS, ([, , owner]) => owner)).map(([who, list]) => [who, list.length]),
+    [["Cloud", 14], ["Barret", 14], ["Tifa", 14], ["Aerith", 14]]);
+});
+
+test("manuscripts: done is the summed quantity, like the game's count (not distinct volumes)", () => {
+  const row = rowById(buildPlayLogReport(makeSave({ items: [[316, 2], [317, 1], [317, 1]] })), "manuscripts");
+  assert.equal(summary(row), "4/56");
+  assert.deepEqual(row.items.filter((i) => i.done).map((i) => [i.id, i.count]), [[316, 2], [317, 2]]);
+});
+
+test("INTERmission saves (chapter byte >= 20) get a notice instead of main-game rows", () => {
+  [20, 21, 22].forEach((chapterByte) => {
+    const report = buildPlayLogReport(makeSave({ chapterByte, flags: range(8101, 8119) }));
+    assert.deepEqual(report, { story: "intermission", chapterLabel: "INTERmission", rows: [] });
+  });
+});
+
+test("chapter label: main-game chapters only", () => {
+  assert.equal(buildPlayLogReport(makeSave({ chapterByte: 0 })).chapterLabel, "Chapter 1");
+  assert.equal(buildPlayLogReport(makeSave({ chapterByte: 17 })).chapterLabel, "Chapter 18");
+  assert.equal(buildPlayLogReport(makeSave({ chapterByte: 18 })).chapterLabel, null);
+  assert.equal(buildPlayLogReport(makeSave({ chapterByte: 18 })).story, "main");
 });
 
 test("music discs: jukebox number split from the title", () => {

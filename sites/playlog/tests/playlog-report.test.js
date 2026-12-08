@@ -10,6 +10,7 @@ function makeSave({ learnedSkills = [], enemyFlags = {}, defeated = {} } = {}) {
   const bytes = new Uint8Array(SAVE_LAYOUT.size);
   bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
   const view = new DataView(bytes.buffer);
+  view.setUint32(SAVE_LAYOUT.versionOffset, SAVE_LAYOUT.version, true);
   learnedSkills.forEach((id, i) => view.setUint32(SAVE_LAYOUT.learnedSkillsOffset + i * 4, id, true));
   const recordOffset = (i) => SAVE_LAYOUT.enemyRecordsOffset + Number(i) * SAVE_LAYOUT.enemyRecordSize;
   Object.entries(enemyFlags).forEach(([i, flags]) => view.setUint32(recordOffset(i), flags, true));
@@ -21,6 +22,16 @@ const rowById = (report, id) => report.rows.find((row) => row.id === id);
 
 test("rejects files that are not slot saves", () => {
   assert.throws(() => buildPlayLogReport(new Uint8Array(1056)), SaveFormatError);
+});
+
+test("rejects slot saves whose format version (uint32 at 0x20) isn't 7, like the game's flag reader", () => {
+  [0, 6, 8, 0x107].forEach((version) => {
+    const save = makeSave();
+    new DataView(save.buffer).setUint32(SAVE_LAYOUT.versionOffset, version, true);
+    assert.throws(() => buildPlayLogReport(save), (error) =>
+      error instanceof SaveFormatError && error.message.includes(`version ${version}`) && error.message.includes("version 7"));
+  });
+  assert.doesNotThrow(() => buildPlayLogReport(makeSave()));
 });
 
 test("the enemy book has the 115 counted enemies, no _Plus variants, unique records", () => {

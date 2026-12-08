@@ -2,7 +2,7 @@
 
 Recreates the in-game **Play Log** of FINAL FANTASY VII REMAKE INTERGRADE (PC) from a save file, and shows what you're still missing. Everything runs in your browser and the save is never uploaded.
 
-All 15 rows of the main game's Play Log are shown, in the game's order, with the same `done/total` the game shows. Each row was checked against the values the in-game Play Log rendered for a real save (2026-12-08). The INTERmission rows (Fort Condor, Happy Turtle flyers) are not decoded yet.
+All 15 rows of the main game's Play Log are shown, in the game's order, with the same `done/total` the game shows. Each row was checked against the values the in-game Play Log rendered for a real save (2026-12-08). The INTERmission rows (Fort Condor, Happy Turtle flyers) are not decoded yet: a save whose chapter byte (`0x28`) is past the main game's chapters (20 or more, the Chapter table's INTERmission rows) gets an "INTERmission saves aren't supported yet" notice instead of rows. Saves whose format version (uint32 at `0x20`) isn't 7 are rejected, as the game ignores their progress.
 
 ## How the rows are read
 Story flag *n* is bit `n % 8` of byte `0x42780 + n/8`. The inventory starts at `0x34dd0`: 0x800 entries of 0x18 bytes, item ID (uint32) at +8 and count (uint32) at +0xc.
@@ -17,7 +17,7 @@ Story flag *n* is bit `n % 8` of byte `0x42780 + n/8`. The inventory starts at `
 | 005 | Enemies Assessed | bit `0x02` of the same records | same |
 | – | Battle Log | same record: uint32 flags (Assessed `0x2`, Staggered `0x20`, Weakness Exploited any of `0xfffc0`, Struck by Limit Break `0x100000`, Part Crippled `0x200000`, Skill Learned `0x400000`) + uint32 Number Defeated. Checked against 5 in-game screens. | per-enemy table |
 | 006 | Enemy Skills Learned | the learned-skill list at `0x425f0` (up to 100 × uint32, ends at the first 0) contains each skill's ID | all 4 with how to learn |
-| 007 | Manuscripts Obtained | inventory holds item IDs 316–329, 331–344, 346–359, 361–374 (14 volumes per character) | missing volumes with owner |
+| 007 | Manuscripts Obtained | quantity held of item IDs 316–329, 331–344, 346–359, 361–374 (14 volumes per character), summed as the game does; owner from the Item row's category byte | missing volumes with owner |
 | 008 | Music Discs Collected | inventory holds the 31 jukebox disc item IDs (`src/data/music-discs.js`) | missing discs with jukebox number |
 | 009 | Weapon Abilities Learned | `stf_AbilityLearning_*` flags of the 24 weapons (50–55, 60–65, 70–75, 80–85) | missing weapons with the game's mastery condition |
 | 010–012 | Cloud's / Tifa's / Aerith's Dresses Obtained | `stfSeeChangeCloth_00..08` (150–158), interleaved Cloud/Tifa/Aerith | all 3 dresses with requirements |
@@ -37,7 +37,7 @@ Enemy names come with their in-game Enemy Intel number (`src/data/enemy-names-en
 - Enemy skills: RPGSite, PowerPyx, GameRant, Inverse, Game8, GameWith, Fextralife.
 - Music discs and manuscripts: [PowerPyx discs](https://www.powerpyx.com/final-fantasy-7-vii-remake-all-music-disc-locations/) + [Samurai Gamers discs](https://samurai-gamers.com/final-fantasy-7-remake/music-disc-locations/); [PowerPyx manuscripts](https://www.powerpyx.com/final-fantasy-7-vii-remake-all-manuscript-locations/) + [Samurai Gamers manuscripts](https://samurai-gamers.com/final-fantasy-7-remake/all-manuscript-locations). Volumes IV–XIV are Hard mode only.
 - Weapons and their ability names: [PowerPyx](https://www.powerpyx.com/final-fantasy-7-vii-remake-all-weapon-locations-weapon-abilities/) + [Samurai Gamers](https://samurai-gamers.com/final-fantasy-7-remake/weapon-list-4/) ([Fextralife](https://finalfantasy7remake.wiki.fextralife.com/Weapon+Abilities) for Mythril Claws and Arcane Scepter).
-- Shinra Combat Simulator unlocks: [RPGSite](https://www.rpgsite.net/feature/9678-final-fantasy-vii-remake-combat-simulator-guide-rewards-and-strategy-for-all-battle-trials), [Inverse](https://www.inverse.com/gaming/ff7-remake-shinra-combat-simulator-challenges-rewards-guide), Samurai Gamers, Fextralife, [Gamer Guides](https://www.gamerguides.com/final-fantasy-vii-remake-intergrade/guide/side-activities/shinra-combat-simulator/intergrade-weiss-the-immaculate) (The Immaculate One).
+- Shinra Combat Simulator unlocks: [RPGSite](https://www.rpgsite.net/feature/9678-final-fantasy-vii-remake-combat-simulator-guide-rewards-and-strategy-for-all-battle-trials), [Inverse](https://www.inverse.com/gaming/ff7-remake-shinra-combat-simulator-challenges-rewards-guide), Samurai Gamers, Fextralife, [Gamer Guides](https://www.gamerguides.com/final-fantasy-vii-remake-intergrade/guide/side-activities/shinra-combat-simulator/intergrade-weiss-the-immaculate) (The Immaculate One, with [Samurai Gamers](https://samurai-gamers.com/final-fantasy-7-remake/how-to-unlock-weiss-boss-fight/) and [GameRant](https://gamerant.com/final-fantasy-7-remake-intergrade-how-to-beat-weiss-the-immaculate-guide/) for the main-game Chapter 17 on Hard).
 - Chapter 14 resolutions (hidden affection, not the Corneo pick): [Inverse](https://www.inverse.com/gaming/final-fantasy-7-remake-chapter-14-resolutions-cutscenes-date-affection), [GameRant](https://gamerant.com/final-fantasy-7-remake-chapter-14-resolution-scene/), TechTimes.
 - Dresses: as in the FF7R Dress Tracker: [IGN](https://www.ign.com/articles/ff7-remake-dress-guide-how-to-get-all-dresses), the [Final Fantasy Wiki](https://finalfantasy.fandom.com/wiki/Dress_mechanics_(VII_Remake)), [Game8](https://game8.co/games/Final-Fantasy-VII-Remake/archives/286217), the [Fextralife wiki](https://finalfantasy7remake.wiki.fextralife.com/Outfits) and PowerPyx.
 
@@ -46,7 +46,7 @@ Enemy names come with their in-game Enemy Intel number (`src/data/enemy-names-en
 export PATH=~/ff7r-research/env/node/bin:$PATH
 npm ci && npm test && npm run build   # -> dist/
 ```
-Code layout: `src/save-format.js` (save layout and small catalogues), `src/data/*.js` (generated catalogues), `src/playlog-report.js` (pure: bytes to report), `src/view.js` (report to DOM nodes), `src/main.js` (events and file reading only), `src/hints.js` (cross-checked hints). Tests use synthetic saves; `tests/real-save.test.js` also checks a real save if one is placed in `test-saves/` (git-ignored, so CI skips it).
+Code layout: `src/save-format.js` (save layout and small catalogues), `src/data/*.js` (generated catalogues), `src/playlog-report.js` (pure: bytes to report), `src/view.js` (report to DOM nodes), `src/main.js` (events and file reading only), `src/hints.js` (cross-checked hints). Tests use synthetic saves, plus `tests/fixtures/real-save.json`: only the byte ranges the report reads, carved from a real save (`node scripts/carve-save-fixture.js <save>`; inventory timestamps left out), checked against the in-game Play Log values. A full save placed in `test-saves/` (git-ignored) is also compared with the fixture.
 
 ## Deploy to GitHub Pages
 The workflow `.github/workflows/pages.yml` runs `npm ci`, `npm test` and `npm run build`, then publishes `dist/` in a separate deploy job. It clones with plain `git clone`, so it also works if the repository uses the SHA-256 object format.

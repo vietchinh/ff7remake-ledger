@@ -1,17 +1,42 @@
-// Optional check against a real save (test-saves/ is git-ignored, so this is
-// skipped in CI). Expected values are what the in-game Play Log screen showed
-// for this save on 2026-12-08 (read from the rendered strings in game memory).
+// Real-save checks. Expected values are what the in-game Play Log screen showed
+// for the user's save on 2026-12-08 (read from the rendered strings in game memory).
+// tests/fixtures/real-save.json holds only the ranges the report reads from that
+// save (zeros elsewhere), so this runs in CI; the full save in test-saves/ is
+// git-ignored and only checked when present.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { buildPlayLogReport } from "../src/playlog-report.js";
+import { carve, rebuild } from "./save-fixture.js";
 
+const IN_GAME = [
+  "19/20", "11/11", "6/15", "26/26", "111/115", "92/115", "3/4", "13/56", "31/31", "24/24",
+  "3/3", "3/3", "3/3", "1/3", "1/18",
+];
+const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/real-save.json", import.meta.url), "utf8"));
 const SAVE = new URL("../test-saves/ff7remake011-2026-12-07.sav", import.meta.url);
+const summaries = (report) => report.rows.map((row) => `${row.done}/${row.total}`);
 
-test("real save matches the in-game Play Log", { skip: !existsSync(SAVE) && "no test save" }, () => {
-  const report = buildPlayLogReport(new Uint8Array(readFileSync(SAVE)));
-  assert.deepEqual(report.rows.map((row) => `${row.done}/${row.total}`), [
-    "19/20", "11/11", "6/15", "26/26", "111/115", "92/115", "3/4", "13/56", "31/31", "24/24",
-    "3/3", "3/3", "3/3", "1/3", "1/18",
-  ]);
+test("real-save fixture matches the in-game Play Log", () => {
+  const report = buildPlayLogReport(rebuild(FIXTURE));
+  assert.deepEqual(summaries(report), IN_GAME);
+  assert.equal(report.story, "main");
+  assert.equal(report.chapterLabel, "Chapter 10");
 });
+
+test("decoding works for a Uint8Array view with a non-zero (unaligned) byteOffset", () => {
+  const save = rebuild(FIXTURE);
+  const backing = new Uint8Array(save.length + 13);
+  backing.set(save, 5);
+  const view = backing.subarray(5, 5 + save.length);
+  assert.equal(view.byteOffset, 5);
+  assert.deepEqual(buildPlayLogReport(view), buildPlayLogReport(save));
+});
+
+test("full real save: matches the in-game Play Log and the fixture carved from it",
+  { skip: !existsSync(SAVE) && "no test save" }, () => {
+    const bytes = new Uint8Array(readFileSync(SAVE));
+    assert.deepEqual(summaries(buildPlayLogReport(bytes)), IN_GAME);
+    assert.deepEqual(buildPlayLogReport(rebuild(carve(bytes))), buildPlayLogReport(bytes));
+    assert.deepEqual(carve(bytes), FIXTURE);
+  });

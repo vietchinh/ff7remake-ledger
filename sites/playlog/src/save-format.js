@@ -7,7 +7,16 @@ export const SAVE_LAYOUT = Object.freeze({
   size: 9_434_752,
   magic: "RESD",
   magicOffset: 0x10,
-  chapterOffset: 0x28, // 0-based chapter number
+  // The game's flag reader returns false for every flag unless this uint32 is 7
+  // (it compares the save's version, GameInstance+0x890, against 7).
+  versionOffset: 0x20,
+  version: 7,
+  chapterOffset: 0x28, // 0-based chapter number (Chapter table id - 1)
+  // Chapter bytes from here on are not main-game chapters: the Chapter table's
+  // INTERmission rows Chapt_0021 / Chapt_0022 have ids 22 / 23 (bytes 21 / 22),
+  // and ids 20 / 21 are the Chapt_All / Chapt_None placeholders. Inferred from
+  // the table; no INTERmission save has been seen yet.
+  firstIntermissionChapterByte: 20,
   learnedSkillsOffset: 0x425f0, // up to 100 x uint32 skill IDs, 0-terminated
   learnedSkillsCapacity: 100,
   enemyRecordsOffset: 0x42f94, // one 8-byte record per enemy book index

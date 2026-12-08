@@ -130,7 +130,7 @@ export const ITEM_HINTS = Object.freeze({
   "Two-Person Team vs. Dynamic Duos": "After beating the game: Ch17 on Hard.",
   "Three-Person Team vs. Monsters of Legend": "After beating the game: Ch17 on Hard.",
   "Three-Person Team vs. Top Secrets": "Ch17 on Hard, after every other simulator and Colosseum fight and all 20 Battle Intel Reports.",
-  "Three-Person Team vs. The Immaculate One": "Intergrade: clear INTERmission first.",
+  "Three-Person Team vs. The Immaculate One": "Intergrade: clear INTERmission, then in the main game reach Ch17 on Hard and talk to Chadley at the simulator.",
   "Tifa": "Favour Tifa (Ch3 side quests and choices, Ch9 and Ch10 choices).",
   "Aerith": "Favour Aerith (Ch2 flower, Ch8 side quests, Ch9 and Ch10 choices).",
   "Barret": "Favour neither: be neutral or negative to both and skip the Ch3 and Ch8 side quests.",
