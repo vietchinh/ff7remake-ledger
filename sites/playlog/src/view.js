@@ -46,7 +46,7 @@ const chevron = () =>
 
 // A Play Log row is a daisyUI collapse on a surface-container card. Open, it spans
 // both columns of the grid.
-const ROW_CLASS = "group collapse min-w-0 bg-base-200 lg:open:col-span-2";
+const ROW_CLASS = "group collapse min-w-0 bg-base-200";
 
 // Its title: compact padding, the M3 state layer (on-surface at 8% hovered, 10%
 // pressed, painted as a gradient so it stacks on the surface colour), and, while
@@ -313,6 +313,15 @@ function playLogSections(report) {
   return report.rows.flatMap((row) => (row.id === "enemies-assessed" ? [playLogRow(row), battleLogSection(enemyIntel.items)] : [playLogRow(row)]));
 }
 
+// Two independent columns on wide screens (first half left, second half
+// right, in the game's order), so opening a row only grows its own column and
+// never reflows the other one. On narrow screens they stack into one list.
+function playLogColumns(sections) {
+  const half = Math.ceil(sections.length / 2);
+  const column = (part) => el("div", { className: "flex min-w-0 flex-col gap-2" }, part);
+  return el("div", { className: "grid items-start gap-2 lg:grid-cols-2" }, [column(sections.slice(0, half)), column(sections.slice(half))]);
+}
+
 // Shown instead of rows: the INTERmission Play Log counts other things (Fort
 // Condor, Happy Turtle flyers, Yuffie's manuscripts), which aren't decoded yet.
 function intermissionNotice() {
@@ -334,6 +343,6 @@ export function renderReport(report, file) {
       el("p", { className: "text-sm text-base-content/70", text: `${file.name}, saved ${file.modifiedText}` }),
       report.chapterLabel ? el("span", { className: "badge badge-secondary", text: report.chapterLabel }) : "",
     ]),
-    report.story === "intermission" ? intermissionNotice() : el("div", { className: "grid items-start gap-2 lg:grid-cols-2" }, playLogSections(report)),
+    report.story === "intermission" ? intermissionNotice() : playLogColumns(playLogSections(report)),
   ];
 }
