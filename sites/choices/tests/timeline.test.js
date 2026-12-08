@@ -1,5 +1,5 @@
 // The timeline layout shows the same report as the dropdowns: same spoiler
-// rules, same marks; plus the Chapter 14 resolution guide in both layouts.
+// rules, same marks; plus the Chapter 14 visitor rule in both layouts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildChoiceReport, buildFullMap } from "../src/choice-report.js";
@@ -37,12 +37,13 @@ test("timeline keeps the spoiler rules: an early save shows only Chapter 3, no h
   NEVER.forEach((pattern) => assert.doesNotMatch(timeline, pattern));
 });
 
-test("the Chapter 14 resolution guide appears with the night-visit choice, in both layouts", () => {
+test("the Chapter 14 rule and the save's counts appear with the night-visit choice, in both layouts", () => {
   for (const layout of ["dropdowns", "timeline"]) {
     const t = text(buildChoiceReport(CLEARED), layout);
-    assert.match(t, /How to see each version \(guide, spoilers\)/);
-    assert.match(t, /check on Tifa first in the Chapter 10 sewers/);
-    assert.match(t, /From guides: GameSpot, RPG Site, Inverse, GameRant\./);
+    assert.match(t, /How the game decides/);
+    assert.match(t, /Your save: Tifa's odd jobs cleared \(Chapter 3\): 6 · Aerith's odd jobs cleared \(Chapter 8\): 0 · checked on first in Chapter 10: nobody yet → Tifa/);
+    assert.match(t, /Anything else → Tifa \(applies to your save\)/);
+    assert.equal(t.split("(applies to your save)").length - 1, 1);
     NEVER.forEach((pattern) => assert.doesNotMatch(t, pattern));
   }
 });

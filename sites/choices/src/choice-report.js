@@ -9,7 +9,7 @@
 // choice" switch) every catalogued chapter and entry is included, and what the
 // save hasn't reached is flagged `reached: false` with nothing marked.
 import { CHAPTER_COUNT, PROGRESS_FLAGS, SAVE_LAYOUT } from "./save-format.js";
-import { CATEGORIES, CHAPTERS } from "./data/catalogue.js";
+import { CATEGORIES, CHAPTER_14_VISITOR, CHAPTERS } from "./data/catalogue.js";
 
 export class SaveFormatError extends Error {}
 
@@ -54,7 +54,7 @@ function evaluateChoice(entry, isSet) {
   // A single-answer question with several answer flags set is a save we don't
   // understand; leave it out rather than mark two answers as "yours".
   if (!entry.multiple && answers.filter((answer) => answer.chosen).length > 1) return null;
-  return { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note: entry.note, guide: entry.guide, multiple: Boolean(entry.multiple), answers, reached: true };
+  return { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note: entry.note, multiple: Boolean(entry.multiple), answers, reached: true };
 }
 
 function taskStatus(entry, isSet) {
@@ -76,11 +76,36 @@ export function evaluateEntry(entry, isSet) {
   return EVALUATORS[entry.kind](entry, isSet);
 }
 
+/**
+ * The Chapter 14 visitor rule applied to a save: the two counts, who Cloud
+ * checked on first in Chapter 10, and which rule (index) matches.
+ */
+export function chapter14Visitor(isSet) {
+  const { tifaJobs, aerithJobs, checkedFirst, rules } = CHAPTER_14_VISITOR;
+  const counts = {
+    tifa: tifaJobs.filter(isSet).length,
+    aerith: aerithJobs.filter(isSet).length,
+    aerithFirst: isSet(checkedFirst.aerith),
+    tifaFirst: isSet(checkedFirst.tifa),
+  };
+  const rule = rules.findIndex((r) => r.test(counts));
+  return { ...counts, rule, visitor: rules[rule].visitor };
+}
+
+const EXPLAINERS = { chapter14Visitor };
+
+// The rule always; the save's own numbers only when there is a save.
+function explanation(entry, isSet, fromSave) {
+  if (!entry.explain) return {};
+  const rules = CHAPTER_14_VISITOR.rules.map(({ visitor, text }) => ({ visitor, text }));
+  return { explain: { rules, yours: fromSave ? EXPLAINERS[entry.explain](isSet) : null } };
+}
+
 // Spoiler view of an entry the save hasn't reached: every answer, none marked.
 function notReachedEntry(entry) {
   const shared = { kind: entry.kind, id: entry.id, category: entry.category, title: entry.title, note: entry.note, reached: false };
   return entry.kind === "choice"
-    ? { ...shared, guide: entry.guide, multiple: Boolean(entry.multiple), answers: entry.answers.map(({ label }) => ({ label, chosen: false })) }
+    ? { ...shared, multiple: Boolean(entry.multiple), answers: entry.answers.map(({ label }) => ({ label, chosen: false })) }
     : { ...shared, status: "notReached" };
 }
 
@@ -90,21 +115,25 @@ function groupByCategory(entries) {
     .filter((group) => group.entries.length > 0);
 }
 
-function chapterReport(chapter, isSet, { reached, showAll }) {
-  const evaluate = (entry) => (reached ? evaluateEntry(entry, isSet) : null) ?? (showAll ? notReachedEntry(entry) : null);
+function chapterReport(chapter, isSet, { reached, showAll, fromSave }) {
+  const shown = (entry) => (reached ? evaluateEntry(entry, isSet) : null) ?? (showAll ? notReachedEntry(entry) : null);
+  const evaluate = (entry) => {
+    const report = shown(entry);
+    return report && { ...report, ...explanation(entry, isSet, fromSave) };
+  };
   const visible = chapter.entries.map(evaluate).filter(Boolean);
   return { number: chapter.number, title: chapter.title, reached, categories: groupByCategory(visible) };
 }
 
-function reportFromFlags(isSet, { showAll = false } = {}) {
+function reportFromFlags(isSet, { showAll = false, fromSave = true } = {}) {
   const { gameCleared, reached, current } = progress(isSet);
   const chapters = CHAPTERS
     .filter((chapter) => showAll || reached.includes(chapter.number))
-    .map((chapter) => chapterReport(chapter, isSet, { reached: reached.includes(chapter.number), showAll }))
+    .map((chapter) => chapterReport(chapter, isSet, { reached: reached.includes(chapter.number), showAll, fromSave }))
     .filter((chapter) => chapter.categories.length > 0);
   // Many of the chapter being played's flags are only written into the save's
   // story flags when the chapter is cleared, so the view mentions the delay.
-  return { fromSave: true, showAll, gameCleared, inProgressChapter: current, chapters };
+  return { fromSave, showAll, gameCleared, inProgressChapter: current, chapters };
 }
 
 /**
@@ -117,5 +146,5 @@ export function buildChoiceReport(bytes, options) {
 
 /** The whole map with nothing marked, for browsing without a save (spoilers). */
 export function buildFullMap() {
-  return { ...reportFromFlags(() => false, { showAll: true }), fromSave: false };
+  return reportFromFlags(() => false, { showAll: true, fromSave: false });
 }

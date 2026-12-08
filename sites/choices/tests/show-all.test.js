@@ -67,3 +67,8 @@ test("rendered with a save: unreached chapters carry a Not reached badge, one an
   assert.match(text, /Chapter 8[\s\S]*Not reached/);
   assert.equal(text.split("(your answer)").length - 1, 1);
 });
+
+test("rendered ahead of Chapter 14: counts are labelled 'so far'", () => {
+  const text = renderedText(renderReport(buildChoiceReport(EARLY, { showAll: true }), FILE));
+  assert.match(text, /Your save so far: Tifa's odd jobs cleared \(Chapter 3\): 6/);
+});

@@ -32,17 +32,32 @@ function answerList(answers, multiple) {
 
 const noteNode = (note) => (note ? [el("p", { className: "text-sm text-base-content/60", text: note })] : []);
 
-// An optional, collapsed walkthrough from guides, with its sources.
-function guideNode(guide) {
-  if (!guide) return [];
-  const sources = guide.sources.flatMap((source, i) => [
-    ...(i === 0 ? [] : [", "]),
-    el("a", { className: "link", text: source.label, attrs: { href: source.url, rel: "noopener noreferrer", target: "_blank" } }),
+// Chapter 14 visitor: the save's counts and the game's exact rule, with the
+// rule that applies to this save highlighted.
+function yoursLine(yours, reached) {
+  const first = yours.aerithFirst ? "Aerith" : yours.tifaFirst ? "Tifa" : "nobody yet";
+  return el("p", { className: "explain-yours" }, [
+    el("span", { className: "font-medium", text: reached ? "Your save: " : "Your save so far: " }),
+    `Tifa's odd jobs cleared (Chapter 3): ${yours.tifa} · Aerith's odd jobs cleared (Chapter 8): ${yours.aerith} · checked on first in Chapter 10: ${first} → `,
+    el("strong", { text: yours.visitor }),
   ]);
-  return [el("details", { className: "guide" }, [
-    el("summary", { className: "cursor-pointer select-none text-sm font-medium text-primary" }, [guide.title, el("span", { className: "font-normal text-base-content/60", text: " (guide, spoilers)" })]),
-    el("ul", { className: "mt-1 list-disc ps-5 text-sm text-base-content/80" }, guide.steps.map((step) => el("li", { text: step }))),
-    el("p", { className: "mt-1 text-xs text-base-content/60" }, ["From guides: ", ...sources, "."]),
+}
+
+function explainNode(explain, reached) {
+  if (!explain) return [];
+  const matched = explain.yours?.rule ?? -1;
+  return [el("div", { className: "explain" }, [
+    ...(explain.yours ? [yoursLine(explain.yours, reached)] : []),
+    el("details", { className: "guide" }, [
+      el("summary", { className: "cursor-pointer select-none text-sm font-medium text-primary", text: "How the game decides" }),
+      el("p", { className: "mt-1 text-sm text-base-content/70", text: "No hidden points: the game counts the odd jobs you cleared for Tifa (Chapter 3) and for Aerith (Chapter 8), then takes the first rule that matches." }),
+      el("ol", { className: "explain-rules" }, explain.rules.map((rule, i) =>
+        el("li", { className: i === matched ? "is-match" : "" }, [
+          el("span", { text: rule.text }), el("span", { className: "explain-arrow", text: ` → ${rule.visitor}` }),
+          ...(i === matched ? [el("span", { className: "sr-only", text: " (applies to your save)" })] : []),
+        ]))),
+      el("p", { className: "mt-1 text-xs text-base-content/60", text: "Read from the game's own rule tables. Other answers (the flowers, the drink, Wall Market) don't count." }),
+    ]),
   ])];
 }
 
@@ -53,7 +68,7 @@ function choiceTitle(entry) {
 }
 
 function choiceItem(entry) {
-  return el("li", { className: `entry ${entry.reached ? "" : "is-unreached"}` }, [choiceTitle(entry), answerList(entry.answers, entry.multiple), ...noteNode(entry.note), ...guideNode(entry.guide)]);
+  return el("li", { className: `entry ${entry.reached ? "" : "is-unreached"}` }, [choiceTitle(entry), answerList(entry.answers, entry.multiple), ...noteNode(entry.note), ...explainNode(entry.explain, entry.reached)]);
 }
 
 function taskItem(entry) {
@@ -97,7 +112,7 @@ function fork(entry) {
 
 function timelineChoice(entry) {
   return el("li", { className: `step step-choice ${entry.reached ? "" : "is-unreached"}` }, [
-    choiceTitle(entry), fork(entry), ...noteNode(entry.note), ...guideNode(entry.guide),
+    choiceTitle(entry), fork(entry), ...noteNode(entry.note), ...explainNode(entry.explain, entry.reached),
   ]);
 }
 

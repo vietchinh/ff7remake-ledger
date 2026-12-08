@@ -4,6 +4,7 @@
 //
 // Every entry has been checked two ways: the flag's internal name/structure
 // in the game's StoryFlag table, and at least two guides (see README.md).
+// The Chapter 14 visitor rule at the end is read directly from the game's data.
 // Entries we could not pin down are left out rather than guessed.
 //
 // Entry kinds:
@@ -120,24 +121,7 @@ export const CHAPTERS = Object.freeze([
         title: "Who joined Cloud on the sleepless night",
         note: "Marks every version you've seen, in any playthrough.",
         multiple: true,
-        // Only what at least two guides agree on (RPG Site, Inverse, GameRant;
-        // GameSpot's guide is the user's pick but refuses automated reads).
-        guide: {
-          title: "How to see each version",
-          steps: [
-            "Who comes depends on how much Cloud did with Tifa and with Aerith earlier on.",
-            "Tifa: finish Tifa's odd jobs in Chapter 3, and check on Tifa first in the Chapter 10 sewers.",
-            "Aerith: finish Aerith's odd jobs in Chapter 8, and check on Aerith first in the Chapter 10 sewers.",
-            "Barret: do only one or two of those odd jobs in each chapter.",
-            "If you finish them all, the Chapter 10 pick decides between Tifa and Aerith.",
-          ],
-          sources: [
-            { label: "GameSpot", url: "https://www.gamespot.com/articles/ff7-remake-chapter-14-resolution-guide-how-to-unlo/1100-6476150/" },
-            { label: "RPG Site", url: "https://www.rpgsite.net/feature/9642-final-fantasy-vii-remake-choices-guide-consequences-for-every-branching-choice-decision" },
-            { label: "Inverse", url: "https://www.inverse.com/gaming/final-fantasy-7-remake-chapter-14-resolutions-cutscenes-date-affection" },
-            { label: "GameRant", url: "https://gamerant.com/final-fantasy-7-remake-chapter-14-resolution-scene/" },
-          ],
-        },
+        explain: "chapter14Visitor",
         answers: [
           { label: "Tifa", flags: [6244] },
           { label: "Aerith", flags: [6246] },
@@ -147,3 +131,22 @@ export const CHAPTERS = Object.freeze([
     ],
   },
 ]);
+
+// Who visits Cloud on the Chapter 14 night, read from the game's own rule
+// tables (actions actCmn_setChanp014_Branch_*, conditions sctCmn_SubTifa_1-6,
+// sctCmn_SubAir_1-6, sctCmn_IsFailSubQue_Both, sctCmn_IsSameCount_*). There
+// are no hidden points: the game counts cleared odd jobs and checks these
+// rules in order; the first that matches decides. Checked against every one
+// of the author's saves (outcome flags 6241-6243).
+export const CHAPTER_14_VISITOR = Object.freeze({
+  tifaJobs: [7019, 7020, 7021, 7022, 7023, 7024], // Chapter 3 odd jobs cleared
+  aerithJobs: [7203, 7208, 7213, 7218, 7223, 7228], // Chapter 8 odd jobs cleared
+  checkedFirst: { aerith: 5925, tifa: 5926 }, // Chapter 10 sewers: who Cloud checked on first
+  rules: [
+    { visitor: "Barret", text: "Tifa's and Aerith's counts are both under 3", test: (c) => c.tifa < 3 && c.aerith < 3 },
+    { visitor: "Aerith", text: "Both counts are equal, and Cloud checked on Aerith first in the Chapter 10 sewers", test: (c) => c.tifa === c.aerith && c.aerithFirst },
+    { visitor: "Tifa", text: "Both counts are equal, and Cloud checked on Tifa first in the Chapter 10 sewers", test: (c) => c.tifa === c.aerith && c.tifaFirst },
+    { visitor: "Aerith", text: "Aerith's count is higher", test: (c) => c.tifa < c.aerith },
+    { visitor: "Tifa", text: "Anything else", test: () => true },
+  ],
+});

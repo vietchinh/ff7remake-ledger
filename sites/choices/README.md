@@ -5,6 +5,7 @@ A static web page that reads a FINAL FANTASY VII REMAKE INTERGRADE (PC) save fil
 > **Spoiler warning:** the page itself only shows what your save has reached, but this README names chapters, scenes and odd jobs from the whole game.
 
 ## Spoiler rules
+- Optional: the "Show chapters ahead of you too" switch (off by default, for trophy hunting) lists every mapped chapter and choice; anything not reached yet is marked "Not reached".
 - Chapters you haven't reached are left out entirely.
 - Inside a chapter, only scenes you've played appear.
 - Nothing hints that more exists: no totals, no "N more", no placeholders, and no note mentions a later event.
@@ -33,7 +34,7 @@ Only bit numbers and our own descriptions are published. Internal flag names are
 ### Sources
 - [RPG Site: Final Fantasy VII Remake side quests guide](https://www.rpgsite.net/feature/9640-final-fantasy-vii-remake-quests-guide-complete-side-quest-walkthroughs-rewards) (quest lists, Sam / Madam M routes)
 - [Gamepressure: list of all quests](https://www.gamepressure.com/final-fantasy-vii-remake/list-of-all-quests/z2d28d)
-- [GameSpot: Chapter 14 resolution guide](https://www.gamespot.com/articles/ff7-remake-chapter-14-resolution-guide-how-to-unlo/1100-6476150/) and [Inverse: Chapter 14 resolutions](https://www.inverse.com/gaming/final-fantasy-7-remake-chapter-14-resolutions-cutscenes-date-affection) (the night-time scene)
+- Chapter 14 night visit: the rule is read from the game's own data (it counts cleared odd jobs for Tifa in Chapter 3 and Aerith in Chapter 8; the Chapter 10 sewer pick breaks ties). It disagrees with guides that say the flowers, the drink or Wall Market answers count. For comparison: [GameSpot](https://www.gamespot.com/articles/ff7-remake-chapter-14-resolution-guide-how-to-unlo/1100-6476150/), [RPG Site](https://www.rpgsite.net/feature/9642-final-fantasy-vii-remake-choices-guide-consequences-for-every-branching-choice-decision), [Inverse](https://www.inverse.com/gaming/final-fantasy-7-remake-chapter-14-resolutions-cutscenes-date-affection).
 - Dress choices: [IGN](https://www.ign.com/articles/ff7-remake-dress-guide-how-to-get-all-dresses), the [Final Fantasy Wiki](https://finalfantasy.fandom.com/wiki/Dress_mechanics_(VII_Remake)), the [Fextralife wiki](https://finalfantasy7remake.wiki.fextralife.com/Outfits) (as in [ff7r-dress-tracker](https://github.com/vietchinh/ff7r-dress-tracker))
 
 ## Privacy

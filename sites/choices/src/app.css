@@ -136,6 +136,18 @@
   .guide {
     @apply mt-1;
   }
+  .explain-yours {
+    @apply rounded-lg bg-secondary px-3 py-1.5 text-sm text-secondary-content;
+  }
+  .explain-rules {
+    @apply mt-1 flex list-decimal flex-col gap-0.5 ps-5 text-sm text-base-content/70;
+  }
+  .explain-rules > li.is-match {
+    @apply font-semibold text-primary marker:text-primary;
+  }
+  .explain-arrow {
+    @apply whitespace-nowrap;
+  }
 
   /* Timeline layout: a spine with a numbered node per chapter. */
   .timeline-flow {
