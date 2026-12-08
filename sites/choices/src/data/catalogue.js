@@ -39,6 +39,22 @@ const pullUpLevel = (level, flag) =>
 
 export const CHAPTERS = Object.freeze([
   {
+    number: 1,
+    title: "The Destruction of Mako Reactor 1",
+    entries: [
+      {
+        kind: "choice",
+        id: "ch1-bomb-timer",
+        category: "story",
+        title: "How long Cloud set the bomb's timer for",
+        answers: [
+          { label: "20 minutes", flags: [1024] },
+          { label: "30 minutes", flags: [1025] },
+        ],
+      },
+    ],
+  },
+  {
     number: 3,
     title: "Home Sweet Slum",
     entries: [

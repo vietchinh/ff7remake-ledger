@@ -119,3 +119,15 @@ test("Chapter 3: Rat Problem and Nuisance in the Factory follow offered / done /
   assert.equal(evaluateEntry(nuisance, (f) => f === 7001 || f === 7026).status, "missed");
   assert.equal(evaluateEntry(nuisance, (f) => f === 7000), null);
 });
+
+test("Chapter 1: the bomb timer shows once set, with both lengths listed", () => {
+  const timer = CHAPTERS.find((c) => c.number === 1).entries.find((e) => e.id === "ch1-bomb-timer");
+  assert.equal(evaluateEntry(timer, () => false), null);
+  assert.deepEqual(evaluateEntry(timer, (f) => f === 1025).answers, [
+    { label: "20 minutes", chosen: false },
+    { label: "30 minutes", chosen: true },
+  ]);
+  const report = buildChoiceReport(makeSave([...visitedUpTo(2), started(2), 1024]));
+  assert.deepEqual(chapterNumbers(report), [1]);
+  assert.equal(findEntry(report, "ch1-bomb-timer").answers[0].chosen, true);
+});
