@@ -44,8 +44,9 @@ function statusIcon(done) {
 const chevron = () =>
   el("span", { className: "grid size-6 shrink-0 place-items-center text-base-content/80 transition-[rotate] duration-200 group-open:rotate-180" }, [icon("expand", "size-6")]);
 
-// A Play Log row is a daisyUI collapse on a surface-container card. Open, it spans
-// both columns of the grid.
+// A Play Log row is a daisyUI collapse on a surface-container card. On wide
+// screens an opened row's header stays in its grid cell and its content opens
+// as a full-width panel below that pair of rows (see .playlog-grid in app.css).
 const ROW_CLASS = "group collapse min-w-0 bg-base-200";
 
 // Its title: compact padding, the M3 state layer (on-surface at 8% hovered, 10%
@@ -313,15 +314,6 @@ function playLogSections(report) {
   return report.rows.flatMap((row) => (row.id === "enemies-assessed" ? [playLogRow(row), battleLogSection(enemyIntel.items)] : [playLogRow(row)]));
 }
 
-// Two independent columns on wide screens (first half left, second half
-// right, in the game's order), so opening a row only grows its own column and
-// never reflows the other one. On narrow screens they stack into one list.
-function playLogColumns(sections) {
-  const half = Math.ceil(sections.length / 2);
-  const column = (part) => el("div", { className: "flex min-w-0 flex-col gap-2" }, part);
-  return el("div", { className: "grid items-start gap-2 lg:grid-cols-2" }, [column(sections.slice(0, half)), column(sections.slice(half))]);
-}
-
 // Shown instead of rows: the INTERmission Play Log counts other things (Fort
 // Condor, Happy Turtle flyers, Yuffie's manuscripts), which aren't decoded yet.
 function intermissionNotice() {
@@ -343,6 +335,6 @@ export function renderReport(report, file) {
       el("p", { className: "text-sm text-base-content/70", text: `${file.name}, saved ${file.modifiedText}` }),
       report.chapterLabel ? el("span", { className: "badge badge-secondary", text: report.chapterLabel }) : "",
     ]),
-    report.story === "intermission" ? intermissionNotice() : playLogColumns(playLogSections(report)),
+    report.story === "intermission" ? intermissionNotice() : el("div", { className: "playlog-grid grid items-start gap-2 lg:grid-cols-2" }, playLogSections(report)),
   ];
 }

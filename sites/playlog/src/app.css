@@ -93,7 +93,7 @@
 }
 
 /* Everything else is stock daisyUI components plus Tailwind utilities in the
-   markup (index.html, src/view.js). Only two rules have no stock equivalent: */
+   markup (index.html, src/view.js). Only these rules have no stock equivalent: */
 
 /* 1. One keyboard focus ring everywhere, after M3: 3px primary, 2px offset
    (>= 5.7:1 on every surface). daisyUI draws a different outline per component
@@ -110,7 +110,52 @@
   }
 }
 
-/* 2. Reduced motion. daisyUI guards its collapse and progress animations, but
+/* 2. Full-width panels on wide screens. Each row's header keeps its place in the
+   two-column grid; an opened row's content becomes a full-width panel under that
+   pair of rows (the "expand below" pattern), so long lists get the whole width
+   and nothing else moves. The <details> box is dissolved (display: contents) so
+   its summary and its ::details-content are grid items; dense packing lets the
+   neighbour's header backfill the cell beside the open one. daisyUI's collapse
+   pins title and content to one grid cell, so that placement is reset. Browsers
+   without ::details-content styling just open the row in place. */
+@media (width >= 64rem) {
+  @supports selector(::details-content) {
+    .playlog-grid {
+      grid-auto-flow: row dense;
+    }
+    .playlog-grid > details {
+      display: contents;
+    }
+    .playlog-grid > details > .collapse-title,
+    .playlog-grid > details > .collapse-content {
+      grid-row: auto;
+      grid-column: auto;
+    }
+    .playlog-grid > details > .collapse-title {
+      position: static;
+      border-radius: var(--radius-box);
+      background-color: var(--color-base-200);
+    }
+    .playlog-grid > details[open] > .collapse-title {
+      background-color: var(--color-secondary);
+      color: var(--color-secondary-content);
+    }
+    .playlog-grid > details::details-content {
+      grid-column: 1 / -1;
+      border-radius: var(--radius-box);
+      background-color: var(--color-base-200);
+    }
+    .playlog-grid > details:not([open])::details-content {
+      display: none;
+    }
+    .playlog-grid > details > .collapse-title:focus-visible {
+      outline: 3px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* 3. Reduced motion. daisyUI guards its collapse and progress animations, but
    .btn still transitions colours and nudges on press; this stops all of it. */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::details-content { transition: none !important; animation: none !important; }
