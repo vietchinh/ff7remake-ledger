@@ -129,35 +129,29 @@
     @apply flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box bg-base-200 px-4 py-2;
   }
 
-  /* M3 Expressive connected button group. Each option is its own outlined
-     button, 2px apart: outer corners full, inner corners small. The selected
-     one fills with the secondary container, turns fully round and shows a check
-     icon, so the state never rests on colour alone. Native radios underneath
-     give arrow-key movement and the radio role. */
+  /* Segmented button: one shared outline, a divider between the options, and
+     the selected half filled with the secondary container plus a check icon,
+     so the state never rests on colour alone. Native radios underneath give
+     arrow-key movement and the radio role. */
   .button-group {
-    @apply flex gap-0.5;
+    @apply inline-flex h-10 overflow-hidden rounded-full border border-base-content/45;
   }
   .group-button {
-    @apply relative isolate inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border
-      border-base-content/45 px-4 text-sm font-medium text-base-content select-none;
-    transition-property: border-radius, background-color, border-color, color;
-    transition-duration: 200ms;
+    @apply relative isolate inline-flex cursor-pointer items-center justify-center gap-1.5 px-5 text-sm font-medium
+      text-base-content select-none;
+    transition-property: background-color, color;
+    transition-duration: 150ms;
   }
-  /* "Full" is exactly half the 40px height: a 9999px radius would make the
-     browser scale every corner down, squaring off the small inner ones. */
-  .group-button:first-child {
-    @apply rounded-s-[1.25rem] ps-5;
-  }
-  .group-button:last-child {
-    @apply rounded-e-[1.25rem] pe-5;
+  .group-button + .group-button {
+    @apply border-s border-base-content/45;
   }
   .group-button:has(:checked) {
-    @apply rounded-[1.25rem] border-secondary bg-secondary text-secondary-content;
+    @apply bg-secondary text-secondary-content;
   }
   /* State layer: 8% on hover, 10% when pressed (M3). */
   .group-button::before {
     content: "";
-    @apply absolute inset-0 -z-10 rounded-[inherit] bg-current opacity-0 transition-opacity;
+    @apply absolute inset-0 -z-10 bg-current opacity-0 transition-opacity;
   }
   .group-button:hover::before {
     @apply opacity-8;
@@ -165,8 +159,9 @@
   .group-button:active::before {
     @apply opacity-10;
   }
+  /* The group clips its children, so the focus ring sits inside the segment. */
   .group-button:has(:focus-visible) {
-    @apply z-10 outline-2 outline-offset-2 outline-primary;
+    @apply outline-2 -outline-offset-4 outline-primary;
   }
   .group-check {
     @apply size-[1.125rem] shrink-0;
