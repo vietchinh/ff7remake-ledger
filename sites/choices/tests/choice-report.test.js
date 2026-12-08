@@ -138,3 +138,10 @@ test("Chapter 8: the Leaf House mural marks the one colour set, and hides a save
   assert.deepEqual(evaluateEntry(mural, (f) => f === 6889).answers.map((a) => a.chosen), [false, false, true]);
   assert.equal(evaluateEntry(mural, (f) => f === 6887 || f === 6888), null);
 });
+
+test("Chapter 10: who Cloud checked on first shows only once Chapter 10 is reached", () => {
+  const first = CHAPTERS.find((c) => c.number === 10).entries.find((e) => e.id === "ch10-checked-first");
+  assert.deepEqual(evaluateEntry(first, (f) => f === 5926).answers.map((a) => a.chosen), [true, false]);
+  assert.equal(findEntry(buildChoiceReport(makeSave([...visitedUpTo(9), started(9), 5925])), "ch10-checked-first"), undefined);
+  assert.equal(findEntry(buildChoiceReport(makeSave([...visitedUpTo(11), started(11), 5925])), "ch10-checked-first").answers[1].chosen, true);
+});

@@ -134,6 +134,22 @@ export const CHAPTERS = Object.freeze([
     ],
   },
   {
+    number: 10,
+    title: "Rough Waters",
+    entries: [
+      {
+        kind: "choice",
+        id: "ch10-checked-first",
+        category: "relationships",
+        title: "Who Cloud checked on first in the sewers",
+        answers: [
+          { label: "Tifa", flags: [5926] },
+          { label: "Aerith", flags: [5925] },
+        ],
+      },
+    ],
+  },
+  {
     number: 14,
     title: "In Search of Hope",
     entries: [
@@ -171,7 +187,7 @@ export const CHAPTERS = Object.freeze([
 export const CHAPTER_14_VISITOR = Object.freeze({
   tifaJobs: [7019, 7020, 7021, 7022, 7023, 7024], // Chapter 3 odd jobs cleared
   aerithJobs: [7203, 7208, 7213, 7218, 7223, 7228], // Chapter 8 odd jobs cleared
-  checkedFirst: { aerith: 5925, tifa: 5926 }, // Chapter 10 sewers: who Cloud checked on first
+  checkedFirst: { aerith: 5925, tifa: 5926 }, // Chapter 10 sewers: who Cloud checked on first (same flags as ch10-checked-first)
   rules: [
     { visitor: "Barret", text: "Tifa's and Aerith's counts are both under 3", test: (c) => c.tifa < 3 && c.aerith < 3 },
     { visitor: "Aerith", text: "Both counts are equal, and Cloud checked on Aerith first in the Chapter 10 sewers", test: (c) => c.tifa === c.aerith && c.aerithFirst },
