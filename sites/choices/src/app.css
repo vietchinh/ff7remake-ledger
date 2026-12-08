@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@source "../index.html";
+@source "./";
+
+@plugin "daisyui" {
+  themes: false;
+}
+
+/* Material Design 3 colour roles from one "mako teal" seed (hue ~190).
+   base-100/200/300 = surface / surface-container / surface-container-highest,
+   secondary = secondary-container, accent = tertiary.
+   Shapes follow the M3 scale: cards are extra-large (28dp), buttons are
+   pill-shaped, chips/badges are small (8dp). Elevation is tonal, so depth is 0. */
+@plugin "daisyui/theme" {
+  name: "mako-light";
+  default: true;
+  color-scheme: light;
+  --color-base-100: oklch(98.4% 0.008 190);
+  --color-base-200: oklch(95.2% 0.010 190);
+  --color-base-300: oklch(91.5% 0.011 190);
+  --color-base-content: oklch(22% 0.014 195);
+  --color-primary: oklch(47% 0.080 195);
+  --color-primary-content: oklch(100% 0 0);
+  --color-secondary: oklch(91% 0.032 190);
+  --color-secondary-content: oklch(23% 0.035 195);
+  --color-accent: oklch(47% 0.055 255);
+  --color-accent-content: oklch(100% 0 0);
+  --color-neutral: oklch(40% 0.015 190);
+  --color-neutral-content: oklch(98% 0.005 190);
+  --color-info: oklch(47% 0.055 255);
+  --color-info-content: oklch(100% 0 0);
+  --color-success: oklch(50% 0.120 150);
+  --color-success-content: oklch(100% 0 0);
+  --color-warning: oklch(55% 0.115 75);
+  --color-warning-content: oklch(100% 0 0);
+  --color-error: oklch(51% 0.190 27);
+  --color-error-content: oklch(100% 0 0);
+  --radius-box: 1.75rem;
+  --radius-field: 2rem;
+  --radius-selector: 0.5rem;
+  --size-field: 0.25rem;
+  --size-selector: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "mako-dark";
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: oklch(17.5% 0.010 195);
+  --color-base-200: oklch(22% 0.011 195);
+  --color-base-300: oklch(27% 0.011 195);
+  --color-base-content: oklch(91% 0.010 190);
+  --color-primary: oklch(81% 0.090 192);
+  --color-primary-content: oklch(30% 0.050 195);
+  --color-secondary: oklch(37% 0.026 192);
+  --color-secondary-content: oklch(91% 0.032 190);
+  --color-accent: oklch(81% 0.050 255);
+  --color-accent-content: oklch(30% 0.045 255);
+  --color-neutral: oklch(65% 0.012 190);
+  --color-neutral-content: oklch(17.5% 0.010 195);
+  --color-info: oklch(81% 0.050 255);
+  --color-info-content: oklch(30% 0.045 255);
+  --color-success: oklch(83% 0.120 150);
+  --color-success-content: oklch(30% 0.070 150);
+  --color-warning: oklch(83% 0.130 80);
+  --color-warning-content: oklch(33% 0.070 75);
+  --color-error: oklch(84% 0.080 25);
+  --color-error-content: oklch(32% 0.130 28);
+  --radius-box: 1.75rem;
+  --radius-field: 2rem;
+  --radius-selector: 0.5rem;
+  --size-field: 0.25rem;
+  --size-selector: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  /* M3 uses Roboto/Roboto Flex; fall back to the system UI font so the page
+     needs no third-party font requests (the CSP blocks them). */
+  --font-sans: "Roboto Flex", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer components {
+  /* M3 state layer: a translucent overlay of the content colour on hover/drag. */
+  .drop-zone {
+    @apply relative flex cursor-pointer flex-col items-center gap-4 rounded-box border-2 border-dashed
+      border-base-content/25 bg-base-200 px-6 py-14 text-center transition-all duration-200;
+  }
+  /* After a save is loaded the zone shrinks to one row, leaving the screen for results. */
+  .drop-zone.is-compact {
+    @apply flex-row gap-4 py-3 text-left;
+  }
+  .drop-zone.is-compact .drop-icon {
+    @apply size-10;
+  }
+  .drop-zone.is-compact > .btn {
+    @apply ml-auto btn-sm;
+  }
+  .drop-zone:hover,
+  .drop-zone.is-dragging {
+    @apply border-primary bg-primary/8;
+  }
+  .drop-zone:focus-within {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; animation: none !important; }
+}
+
+@layer components {
+  .chapter {
+    @apply rounded-box bg-base-200;
+  }
+  .chapter-summary {
+    @apply flex cursor-pointer flex-wrap items-baseline gap-x-3 px-5 py-3 select-none;
+  }
+  .chapter[open] > .chapter-summary {
+    @apply pb-2;
+  }
+  .entry {
+    @apply flex flex-col gap-1 rounded-2xl bg-base-100 px-4 py-2;
+  }
+  .answers {
+    @apply text-base-content/60;
+  }
+  .answer.is-chosen {
+    @apply font-semibold text-primary;
+  }
+}

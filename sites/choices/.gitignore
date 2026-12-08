@@ -1,0 +1,4 @@
+node_modules/
+dist/
+test-saves/
+.git-sha1-backup/

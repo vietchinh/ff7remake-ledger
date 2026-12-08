@@ -1,0 +1,54 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout always creates a SHA-1 repository and cannot fetch
+      # from this SHA-256 repository, so clone with plain git instead
+      # (git clone detects the remote's object format by itself).
+      - name: Clone repository (SHA-256)
+        run: |
+          git clone --depth 1 --branch "$GITHUB_REF_NAME" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git log --oneline -1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Install build tools (Tailwind CSS + daisyUI)
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Build site into dist/
+        run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  # Separate job (GitHub's recommended layout): deploying in the same job right
+  # after the upload intermittently failed with 'No artifacts named
+  # "github-pages" were found', because the artifact wasn't registered yet.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

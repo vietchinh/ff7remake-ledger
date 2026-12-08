@@ -1,0 +1,16 @@
+{
+  "name": "ff7r-choices",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build:css": "tailwindcss -i src/app.css -o dist/app.css --minify",
+    "build": "npm run build:css && node scripts/build.js",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "daisyui": "^5.8.3",
+    "tailwindcss": "^4.3.5"
+  }
+}
