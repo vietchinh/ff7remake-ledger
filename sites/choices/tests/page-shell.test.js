@@ -17,10 +17,11 @@ test("page words and control labels carry no hints", () => {
   NEVER.forEach((pattern) => assert.doesNotMatch(`${visibleText}\n${labels}`, pattern));
 });
 
-test("display controls are labelled: view choice, spoiler switch and its hint", () => {
+test("display controls are labelled: view options with visible text, spoiler switch and its hint", () => {
   assert.match(html, /aria-labelledby="layout-label"/);
-  assert.match(labels, /^List$/m);
-  assert.match(labels, /^Timeline$/m);
+  const options = [...html.matchAll(/<label class="group-button">[\s\S]*?value="(\w+)"[\s\S]*?<span>([^<]+)<\/span>/g)].map((m) => `${m[1]}=${m[2]}`);
+  assert.deepEqual(options, ["dropdowns=List", "timeline=Timeline"]);
+  assert.match(html, /id="show-all" type="checkbox" role="switch"/);
   assert.match(html, /aria-describedby="show-all-hint"/);
   assert.match(visibleText, /Show chapters ahead of you too/);
 });

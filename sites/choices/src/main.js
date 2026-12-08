@@ -84,4 +84,9 @@ function wireDropZone() {
 
 wireDropZone();
 ui.showAll.addEventListener("change", () => render());
-ui.layoutRadios.forEach((radio) => radio.addEventListener("change", () => render()));
+// Switching layouts cross-fades where View Transitions exist; elsewhere it just swaps.
+function withTransition(update) {
+  if (document.startViewTransition) document.startViewTransition(update);
+  else update();
+}
+ui.layoutRadios.forEach((radio) => radio.addEventListener("change", () => withTransition(() => render())));

@@ -21,7 +21,7 @@
   --color-base-content: oklch(22% 0.014 195);
   --color-primary: oklch(47% 0.080 195);
   --color-primary-content: oklch(100% 0 0);
-  --color-secondary: oklch(91% 0.032 190);
+  --color-secondary: oklch(89% 0.045 190);
   --color-secondary-content: oklch(23% 0.035 195);
   --color-accent: oklch(47% 0.055 255);
   --color-accent-content: oklch(100% 0 0);
@@ -55,8 +55,8 @@
   --color-base-content: oklch(91% 0.010 190);
   --color-primary: oklch(81% 0.090 192);
   --color-primary-content: oklch(30% 0.050 195);
-  --color-secondary: oklch(37% 0.026 192);
-  --color-secondary-content: oklch(91% 0.032 190);
+  --color-secondary: oklch(38% 0.050 195);
+  --color-secondary-content: oklch(94% 0.025 190);
   --color-accent: oklch(81% 0.050 255);
   --color-accent-content: oklch(30% 0.045 255);
   --color-neutral: oklch(65% 0.012 190);
@@ -89,7 +89,7 @@
   /* M3 state layer: a translucent overlay of the content colour on hover/drag. */
   .drop-zone {
     @apply relative flex cursor-pointer flex-col items-center gap-4 rounded-box border-2 border-dashed
-      border-base-content/45 bg-base-200 px-6 py-12 text-center transition-all duration-200;
+      border-base-content/45 bg-base-200 px-6 py-12 text-center transition-colors duration-200;
   }
   /* After a save is loaded the zone shrinks to one row, leaving the screen for results. */
   .drop-zone.is-compact {
@@ -111,12 +111,70 @@
   }
 }
 
+@layer base {
+  /* Native controls and scrollbars follow the theme (modern-web-guidance: dark mode). */
+  :root {
+    accent-color: var(--color-primary);
+    scrollbar-color: color-mix(in oklab, var(--color-base-content) 45%, transparent) var(--color-base-100);
+  }
+  p, li {
+    text-wrap: pretty;
+  }
+}
+
 @layer components {
-  /* Display options: an M3 segmented button and a switch with supporting text,
-     each at least 40px tall so they are easy to hit on a phone. */
+  /* Display options: an M3 connected button group and a switch with supporting
+     text, each at least 40px tall so they are easy to hit on a phone. */
   .controls {
     @apply flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box bg-base-200 px-4 py-2;
   }
+
+  /* M3 Expressive connected button group. Each option is its own outlined
+     button, 2px apart: outer corners full, inner corners small. The selected
+     one fills with the secondary container, turns fully round and shows a check
+     icon, so the state never rests on colour alone. Native radios underneath
+     give arrow-key movement and the radio role. */
+  .button-group {
+    @apply flex gap-0.5;
+  }
+  .group-button {
+    @apply relative isolate inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border
+      border-base-content/45 px-4 text-sm font-medium text-base-content select-none;
+    transition-property: border-radius, background-color, border-color, color;
+    transition-duration: 200ms;
+  }
+  /* "Full" is exactly half the 40px height: a 9999px radius would make the
+     browser scale every corner down, squaring off the small inner ones. */
+  .group-button:first-child {
+    @apply rounded-s-[1.25rem] ps-5;
+  }
+  .group-button:last-child {
+    @apply rounded-e-[1.25rem] pe-5;
+  }
+  .group-button:has(:checked) {
+    @apply rounded-[1.25rem] border-secondary bg-secondary text-secondary-content;
+  }
+  /* State layer: 8% on hover, 10% when pressed (M3). */
+  .group-button::before {
+    content: "";
+    @apply absolute inset-0 -z-10 rounded-[inherit] bg-current opacity-0 transition-opacity;
+  }
+  .group-button:hover::before {
+    @apply opacity-8;
+  }
+  .group-button:active::before {
+    @apply opacity-10;
+  }
+  .group-button:has(:focus-visible) {
+    @apply z-10 outline-2 outline-offset-2 outline-primary;
+  }
+  .group-check {
+    @apply size-[1.125rem] shrink-0;
+  }
+  .group-button:not(:has(:checked)) .group-check {
+    @apply hidden;
+  }
+
   .spoiler-switch {
     @apply flex min-h-11 w-fit cursor-pointer items-center gap-3;
   }
@@ -128,68 +186,83 @@
   summary:focus-visible {
     @apply rounded-box outline-2 outline-offset-2 outline-primary;
   }
-  /* A chevron that turns when the section opens (M3 expansion indicator). */
+  /* Disclosure marker beside its label (modern-web-guidance: accordion):
+     a chevron pointing to the inline end when closed, down when open. */
   .disclosure,
   .chapter-summary,
   .milestone-head {
     list-style: none;
   }
   .disclosure::-webkit-details-marker,
-  .chapter-summary::-webkit-details-marker {
+  .chapter-summary::-webkit-details-marker,
+  .milestone-head::-webkit-details-marker {
     display: none;
   }
   .disclosure::before,
-  .chapter-summary::after,
+  .chapter-summary::before,
   .milestone-head::after {
     content: "";
-    @apply size-2 shrink-0 rotate-45 border-r-2 border-b-2 border-current transition-transform duration-200;
+    @apply size-2 shrink-0 self-center border-r-2 border-b-2 border-current;
+    rotate: -45deg;
+    margin-inline: 0.125rem 0.25rem;
   }
+  .chapter-summary::before,
   .milestone-head::after {
-    @apply ml-auto self-center text-base-content/70;
-  }
-  /* The chapter title wraps on a phone; the chevron stays pinned on the right. */
-  .chapter-summary::after {
-    @apply absolute top-1/2 right-6 -mt-1.5 text-base-content/70;
-  }
-  .disclosure::before {
-    @apply -mt-1 ms-1;
+    @apply text-base-content/70;
   }
   details[open] > .disclosure::before,
+  details[open] > .chapter-summary::before,
   details[open] > .milestone-head::after {
-    @apply mt-1 -rotate-135;
-  }
-  details[open] > .chapter-summary::after {
-    @apply -mt-0.5 -rotate-135;
+    rotate: 45deg;
+    translate: 0 -0.125rem;
   }
 }
 
-/* M3 segmented button: one outlined pill, the selected segment filled with
-   the secondary container and marked with a check, not colour alone.
-   Unlayered on purpose: daisyUI puts .btn in the utilities layer. */
-.segmented {
-  @apply rounded-field border border-base-content/45;
-}
-.segmented > .btn {
-  @apply min-h-10 border-0 bg-transparent px-5 font-medium text-base-content shadow-none;
-}
-.segmented > .btn + .btn {
-  @apply border-s border-base-content/45;
-}
-.segmented > .btn:hover {
-  @apply bg-base-content/8;
-}
-.segmented > .btn:checked {
-  @apply bg-secondary text-secondary-content;
-}
-.segmented > .btn:checked::after {
-  content: "✓ " attr(aria-label);
-}
-.segmented > .btn:focus-visible {
-  @apply z-10 outline-2 outline-offset-2 outline-primary;
+@media (prefers-reduced-motion: no-preference) {
+  .disclosure::before,
+  .chapter-summary::before,
+  .milestone-head::after {
+    transition: rotate 200ms, translate 200ms;
+  }
+  /* Open and close at the content's own height (interpolate-size); browsers
+     without it simply open instantly. */
+  .chapter,
+  .milestone-body {
+    interpolate-size: allow-keywords;
+  }
+  .chapter::details-content,
+  .milestone-body::details-content {
+    overflow: clip;
+    transition: block-size 250ms cubic-bezier(0.2, 0, 0, 1), content-visibility 250ms allow-discrete;
+  }
+  .chapter:not([open])::details-content,
+  .milestone-body:not([open])::details-content {
+    block-size: 0;
+  }
+  /* Switching layouts cross-fades the report (startViewTransition in main.js). */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 200ms;
+  }
 }
 
+/* M3 switch proportions (about 52 x 32). Unlayered because daisyUI puts
+   .toggle in the utilities layer. */
+.spoiler-switch > .toggle {
+  --size: 1.75rem;
+  --radius-selector: 1rem;
+}
+.spoiler-switch > .toggle:focus-visible {
+  @apply outline-2 outline-offset-2 outline-primary;
+}
+
+/* Reduced motion: drop movement, keep colour changes (modern-web-guidance: motion). */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { transition: none !important; animation: none !important; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 @layer components {
@@ -197,7 +270,7 @@
     @apply rounded-box bg-base-200;
   }
   .chapter-summary {
-    @apply relative flex min-h-12 cursor-pointer flex-wrap items-baseline gap-x-3 rounded-box py-3 ps-5 pe-12 select-none;
+    @apply flex min-h-12 cursor-pointer flex-wrap items-baseline gap-x-3 rounded-box px-5 py-3 select-none;
   }
   /* M3 state layer on hover. */
   .chapter-summary:hover {
@@ -240,16 +313,16 @@
     @apply absolute top-4 bottom-4 left-[1.0625rem] w-0.5 bg-primary/45;
   }
   .milestone-head {
-    @apply relative flex min-h-11 cursor-pointer items-center gap-3 rounded-box py-1 pe-3 select-none;
+    @apply relative flex min-h-11 w-fit cursor-pointer items-center gap-3 rounded-box py-1 pe-3 select-none;
   }
   .milestone-head::-webkit-details-marker {
     display: none;
   }
   .milestone-dot {
-    @apply z-10 grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-content transition-transform;
+    @apply z-10 grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-content;
   }
   .milestone-head:hover .milestone-dot {
-    @apply scale-110;
+    @apply ring-4 ring-primary/20;
   }
   .milestone.is-unreached .milestone-dot {
     @apply border-2 border-dashed border-base-content/45 bg-base-100 text-base-content/70;
@@ -262,6 +335,7 @@
   }
   .step {
     @apply relative flex flex-col gap-1.5 rounded-2xl bg-base-200 px-4 py-2.5;
+    container-type: inline-size;
   }
   /* Connector from the spine to each step. */
   .step::before {
@@ -291,6 +365,17 @@
   }
   .branch.is-taken::before {
     @apply bg-primary;
+  }
+  /* When the answers no longer fit on one row (a phone, or a long answer),
+     the fork's bar and drops would cross the wrapped rows: show plain chips. */
+  @container (width < 30rem) {
+    .fork {
+      @apply gap-y-2 pt-0;
+    }
+    .fork::before,
+    .branch::before {
+      display: none;
+    }
   }
   .task-chip {
     @apply flex items-center gap-1.5 rounded-lg bg-base-100 px-2 py-1 text-sm;

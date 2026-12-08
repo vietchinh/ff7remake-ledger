@@ -13,7 +13,7 @@
 <body class="min-h-dvh bg-base-100 font-sans text-base-content antialiased">
   <main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-4 px-4 py-5 sm:px-8">
     <header class="flex flex-col gap-2 pt-2 sm:pt-6">
-      <h1 class="text-4xl font-normal tracking-tight sm:text-5xl">What did you choose?</h1>
+      <h1 class="text-4xl font-normal tracking-tight text-balance sm:text-5xl">What did you choose?</h1>
       <div class="flex max-w-[65ch] flex-col items-start gap-1">
         <p class="text-base-content/80">Load a FINAL FANTASY VII REMAKE INTERGRADE (PC) save to see your choices chapter by chapter. Only scenes you've reached are shown, unless you switch on the chapters ahead of you. The file is read in your browser and never uploaded.</p>
         <a class="link link-primary inline-flex min-h-11 items-center text-sm" href="https://github.com/vietchinh/ff7r-choices" rel="noopener">How it works ↗</a>
@@ -40,13 +40,21 @@
     <div class="controls" role="group" aria-label="Display options">
       <div class="flex items-center gap-3">
         <span id="layout-label" class="text-sm font-medium text-base-content/80">View</span>
-        <div class="join segmented" role="radiogroup" aria-labelledby="layout-label">
-          <input class="join-item btn" type="radio" name="layout" value="dropdowns" aria-label="List" checked>
-          <input class="join-item btn" type="radio" name="layout" value="timeline" aria-label="Timeline">
+        <div class="button-group" role="radiogroup" aria-labelledby="layout-label">
+          <label class="group-button">
+            <input class="sr-only" type="radio" name="layout" value="dropdowns" checked>
+            <svg class="group-check" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>
+            <span>List</span>
+          </label>
+          <label class="group-button">
+            <input class="sr-only" type="radio" name="layout" value="timeline">
+            <svg class="group-check" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>
+            <span>Timeline</span>
+          </label>
         </div>
       </div>
       <label class="spoiler-switch">
-        <input id="show-all" type="checkbox" class="toggle toggle-primary" aria-describedby="show-all-hint">
+        <input id="show-all" type="checkbox" role="switch" class="toggle toggle-primary" aria-describedby="show-all-hint">
         <span class="flex flex-col">
           <span class="text-sm font-medium">Show chapters ahead of you too</span>
           <span id="show-all-hint" class="text-sm text-base-content/70">Spoilers, for trophy hunting</span>
