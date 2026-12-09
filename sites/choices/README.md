@@ -1,5 +1,9 @@
 # ff7r-choices
 
+**Live page:** https://vietchinh.github.io/ff7r-choices/
+
+**Also:** [Dress Tracker](https://github.com/vietchinh/ff7r-dress-tracker) · [Play Log](https://github.com/vietchinh/ff7r-playlog)
+
 A static web page that reads a FINAL FANTASY VII REMAKE INTERGRADE (PC) save file in your browser and lists the choices you made, chapter by chapter: story answers, odd jobs, minigame results and relationship scenes. The file is never uploaded or edited.
 
 > **Spoiler warning:** the page itself only shows what your save has reached, but this README names chapters, scenes and odd jobs from the whole game.
