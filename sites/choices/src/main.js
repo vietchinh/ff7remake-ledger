@@ -1,5 +1,5 @@
 // Entry point: the only module that touches the page, events and files.
-import { buildChoiceReport, buildFullMap, SaveFormatError } from "./choice-report.js";
+import { buildChoiceReport, buildFullMap, requireSlotSave, SaveFormatError } from "./choice-report.js";
 import { renderReport } from "./view.js";
 
 const ui = {
@@ -14,10 +14,19 @@ const ui = {
 
 const selectedLayout = () => ui.layoutRadios.find((radio) => radio.checked)?.value ?? "dropdowns";
 
-// The loaded save, kept in memory only so the spoiler switch can re-render it.
+// The loaded save, kept in memory only so the switches can re-render it.
 let loaded = null; // { bytes: Uint8Array, file: { name, modifiedText } }
 
 const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format;
+
+/**
+ * What to draw: the save (spoiler-safe or full), the full map without a save,
+ * or nothing (null).
+ */
+function reportToShow(save, showAll) {
+  if (save) return { report: buildChoiceReport(save.bytes, { showAll }), file: save.file };
+  return showAll ? { report: buildFullMap(), file: null } : null;
+}
 
 function showError(message) {
   ui.errorText.textContent = message;
@@ -37,25 +46,22 @@ function hideReport() {
   ui.results.hidden = true;
 }
 
-// Draws whatever the current state calls for: the save (spoiler-safe or full),
-// the full map without a save, or nothing.
 function render({ focus = false } = {}) {
-  const showAll = ui.showAll.checked;
-  const options = { layout: selectedLayout() };
-  if (loaded) {
-    showReport(renderReport(buildChoiceReport(loaded.bytes, { showAll }), loaded.file, options), { focus });
-  } else if (showAll) {
-    showReport(renderReport(buildFullMap(), null, options), { focus });
-  } else {
-    hideReport();
-  }
+  const shown = reportToShow(loaded, ui.showAll.checked);
+  if (shown) showReport(renderReport(shown.report, shown.file, { layout: selectedLayout() }), { focus });
+  else hideReport();
+}
+
+// Switching layouts cross-fades where View Transitions exist; elsewhere it just swaps.
+function withTransition(update) {
+  if (document.startViewTransition) document.startViewTransition(update);
+  else update();
 }
 
 async function handleFile(file) {
   try {
     // Read into memory only; the file is never stored or sent anywhere.
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    buildChoiceReport(bytes); // validates before replacing what's shown
+    const bytes = requireSlotSave(new Uint8Array(await file.arrayBuffer())); // before replacing what's shown
     loaded = { bytes, file: { name: file.name, modifiedText: formatDate(file.lastModified) } };
     ui.dropZone.classList.add("is-compact");
     render({ focus: true });
@@ -84,9 +90,4 @@ function wireDropZone() {
 
 wireDropZone();
 ui.showAll.addEventListener("change", () => render());
-// Switching layouts cross-fades where View Transitions exist; elsewhere it just swaps.
-function withTransition(update) {
-  if (document.startViewTransition) document.startViewTransition(update);
-  else update();
-}
 ui.layoutRadios.forEach((radio) => radio.addEventListener("change", () => withTransition(() => render())));

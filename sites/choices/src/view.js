@@ -22,13 +22,21 @@ const notReachedBadge = () => el("span", { className: "badge badge-ghost badge-o
 const inlineDisclosure = (className) => `collapse collapse-arrow overflow-visible rounded-none ${className}`;
 const INLINE_TITLE = "collapse-title flex w-fit items-center p-0 pe-10 select-none";
 
+// A small fold inside an entry: a coloured title, and its content when opened.
+const disclosure = (className, title, content) =>
+  el("details", { className: inlineDisclosure(className) }, [
+    el("summary", { className: `${INLINE_TITLE} min-h-11 text-sm font-medium text-primary`, text: title }),
+    el("div", { className: "collapse-content flex flex-col gap-1 px-0" }, content),
+  ]);
+
+// Screen-reader suffix on the player's answer, so the mark is audible, not just visual.
+const yourMark = (multiple) => el("span", { className: "sr-only", text: multiple ? " (yes)" : " (your answer)" });
+
 // "Refined / **Sporty** / Exotic": every answer, with the player's emphasised.
-// The screen-reader suffix makes the mark audible, not just visual.
 function answerList(answers, multiple) {
-  const mark = multiple ? " (yes)" : " (your answer)";
   const parts = answers.map(({ label, chosen }) =>
     chosen
-      ? el("strong", { className: "font-semibold text-primary" }, [label, el("span", { className: "sr-only", text: mark })])
+      ? el("strong", { className: "font-semibold text-primary" }, [label, yourMark(multiple)])
       : el("span", { text: label }));
   const separated = parts.flatMap((part, i) => (i === 0 ? [part] : [el("span", { text: " / ", attrs: { "aria-hidden": "true" } }), part]));
   return el("p", { className: "text-base-content/70" }, separated);
@@ -45,8 +53,10 @@ function yoursLabel(chapterSelect, reached) {
   return reached ? "Your save: " : "Your save so far: ";
 }
 
+const FIRST_NAMES = { aerith: "Aerith", tifa: "Tifa" };
+
 function yoursLine(yours, { reached, chapterSelect }) {
-  const first = yours.aerithFirst ? "Aerith" : yours.tifaFirst ? "Tifa" : "nobody yet";
+  const first = FIRST_NAMES[yours.first] ?? "nobody yet";
   return el("p", { className: "rounded-lg bg-secondary px-3 py-1.5 text-sm text-secondary-content" }, [
     el("span", { className: "font-medium", text: yoursLabel(chapterSelect, reached) }),
     el("strong", { text: yours.visitor }),
@@ -91,33 +101,35 @@ function planItem(plan) {
 
 function plannerNode(plans) {
   if (!plans) return [];
-  return [el("details", { className: inlineDisclosure("planner") }, [
-    el("summary", { className: `${INLINE_TITLE} min-h-11 text-sm font-medium text-primary`, text: "Plan a different visitor" }),
-    el("div", { className: "collapse-content flex flex-col gap-1 px-0" }, [
-      el("ul", { className: "flex list-disc flex-col gap-1 ps-5 text-sm text-base-content/70" }, plans.filter((plan) => !plan.already).map(planItem)),
-      el("p", { className: "text-xs text-base-content/60", text: "Use Chapter Select. A replay replaces that chapter's record: only the odd jobs cleared in the replay count, and its other answers are recorded again too." }),
-    ]),
+  return [disclosure("planner", "Plan a different visitor", [
+    el("ul", { className: "flex list-disc flex-col gap-1 ps-5 text-sm text-base-content/70" }, plans.filter((plan) => !plan.already).map(planItem)),
+    el("p", { className: "text-xs text-base-content/60", text: "Use Chapter Select. A replay replaces that chapter's record: only the odd jobs cleared in the replay count, and its other answers are recorded again too." }),
   ])];
+}
+
+function ruleItem(rule, applies) {
+  return el("li", { className: applies ? "font-semibold text-primary marker:text-primary" : "" }, [
+    el("span", { text: rule.text }), el("span", { className: "whitespace-nowrap", text: ` → ${rule.visitor}` }),
+    ...(applies ? [el("span", { className: "sr-only", text: " (applies to your save)" })] : []),
+  ]);
+}
+
+// "How the game decides": the rules in order; `matched` is the index that applies, or -1.
+function ruleGuide(rules, matched) {
+  return disclosure("guide mt-1", "How the game decides", [
+    el("p", { className: "text-sm text-base-content/70", text: "No hidden points: the game counts the odd jobs you cleared for Tifa (Chapter 3) and for Aerith (Chapter 8), then takes the first rule that matches." }),
+    el("ol", { className: "flex list-decimal flex-col gap-0.5 ps-5 text-sm text-base-content/70" }, rules.map((rule, i) => ruleItem(rule, i === matched))),
+    el("p", { className: "text-xs text-base-content/60", text: "Read from the game's own rule tables. Other answers (the flowers, the drink, Wall Market) don't count." }),
+  ]);
 }
 
 function explainNode(explain, reached) {
   if (!explain) return [];
-  const matched = explain.yours?.rule ?? -1;
+  const { yours } = explain;
   return [el("div", { className: "flex flex-col" }, [
-    ...(explain.yours ? [yoursLine(explain.yours, { reached, chapterSelect: explain.chapterSelect }), ...routeLine(explain.yours)] : []),
+    ...(yours ? [yoursLine(yours, { reached, chapterSelect: explain.chapterSelect }), ...routeLine(yours)] : []),
     ...plannerNode(explain.plans),
-    el("details", { className: inlineDisclosure("guide mt-1") }, [
-      el("summary", { className: `${INLINE_TITLE} min-h-11 text-sm font-medium text-primary`, text: "How the game decides" }),
-      el("div", { className: "collapse-content flex flex-col gap-1 px-0" }, [
-        el("p", { className: "text-sm text-base-content/70", text: "No hidden points: the game counts the odd jobs you cleared for Tifa (Chapter 3) and for Aerith (Chapter 8), then takes the first rule that matches." }),
-        el("ol", { className: "flex list-decimal flex-col gap-0.5 ps-5 text-sm text-base-content/70" }, explain.rules.map((rule, i) =>
-          el("li", { className: i === matched ? "font-semibold text-primary marker:text-primary" : "" }, [
-            el("span", { text: rule.text }), el("span", { className: "whitespace-nowrap", text: ` → ${rule.visitor}` }),
-            ...(i === matched ? [el("span", { className: "sr-only", text: " (applies to your save)" })] : []),
-          ]))),
-        el("p", { className: "text-xs text-base-content/60", text: "Read from the game's own rule tables. Other answers (the flowers, the drink, Wall Market) don't count." }),
-      ]),
-    ]),
+    ruleGuide(explain.rules, yours?.rule ?? -1),
   ])];
 }
 
@@ -127,12 +139,22 @@ function choiceTitle(entry) {
     : el("p", { className: "flex items-baseline justify-between gap-3 font-medium" }, [el("span", { text: entry.title }), notReachedBadge()]);
 }
 
+// A choice in either layout: title, its answers (as given), note and the explanation.
+const choiceParts = (entry, answers) => [choiceTitle(entry), answers, ...noteNode(entry.note), ...explainNode(entry.explain, entry.reached)];
+
+// "Chapter 3 · Home Sweet Slum", with a badge when the save hasn't reached it.
+const chapterHeading = (chapter) => [
+  el("span", { className: "text-base-content/60", text: `Chapter ${chapter.number}` }),
+  el("span", { className: "font-medium", text: chapter.title }),
+  ...(chapter.reached ? [] : [notReachedBadge()]),
+];
+
 // daisyUI list rows; rows the save hasn't reached sit back a little.
 const rowClass = (reached) => `list-row items-center px-4 py-3 ${reached ? "" : "text-base-content/70"}`;
 
 function choiceItem(entry) {
   return el("li", { className: rowClass(entry.reached) }, [
-    el("div", { className: "list-col-grow flex flex-col gap-1" }, [choiceTitle(entry), answerList(entry.answers, entry.multiple), ...noteNode(entry.note), ...explainNode(entry.explain, entry.reached)]),
+    el("div", { className: "list-col-grow flex flex-col gap-1" }, choiceParts(entry, answerList(entry.answers, entry.multiple))),
   ]);
 }
 
@@ -158,11 +180,7 @@ function categoryBlock(group) {
 // Chapters start collapsed so the loaded report fits one screen.
 function chapterCard(chapter) {
   return el("details", { className: "chapter collapse collapse-arrow bg-base-200" }, [
-    el("summary", { className: "chapter-summary collapse-title flex min-h-12 flex-wrap items-baseline gap-x-3 rounded-box px-5 py-3 pe-12 select-none hover:bg-base-content/5" }, [
-      el("span", { className: "text-base-content/60", text: `Chapter ${chapter.number}` }),
-      el("span", { className: "font-medium", text: chapter.title }),
-      ...(chapter.reached ? [] : [notReachedBadge()]),
-    ]),
+    el("summary", { className: "chapter-summary collapse-title flex min-h-12 flex-wrap items-baseline gap-x-3 rounded-box px-5 py-3 pe-12 select-none hover:bg-base-content/5" }, chapterHeading(chapter)),
     el("div", { className: "collapse-content flex flex-col gap-4 px-5" }, chapter.categories.map(categoryBlock)),
   ]);
 }
@@ -171,33 +189,27 @@ function chapterCard(chapter) {
 // choice drawn as a fork whose taken branch is lit. Chapters fold on click.
 
 function fork(entry) {
-  const mark = entry.multiple ? " (yes)" : " (your answer)";
   return el("div", { className: "fork relative flex w-fit max-w-full flex-wrap gap-x-2 gap-y-3 pt-3 @max-[30rem]:gap-y-2 @max-[30rem]:pt-0", attrs: { role: "list" } }, entry.answers.map(({ label, chosen }) =>
     el("span", {
       className: chosen
         ? "branch is-taken badge badge-primary relative h-auto min-h-8 py-1 font-semibold"
         : "branch badge badge-outline relative h-auto min-h-8 border-outline py-1 text-base-content/75",
       attrs: { role: "listitem" },
-    }, chosen ? [label, el("span", { className: "sr-only", text: mark })] : [label])));
+    }, chosen ? [label, yourMark(entry.multiple)] : [label])));
 }
 
 // One card per step on the spine; a step the save hasn't reached is only outlined.
 const stepClass = (reached) =>
   `@container flex flex-col gap-1.5 rounded-2xl px-4 py-2.5 ${reached ? "bg-base-200" : "border border-dashed border-outline"}`;
 
-function timelineChoice(entry) {
-  return el("li", { className: stepClass(entry.reached) }, [
-    choiceTitle(entry), fork(entry), ...noteNode(entry.note), ...explainNode(entry.explain, entry.reached),
-  ]);
-}
+const timelineChoice = (entry) => el("li", { className: stepClass(entry.reached) }, choiceParts(entry, fork(entry)));
 
-const taskChip = (entry) => {
+function taskChip(entry) {
   const badge = TASK_BADGES[entry.status];
-  const reached = entry.status !== "notReached";
-  return el("li", { className: `badge h-auto min-h-8 gap-1.5 py-1 ${reached ? "border-base-100" : "badge-dash border-outline text-base-content/70"}`, attrs: { title: badge.text } }, [
+  return el("li", { className: `badge h-auto min-h-8 gap-1.5 py-1 ${entry.reached ? "border-base-100" : "badge-dash border-outline text-base-content/70"}`, attrs: { title: badge.text } }, [
     el("span", { text: entry.title }), el("span", { className: `${badge.className} badge-sm`, text: badge.text }),
   ]);
-};
+}
 
 function timelineTasks(group) {
   return el("li", { className: stepClass(true) }, [
@@ -225,11 +237,7 @@ function timelineChapter(chapter, index, chapters) {
     el("div", { className: "timeline-middle" }, [chapterDot(chapter)]),
     el("div", { className: "timeline-end ms-3 me-0 mb-1 min-w-0 justify-self-stretch" }, [
       el("details", { className: inlineDisclosure("milestone"), attrs: { open: "" } }, [
-        el("summary", { className: `${INLINE_TITLE} min-h-11 flex-wrap gap-x-3` }, [
-          el("span", { className: "text-base-content/60", text: `Chapter ${chapter.number}` }),
-          el("span", { className: "font-medium", text: chapter.title }),
-          ...(chapter.reached ? [] : [notReachedBadge()]),
-        ]),
+        el("summary", { className: `${INLINE_TITLE} min-h-11 flex-wrap gap-x-3` }, chapterHeading(chapter)),
         el("ol", { className: "collapse-content flex flex-col gap-2 px-0 pt-1" }, timelineSteps(chapter)),
       ]),
     ]),
@@ -237,11 +245,9 @@ function timelineChapter(chapter, index, chapters) {
   ]);
 }
 
-const timeline = (chapters) => el("ol", { className: "timeline timeline-vertical timeline-compact timeline-snap-icon" }, chapters.map(timelineChapter));
-
 const LAYOUTS = {
   dropdowns: (chapters) => el("div", { className: "flex flex-col gap-2" }, chapters.map(chapterCard)),
-  timeline,
+  timeline: (chapters) => el("ol", { className: "timeline timeline-vertical timeline-compact timeline-snap-icon" }, chapters.map(timelineChapter)),
 };
 
 function summaryLine(file) {
@@ -251,29 +257,21 @@ function summaryLine(file) {
   ]);
 }
 
+const noteLine = (text) => el("p", { className: "text-sm text-base-content/70", text });
+
 // A chapter being played (first time or a replay) is only fully recorded once
 // it's finished; starting a replay also resets parts of its old record.
-function inProgressNote(chapter, gameCleared) {
-  return el("p", {
-    className: "text-sm text-base-content/70",
-    text: gameCleared
-      ? `You're playing Chapter ${chapter}. Starting a chapter again resets parts of its record, so until you finish it, it can show less than you've done.`
-      : `You're in Chapter ${chapter}. Parts of your progress in it may only reach the save once you finish the chapter.`,
-  });
-}
+const inProgressNote = (chapter, gameCleared) => noteLine(gameCleared
+  ? `You're playing Chapter ${chapter}. Starting a chapter again resets parts of its record, so until you finish it, it can show less than you've done.`
+  : `You're in Chapter ${chapter}. Parts of your progress in it may only reach the save once you finish the chapter.`);
 
 // After the ending, a replay replaces that chapter's record and leaves the
 // others alone, so chapters can come from different playthroughs.
-const replayNote = () =>
-  el("p", { className: "text-sm text-base-content/70", text: "Each chapter shows the last time you played it, so chapters can come from different playthroughs." });
+const replayNote = () => noteLine("Each chapter shows the last time you played it, so chapters can come from different playthroughs.");
 
-const fullMapNote = (fromSave) =>
-  el("p", {
-    className: "text-sm text-base-content/70",
-    text: fromSave
-      ? "Showing every choice in the map. Ones your save hasn't reached are marked “Not reached”."
-      : "Showing every choice in the map. Load a save to mark your answers.",
-  });
+const fullMapNote = (fromSave) => noteLine(fromSave
+  ? "Showing every choice in the map. Ones your save hasn't reached are marked “Not reached”."
+  : "Showing every choice in the map. Load a save to mark your answers.");
 
 const emptyNote = () => el("p", { className: "text-base-content/70", text: "Nothing to show yet. Play on, save, and load the new save." });
 

@@ -1,8 +1,8 @@
-// Chapter 14 planner: after the ending, Chapter Select lets you replay
-// Chapters 3, 8 and 10, and a replay replaces that chapter's record (its
-// odd-job count, or who Cloud checked on first). The visitor is then decided
-// from whatever the save holds when Chapter 14 starts. For each visitor this
-// finds the fewest chapters to replay, and what to do in each.
+// Chapter 14 visitor rule and replay planner. After the ending, Chapter Select
+// lets you replay Chapters 3, 8 and 10, and a replay replaces that chapter's
+// record (its odd-job count, or who Cloud checked on first). The visitor is
+// then decided from whatever the save holds when Chapter 14 starts. For each
+// visitor this finds the fewest chapters to replay, and what to do in each.
 import { CHAPTER_14_VISITOR } from "./data/catalogue.js";
 
 const JOB_COUNT = 6;
@@ -12,9 +12,16 @@ const VISITORS = ["Tifa", "Aerith", "Barret"];
 // Replay sets, fewest chapters first.
 const REPLAY_SETS = [[], [3], [8], [10], [3, 8], [3, 10], [8, 10], [3, 8, 10]];
 
-/** A save state the rules read: {tifa, aerith, first: "aerith" | "tifa" | null}. */
-export const visitorOf = ({ tifa, aerith, first }) =>
-  CHAPTER_14_VISITOR.rules.find((rule) => rule.test({ tifa, aerith, aerithFirst: first === "aerith", tifaFirst: first === "tifa" })).visitor;
+/**
+ * Which of the game's rules decides a save state (the first that matches).
+ * @param {{tifa: number, aerith: number, first: "aerith" | "tifa" | null}} state
+ * @returns {number} index into CHAPTER_14_VISITOR.rules
+ */
+export const ruleIndexOf = ({ tifa, aerith, first }) =>
+  CHAPTER_14_VISITOR.rules.findIndex((rule) => rule.test({ tifa, aerith, aerithFirst: first === "aerith", tifaFirst: first === "tifa" }));
+
+/** @returns {string} who visits for this state */
+export const visitorOf = (state) => CHAPTER_14_VISITOR.rules[ruleIndexOf(state)].visitor;
 
 // Every state reachable by replaying exactly these chapters.
 function statesAfter(state, replay) {
@@ -27,22 +34,27 @@ function statesAfter(state, replay) {
 // Least effort first: fewest odd jobs to clear across the replayed chapters.
 const effort = (replay) => (s) => (replay.includes(3) ? s.tifa : 0) + (replay.includes(8) ? s.aerith : 0);
 
+const takeWhile = (list, keep) => {
+  const stop = list.findIndex((item) => !keep(item));
+  return stop === -1 ? list : list.slice(0, stop);
+};
+
+const countsBetween = ({ min, max }) => COUNTS.filter((n) => n >= min && n <= max);
+
 // The widest range of one count that keeps the result, with the other count
 // allowed anywhere in its own range: a plan the player can follow loosely.
 function countRange(key, target, state, otherKey, otherValues) {
   const works = (n) => otherValues.every((o) => visitorOf({ ...state, [key]: n, [otherKey]: o }) === target);
-  const below = COUNTS.filter((n) => n < state[key]).reverse();
-  const above = COUNTS.filter((n) => n > state[key]);
-  const reach = (side) => side.findIndex((n) => !works(n));
-  const run = (side) => side.slice(0, reach(side) === -1 ? side.length : reach(side));
-  const range = [...run(below), state[key], ...run(above)];
-  return { min: Math.min(...range), max: Math.max(...range) };
+  const down = takeWhile(COUNTS.filter((n) => n < state[key]).reverse(), works);
+  const up = takeWhile(COUNTS.filter((n) => n > state[key]), works);
+  return { min: down.at(-1) ?? state[key], max: up.at(-1) ?? state[key] };
 }
 
+// One step per replayed chapter. The Aerith range is fixed first, then the
+// Tifa range is widened over all of it.
 function stepsFor(replay, target, state) {
-  // Fix the second count first, then widen the first over all of it.
   const aerithRange = replay.includes(8) ? countRange("aerith", target, state, "tifa", [state.tifa]) : null;
-  const aeriths = aerithRange ? COUNTS.filter((n) => n >= aerithRange.min && n <= aerithRange.max) : [state.aerith];
+  const aeriths = aerithRange ? countsBetween(aerithRange) : [state.aerith];
   const tifaRange = replay.includes(3) ? countRange("tifa", target, state, "aerith", aeriths) : null;
   return [
     ...(tifaRange ? [{ chapter: 3, kind: "jobs", who: "Tifa", ...tifaRange }] : []),
@@ -51,6 +63,7 @@ function stepsFor(replay, target, state) {
   ];
 }
 
+// The easiest state these replays can reach that gives the target, or undefined.
 const leastEffort = (replay, target, current) =>
   statesAfter(current, replay)
     .filter((s) => visitorOf(s) === target)
@@ -62,10 +75,12 @@ const leastEffort = (replay, target, current) =>
  * @returns {{visitor: string, already: boolean, options: object[][]}}
  */
 export function planFor(target, current) {
-  const works = REPLAY_SETS.filter((set) => leastEffort(set, target, current));
-  const fewest = works.filter((set) => set.length === works[0].length);
-  const options = fewest.map((set) => stepsFor(set, target, leastEffort(set, target, current)));
-  return { visitor: target, already: works[0].length === 0, options: works[0].length === 0 ? [] : options };
+  const ways = REPLAY_SETS
+    .map((replay) => ({ replay, state: leastEffort(replay, target, current) }))
+    .filter(({ state }) => state);
+  const fewest = ways.filter(({ replay }) => replay.length === ways[0].replay.length);
+  const already = ways[0].replay.length === 0;
+  return { visitor: target, already, options: already ? [] : fewest.map(({ replay, state }) => stepsFor(replay, target, state)) };
 }
 
 /** A plan for each of the three visitors, the one the save gives now first. */
