@@ -10,14 +10,19 @@
     "build:css": "tailwindcss -i src/app.css -o dist/app.css --minify",
     "build": "npm run build:css && tsc -p tsconfig.build.json && node scripts/build.ts",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
     "test": "node --test tests/",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^26.6.11",
     "daisyui": "^5.8.3",
+    "eslint": "^10.16.0",
+    "eslint-plugin-unicorn": "^80.0.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
   }
 }
