@@ -6,9 +6,13 @@
   themes: false;
 }
 
-/* Material Design 3 colour roles from one "mako teal" seed (hue ~190).
-   base-100/200/300 = surface / surface-container / surface-container-highest,
-   secondary = secondary-container, accent = tertiary.
+/* Material Design 3 colour roles from one "mako teal" seed (hue ~190), shared
+   by every tab. daisyUI role -> M3 role:
+     base-100/200/300 = surface / surface-container / surface-container-highest
+     primary          = primary          (filled button, progress, focus ring)
+     secondary        = secondary-container (tonal icon, chapter badge)
+     accent, info     = tertiary
+     neutral          = inverse-surface  (daisyUI uses it for tooltips/neutral fills)
    The look comes from daisyUI's theme variables, not per-component CSS:
    --radius-box 28dp (M3 extra-large: cards, collapses), --radius-field fully
    round (buttons, the segmented button), --radius-selector 8dp (chips/badges),
@@ -102,7 +106,68 @@
   }
 }
 
-/* Timeline fork: each choice drawn as a bar with one drop per answer, the taken
+/* Play Log tab. Only these rules have no stock daisyUI equivalent:
+
+   1. One keyboard focus ring for its rows, after M3: 3px primary, 2px offset
+   (>= 5.7:1 on every surface). daisyUI draws a different outline per component
+   (2px base-content on collapse, 2px btn colour on buttons), so this replaces
+   them. The ring goes on the whole collapse row rather than its summary.
+   It sits in the utilities layer to beat daisyUI's nested layers, and :where()
+   keeps it at zero specificity so a utility (focus-visible:-outline-offset-3)
+   can still adjust it. */
+@layer utilities {
+  :where(.playlog-grid :focus-visible:not(.collapse-title), .playlog-grid .collapse:has(> .collapse-title:focus-visible)) {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* 2. Full-width panels on wide screens. Each row's header keeps its place in the
+   two-column grid; an opened row's content becomes a full-width panel under that
+   pair of rows (the "expand below" pattern), so long lists get the whole width
+   and nothing else moves. The <details> box is dissolved (display: contents) so
+   its summary and its ::details-content are grid items; dense packing lets the
+   neighbour's header backfill the cell beside the open one. daisyUI's collapse
+   pins title and content to one grid cell, so that placement is reset. Browsers
+   without ::details-content styling just open the row in place. */
+@media (width >= 64rem) {
+  @supports selector(::details-content) {
+    .playlog-grid {
+      grid-auto-flow: row dense;
+    }
+    .playlog-grid > details {
+      display: contents;
+    }
+    .playlog-grid > details > .collapse-title,
+    .playlog-grid > details > .collapse-content {
+      grid-row: auto;
+      grid-column: auto;
+    }
+    .playlog-grid > details > .collapse-title {
+      position: static;
+      border-radius: var(--radius-box);
+      background-color: var(--color-base-200);
+    }
+    .playlog-grid > details[open] > .collapse-title {
+      background-color: var(--color-secondary);
+      color: var(--color-secondary-content);
+    }
+    .playlog-grid > details::details-content {
+      grid-column: 1 / -1;
+      border-radius: var(--radius-box);
+      background-color: var(--color-base-200);
+    }
+    .playlog-grid > details:not([open])::details-content {
+      display: none;
+    }
+    .playlog-grid > details > .collapse-title:focus-visible {
+      outline: 3px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* Choices tab. Timeline fork: each choice drawn as a bar with one drop per answer, the taken
    drop lit. daisyUI has no fork/branch drawing; the chips themselves are badges.
    When the answers wrap (a phone, or a long answer) the lines would cross the
    rows, so the container query falls back to plain chips. */
@@ -143,6 +208,11 @@
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
+    animation: none !important;
+  }
+  /* The Play Log rows also stop their chevron turn and colour changes. */
+  .playlog-grid, .playlog-grid *, .playlog-grid ::before, .playlog-grid ::after, .playlog-grid ::details-content {
+    transition: none !important;
     animation: none !important;
   }
 }

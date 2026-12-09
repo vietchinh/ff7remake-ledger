@@ -5,19 +5,16 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src data:; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>FF7R Choice Map</title>
-<meta name="description" content="See the choices you made in FINAL FANTASY VII REMAKE INTERGRADE (PC), chapter by chapter, from your save file. Spoiler-safe: only what you have reached. Runs entirely in your browser.">
+<title>FF7Remake Ledger</title>
+<meta name="description" content="Your FINAL FANTASY VII REMAKE INTERGRADE (PC) save, read in your browser: the in-game Play Log, your choices chapter by chapter, and your outfits. Spoiler-safe by default. Never uploaded.">
 <link rel="stylesheet" href="app.css">
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/app/main.js"></script>
 </head>
 <body class="min-h-dvh bg-base-100 font-sans text-base-content antialiased">
   <main class="mx-auto flex min-h-dvh max-w-6xl flex-col gap-4 px-4 py-5 sm:px-8">
     <header class="flex flex-col gap-2 pt-2 sm:pt-6">
-      <h1 class="text-4xl font-normal tracking-tight text-balance sm:text-5xl">What did you choose?</h1>
-      <div class="flex max-w-[65ch] flex-col items-start gap-1">
-        <p class="text-base-content/80">Load a FINAL FANTASY VII REMAKE INTERGRADE (PC) save to see your choices chapter by chapter. Only scenes you've reached are shown, unless you switch on the chapters ahead of you. The file is read in your browser and never uploaded.</p>
-        <a class="link link-primary inline-flex min-h-11 items-center text-sm" href="https://github.com/vietchinh/ff7r-choices" rel="noopener">How it works ↗</a>
-      </div>
+      <h1 class="text-4xl font-normal tracking-tight text-balance sm:text-5xl">FF7Remake Ledger</h1>
+      <p class="max-w-[65ch] text-base-content/80">Load a FINAL FANTASY VII REMAKE INTERGRADE (PC) save to see its Play Log, your choices chapter by chapter, and your outfits. The file is read in your browser and never uploaded.</p>
     </header>
 
     <!-- Drop zone: daisyUI has no drag-and-drop file target, so this is plain
@@ -39,8 +36,22 @@
       <span id="error-text"></span>
     </div>
 
+    <!-- The loaded save: file name, saved time and chapter (filled by main.js). -->
+    <div id="save-summary" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1" hidden></div>
+
+    <!-- Hash-routed tabs (#/playlog, #/choices, #/dresses): plain links, so they
+         work before a save is loaded; main.js marks the current one. -->
+    <nav aria-label="Sections">
+      <div class="tabs tabs-box w-fit">
+        <a class="tab tab-active" href="#/playlog" data-tab="playlog" aria-current="page">Play Log</a>
+        <a class="tab" href="#/choices" data-tab="choices">Choices</a>
+        <a class="tab" href="#/dresses" data-tab="dresses">Outfits</a>
+      </div>
+    </nav>
+
     <div class="controls flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box bg-base-200 px-4 py-2" role="group" aria-label="Display options">
-      <div class="flex items-center gap-3">
+      <!-- Only the Choices tab has two layouts; main.js hides this on the others. -->
+      <div id="layout-group" class="flex items-center gap-3" hidden>
         <span id="layout-label" class="text-sm font-medium text-base-content/80">View</span>
         <!-- M3 segmented button from daisyUI join + btn: one shared outline (the
              join overlaps the item borders into a single divider), the selected
@@ -59,6 +70,7 @@
           </label>
         </div>
       </div>
+      <!-- The one spoiler switch. For now only the Choices tab follows it. -->
       <label class="flex min-h-11 w-fit cursor-pointer items-center gap-3">
         <!-- M3 switch: a fully round track, 32px tall from --size-selector. -->
         <input id="show-all" type="checkbox" role="switch" class="toggle toggle-primary [--radius-selector:1rem] outline-primary" aria-describedby="show-all-hint">
@@ -69,7 +81,7 @@
       </label>
     </div>
 
-    <section id="results" class="flex flex-col gap-4 outline-none" tabindex="-1" aria-live="polite" hidden></section>
+    <section id="results" class="flex flex-col gap-4 outline-none" tabindex="-1" aria-live="polite" aria-label="Current section"></section>
 
     <footer class="mt-auto flex flex-col gap-1 pt-6 text-sm text-base-content/70">
       <details class="collapse collapse-arrow overflow-visible rounded-none">
@@ -77,17 +89,9 @@
         <div class="collapse-content flex flex-col gap-1 px-0 text-base-content/80">
           <p><b>Windows:</b> <code class="break-all">Documents\My Games\FINAL FANTASY VII REMAKE\Steam\&lt;SteamID&gt;\</code></p>
           <p><b>Linux / Steam Deck:</b> <code class="break-all">steamapps/compatdata/1462040/pfx/drive_c/users/steamuser/Documents/My Games/FINAL FANTASY VII REMAKE/Steam/&lt;SteamID&gt;/</code></p>
-          <p>Save in-game first, so the file has your latest choices.</p>
+          <p>Save in-game first, so the file has your latest progress.</p>
         </div>
       </details>
-      <nav aria-label="FF7R tools" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span>Other FF7R tools:</span>
-        <ul class="flex flex-wrap gap-x-3 gap-y-1">
-          <li><a class="link link-hover link-primary" href="https://vietchinh.github.io/ff7r-dress-tracker/">Outfit Tracker</a></li>
-          <li><a class="link link-hover link-primary" href="https://vietchinh.github.io/ff7r-playlog/">Play Log</a></li>
-          <li><a class="link link-hover font-medium text-base-content" href="./" aria-current="page">Choices</a></li>
-        </ul>
-      </nav>
       <p class="text-xs">Unofficial fan tool, not affiliated with Square Enix. GPL-3.0.</p>
     </footer>
   </main>
