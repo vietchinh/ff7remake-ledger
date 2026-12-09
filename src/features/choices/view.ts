@@ -257,17 +257,19 @@ const chapterDot = (chapter: ChapterReport): HTMLElement => el("span", {
   text: String(chapter.number),
 });
 
+// The chapter beside its dot: open by default, folds on click.
+const chapterFold = (chapter: ChapterReport): HTMLElement =>
+  el("details", { className: inlineDisclosure("milestone"), attrs: { open: "" } }, [
+    el("summary", { className: `${INLINE_TITLE} min-h-11 flex-wrap gap-x-3` }, chapterHeading(chapter)),
+    el("ol", { className: "collapse-content flex flex-col gap-2 px-0 pt-1" }, timelineSteps(chapter)),
+  ]);
+
 // daisyUI timeline row: spine in, the numbered dot, the folding chapter, spine out.
 function timelineChapter(chapter: ChapterReport, index: number, chapters: readonly ChapterReport[]): HTMLElement {
   return el("li", {}, [
     ...(index > 0 ? [spine()] : []),
     el("div", { className: "timeline-middle" }, [chapterDot(chapter)]),
-    el("div", { className: "timeline-end ms-3 me-0 mb-1 min-w-0 justify-self-stretch" }, [
-      el("details", { className: inlineDisclosure("milestone"), attrs: { open: "" } }, [
-        el("summary", { className: `${INLINE_TITLE} min-h-11 flex-wrap gap-x-3` }, chapterHeading(chapter)),
-        el("ol", { className: "collapse-content flex flex-col gap-2 px-0 pt-1" }, timelineSteps(chapter)),
-      ]),
-    ]),
+    el("div", { className: "timeline-end ms-3 me-0 mb-1 min-w-0 justify-self-stretch" }, [chapterFold(chapter)]),
     ...(index < chapters.length - 1 ? [spine()] : []),
   ]);
 }

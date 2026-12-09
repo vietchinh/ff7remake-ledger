@@ -198,7 +198,7 @@ flowchart TB
     rr["renderReport(report) → Node[]"] --> which{"report.story"}
     which -- intermission --> notice["intermissionNotice()<br/>[alert alert-info]"]
     which -- main --> grid["div.playlog-grid<br/>playLogSections(rows)"]
-    grid --> plr["playLogRow(row) × 15<br/>[collapse] details"]
+    grid --> plr["rowDropdown(row) × 15<br/>[collapse] details"]
     grid --> bls["battleLogSection(enemy-intel items)<br/>placed after 'Enemies Assessed'"]
     plr --> rs["rowSummary(row)<br/>rowCount(done, total) · progressBar [progress] · chevron"]
     plr --> det{"rowDetails(row)"}
@@ -217,7 +217,8 @@ flowchart TB
 flowchart TB
     rr["renderReport(report) → Node[]"] --> sh["summaryHeader(report)<br/>'N of 9 dresses collected' + tip or 'all obtained'"]
     rr --> grid["grid of characterCard × 3 [card]"]
-    grid --> ring["progressRing(owned, 3) [radial-progress]<br/>(CSSOM custom properties, no style attribute)"]
+    grid --> head["cardHeader: name, decidedBy"]
+    head --> ring["progressRing(owned, 3) [radial-progress]<br/>(CSSOM custom properties, no style attribute)"]
     grid --> rows["dressRow × 3 [list]<br/>hint only while missing"]
     grid --> foot["thisRunFooter: upcomingDescription + badge"]
 ```
@@ -235,8 +236,9 @@ flowchart TB
     cat --> ci["choiceItem → choiceParts(entry, answerList)"]
     cat --> ti["taskItem<br/>[badge]"]
     body -- timeline --> tl["timelineChapter × n<br/>[timeline]"]
-    tl --> tc["timelineChoice → choiceParts(entry, fork)"]
-    tl --> tt["timelineTasks → taskChip × n"]
+    tl --> fold["chapterFold (open details)"]
+    fold --> tc["timelineChoice → choiceParts(entry, fork)"]
+    fold --> tt["timelineTasks → taskChip × n"]
     ci --> ex["explainNode (night visit only)"]
     tc --> ex
     ex --> yl["yoursLine + routeLine"]

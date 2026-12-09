@@ -42,11 +42,16 @@ function dressRow(dress: Dress, isOwned: boolean): HTMLLIElement {
   ]);
 }
 
-const OUTCOME_BADGES: Readonly<Record<Upcoming, readonly [badgeClass: string, badgeText: string]>> = {
-  new: ["badge-success", "New dress"],
-  owned: ["badge-warning", "Already owned"],
-  undecided: ["badge-ghost", "Not chosen yet"],
-  "in-chapter": ["badge-ghost", "Chapter 9"],
+interface Badge {
+  readonly className: string;
+  readonly text: string;
+}
+
+const OUTCOME_BADGES: Readonly<Record<Upcoming, Badge>> = {
+  new: { className: "badge-success", text: "New dress" },
+  owned: { className: "badge-warning", text: "Already owned" },
+  undecided: { className: "badge-ghost", text: "Not chosen yet" },
+  "in-chapter": { className: "badge-ghost", text: "Chapter 9" },
 };
 
 function upcomingDescription(character: CharacterReport): string {
@@ -57,26 +62,30 @@ function upcomingDescription(character: CharacterReport): string {
 }
 
 function thisRunFooter(character: CharacterReport): HTMLElement {
-  const [badgeClass, badgeText] = OUTCOME_BADGES[character.upcoming];
+  const badge = OUTCOME_BADGES[character.upcoming];
   return el("footer", { className: "flex items-center justify-between gap-2 text-sm" }, [
     el("span", { className: "min-w-0 text-base-content/70" }, [
       el("span", { className: "font-medium text-base-content", text: "This run: " }),
       upcomingDescription(character),
     ]),
-    el("span", { className: `badge badge-sm badge-soft shrink-0 ${badgeClass}`, text: badgeText }),
+    el("span", { className: `badge badge-sm badge-soft shrink-0 ${badge.className}`, text: badge.text }),
+  ]);
+}
+
+function cardHeader(character: CharacterReport): HTMLElement {
+  return el("header", { className: "flex items-center justify-between gap-3" }, [
+    el("div", {}, [
+      el("h3", { className: "card-title text-xl", text: character.name }),
+      el("p", { className: "text-sm text-base-content/60", text: character.decidedBy }),
+    ]),
+    progressRing(character.ownedCount, character.dresses.length),
   ]);
 }
 
 function characterCard(character: CharacterReport): HTMLElement {
   return el("article", { className: "card bg-base-200" }, [
     el("div", { className: "card-body gap-3 p-5" }, [
-      el("header", { className: "flex items-center justify-between gap-3" }, [
-        el("div", {}, [
-          el("h3", { className: "card-title text-xl", text: character.name }),
-          el("p", { className: "text-sm text-base-content/60", text: character.decidedBy }),
-        ]),
-        progressRing(character.ownedCount, character.dresses.length),
-      ]),
+      cardHeader(character),
       el("ul", { className: "list rounded-box bg-base-100" },
         DRESS_SLOTS.map((slot) => dressRow(character.dresses[slot], character.owned[slot]))),
       thisRunFooter(character),

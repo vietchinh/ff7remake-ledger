@@ -303,7 +303,7 @@ function rowLinks(row: PlayLogRow): TabLink[] {
 const tabLink = ({ href, text }: TabLink): HTMLParagraphElement =>
   el("p", { className: "mt-2 text-sm" }, [el("a", { className: "link link-primary", text, attrs: { href } })]);
 
-function playLogRow(row: PlayLogRow): HTMLDetailsElement {
+function rowDropdown(row: PlayLogRow): HTMLDetailsElement {
   return el("details", { className: ROW_CLASS }, [
     rowSummary(row),
     el("div", { className: "collapse-content @container" }, [rowDetails(row), ...rowLinks(row).map((link) => tabLink(link))]),
@@ -319,7 +319,7 @@ function battleLogItems(rows: readonly PlayLogRow[]): readonly EnemyItem[] {
 
 // The Play Log rows, with the Battle Log dropdown placed after the two enemy rows.
 function playLogSections(rows: readonly PlayLogRow[]): HTMLDetailsElement[] {
-  return rows.flatMap((row) => (row.id === "enemies-assessed" ? [playLogRow(row), battleLogSection(battleLogItems(rows))] : [playLogRow(row)]));
+  return rows.flatMap((row) => (row.id === "enemies-assessed" ? [rowDropdown(row), battleLogSection(battleLogItems(rows))] : [rowDropdown(row)]));
 }
 
 // Shown instead of rows: the INTERmission Play Log counts other things (Fort
