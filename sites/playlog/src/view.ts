@@ -72,12 +72,10 @@ const ROW_TITLE_CLASS =
   "group-open:sticky group-open:top-0 group-open:z-10 group-open:rounded-b-none group-open:bg-base-200";
 
 // "19/20" on screen, "19 of 20" to a screen reader.
-function countText(done: number, total: number): Child[] {
-  return [String(done), srOnly(" of "), el("span", { text: "/", attrs: { "aria-hidden": "true" } }), String(total)];
-}
-
-function rowCount(row: PlayLogRow): HTMLSpanElement {
-  return el("span", { className: `shrink-0 font-semibold tabular-nums ${row.done === row.total ? "text-success" : ""}` }, countText(row.done, row.total));
+function rowCount(done: number, total: number): HTMLSpanElement {
+  return el("span", { className: `shrink-0 font-semibold tabular-nums ${done === total ? "text-success" : ""}` }, [
+    String(done), srOnly(" of "), el("span", { text: "/", attrs: { "aria-hidden": "true" } }), String(total),
+  ]);
 }
 
 function progressBar(done: number, total: number): HTMLProgressElement {
@@ -91,7 +89,7 @@ function rowSummary(row: PlayLogRow): HTMLElement {
   return el("summary", { className: `${ROW_TITLE_CLASS} flex flex-col gap-1.5` }, [
     el("div", { className: "flex items-center gap-3" }, [
       el("span", { className: "me-auto font-medium", text: row.label }),
-      rowCount(row),
+      rowCount(row.done, row.total),
       chevron(),
     ]),
     progressBar(row.done, row.total),
@@ -247,12 +245,11 @@ function battleLogTable(items: readonly EnemyItem[]): HTMLDivElement {
 }
 
 const totalDefeated = (items: readonly EnemyItem[]): number => items.reduce((sum, item) => sum + item.battleLog.defeated, 0);
-const defeatedText = (items: readonly EnemyItem[]): string => `${totalDefeated(items).toLocaleString()} enemies defeated`;
 
 function battleLogSummary(items: readonly EnemyItem[]): HTMLElement {
   return el("summary", { className: `${ROW_TITLE_CLASS} flex items-center gap-3` }, [
     el("span", { className: "me-auto font-medium", text: "Battle Log" }),
-    el("span", { className: "text-sm tabular-nums text-base-content/80", text: defeatedText(items) }),
+    el("span", { className: "text-sm tabular-nums text-base-content/80", text: `${totalDefeated(items).toLocaleString()} enemies defeated` }),
     chevron(),
   ]);
 }

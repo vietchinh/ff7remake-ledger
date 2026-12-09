@@ -8,7 +8,7 @@ const SILENT_VARIANTS = new Set(["Standard", "Boss", "EnemyBook"]);
 const splitCamelCase = (word: string): string => word.replaceAll(/([a-z0-9])([A-Z])/g, "$1 $2").replaceAll(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
 
 /** Fallback for keys without a known English name. */
-export function tidyInternalName(key: string): string {
+function tidyInternalName(key: string): string {
   const [, , baseName = key, ...variantParts] = key.split("_");
   const variant = variantParts.filter((part) => !SILENT_VARIANTS.has(part)).map((part) => splitCamelCase(part)).join(" ");
   return variant ? `${splitCamelCase(baseName)} (${variant})` : splitCamelCase(baseName);

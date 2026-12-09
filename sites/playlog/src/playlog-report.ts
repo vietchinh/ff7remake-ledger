@@ -259,8 +259,7 @@ function oddJobsRow(save: SlotSave): FlagItemRow {
 type HeldSource = Omit<HeldItem, "count" | "done" | "hint">;
 
 /** Inventory items, each with the count held; an item is done once it is held. */
-function heldItems(save: SlotSave, items: readonly HeldSource[]): HeldItem[] {
-  const counts = inventoryCounts(save);
+function heldItems(counts: ReadonlyMap<number, number>, items: readonly HeldSource[]): HeldItem[] {
   return items.map((item) => {
     const count = counts.get(item.id) ?? 0;
     return withHint({ ...item, count, done: count > 0 });
@@ -270,8 +269,8 @@ function heldItems(save: SlotSave, items: readonly HeldSource[]): HeldItem[] {
 // The game's count (0x140b07f00) adds the quantity held of each manuscript, not
 // the number of distinct ones, and prints it unclamped next to the row count
 // (0x140b07e40). Mirror that: done is the summed quantity.
-function manuscriptsRow(save: SlotSave): HeldItemRow {
-  const items = heldItems(save, MANUSCRIPTS.map(([id, name, owner]) => ({ id, name, note: owner })));
+function manuscriptsRow(counts: ReadonlyMap<number, number>): HeldItemRow {
+  const items = heldItems(counts, MANUSCRIPTS.map(([id, name, owner]) => ({ id, name, note: owner })));
   return { ...playLogRow({ id: "manuscripts", label: "Manuscripts Obtained" }, items), done: items.reduce((sum, item) => sum + item.count, 0) };
 }
 
@@ -283,8 +282,8 @@ function musicDisc([id, title]: MusicDisc): HeldSource {
   return number === undefined || name === undefined ? { id, number: null, name: title } : { id, number: pad3(number), name };
 }
 
-function musicDiscsRow(save: SlotSave): HeldItemRow {
-  return playLogRow({ id: "music-discs", label: "Music Discs Collected" }, heldItems(save, MUSIC_DISCS.map((disc) => musicDisc(disc))));
+function musicDiscsRow(counts: ReadonlyMap<number, number>): HeldItemRow {
+  return playLogRow({ id: "music-discs", label: "Music Discs Collected" }, heldItems(counts, MUSIC_DISCS.map((disc) => musicDisc(disc))));
 }
 
 function weaponAbilitiesRow(save: SlotSave): FlagItemRow {
@@ -299,10 +298,6 @@ function dressRow(save: SlotSave, character: DressCharacter): FlagItemRow {
     character.dresses.map((dress, slot) => ({
       flag: SEEN_DRESS_FIRST_FLAG + 3 * slot + character.column, name: `Dress ${String(slot + 1)} · ${dress.look}`, hint: dress.hint,
     })));
-}
-
-function chapter14Row(save: SlotSave): FlagItemRow {
-  return flagRow(save, { id: "chapter-14", label: "Chapter 14 Resolutions Witnessed" }, CHAPTER_14_RESOLUTIONS);
 }
 
 function hardChaptersRow(save: SlotSave): FlagItemRow {
@@ -320,6 +315,7 @@ export function buildPlayLogReport(bytes: Uint8Array): PlayLogReport {
   if (isIntermissionSave(save)) {
     return { story: "intermission", chapterLabel: "INTERmission", rows: [] };
   }
+  const counts = inventoryCounts(save);
   // Rows in the order of the in-game Play Log (menu_mainmenu_playlog_item_000..014).
   return {
     story: "main",
@@ -332,11 +328,11 @@ export function buildPlayLogReport(bytes: Uint8Array): PlayLogReport {
       enemyBookRow(save, { id: "enemy-intel", label: "Enemy Intel Collected", bit: ENEMY_RECORD_BITS.intelCollected }),
       enemyBookRow(save, { id: "enemies-assessed", label: "Enemies Assessed", bit: ENEMY_RECORD_BITS.assessed }),
       enemySkillsRow(save),
-      manuscriptsRow(save),
-      musicDiscsRow(save),
+      manuscriptsRow(counts),
+      musicDiscsRow(counts),
       weaponAbilitiesRow(save),
       ...DRESSES.map((character) => dressRow(save, character)),
-      chapter14Row(save),
+      flagRow(save, { id: "chapter-14", label: "Chapter 14 Resolutions Witnessed" }, CHAPTER_14_RESOLUTIONS),
       hardChaptersRow(save),
     ],
   };

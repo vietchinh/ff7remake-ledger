@@ -69,14 +69,14 @@ classDiagram
         -byteAt(bytes, offset) number
         -playLogRow(heading, items) Row
         -flagRow(save, heading, items) FlagItemRow
-        -heldItems(save, items) HeldItem[]
+        -heldItems(counts, items) HeldItem[]
         -enemyBookRow(save, heading) EnemyRow
     }
 
     class enemy_names_js["enemy-names.ts"] {
         <<pure functions>>
         +enemyIntelEntry(key, intel) IntelEntry
-        +tidyInternalName(key) string
+        -tidyInternalName(key) string
     }
 
     class save_format_js["save-format.ts"] {

@@ -61,12 +61,12 @@ flowchart TB
     inter -- no --> label["chapterLabel: 'Chapter ' + currentChapter(bytes):<br/>chapter-started flag 800–817, else bytes[0x28] + 1;<br/>null past Chapter 18"]
     label --> fork{{"for each of the 15 rows"}}
     fork --> flags["story-flag rows (flagRow)<br/>battle reports, Colosseum, simulator,<br/>odd jobs, weapons, 3 × dresses,<br/>Chapter 14, hard chapters<br/>done = isStoryFlagSet(bytes, item.flag)"]
-    fork --> inv["inventory rows (heldItems)<br/>manuscripts, music discs<br/>count = inventoryCounts(bytes).get(id)<br/>done = count > 0"]
+    fork --> inv["inventory rows (heldItems)<br/>manuscripts, music discs<br/>count = counts.get(id), counts = inventoryCounts(bytes)<br/>read once for both rows<br/>done = count > 0"]
     fork --> enemies["enemy rows (enemyBookRow)<br/>intel collected (bit 0x01), assessed (bit 0x02)<br/>record = enemyRecord(bytes, index)<br/>+ battleLog(record), sorted by Intel number"]
     fork --> skills["enemy skills (enemySkillsRow)<br/>done = learnedSkillIds(bytes).has(id)"]
     flags --> hint["withHint: add a cross-checked hint<br/>from ITEM_HINTS by item name"]
     inv --> hint
-    hint --> row["playLogRow(id, label, items, done)<br/>done defaults to the number of done items;<br/>manuscripts pass the summed count"]
+    hint --> row["playLogRow(heading, items)<br/>done = the number of done items;<br/>manuscripts replace it with the summed count"]
     enemies --> row
     skills --> row
     row --> done(["{story: 'main', chapterLabel, rows: PlayLogRow[15]}"])
@@ -101,8 +101,8 @@ flowchart TB
     which -- main --> grid["div.playlog-grid<br/>playLogSections(report)"]
     grid --> plr["playLogRow(row) × 15<br/>[collapse] details"]
     grid --> bls["battleLogSection(enemy-intel items)<br/>placed after 'Enemies Assessed'"]
-    plr --> rs["rowSummary(row)<br/>countText · progressBar [progress] · chevron"]
-    plr --> det{"ROW_DETAILS[row.id]"}
+    plr --> rs["rowSummary(row)<br/>rowCount(done, total) · progressBar [progress] · chevron"]
+    plr --> det{"rowDetails(row)"}
     det -- enemy-skills --> esd["enemySkillsDetails<br/>statusList(enemySkillItem)"]
     det -- "enemy-intel,<br/>enemies-assessed" --> med["missingEnemiesDetails<br/>missingDetails(missingList(missingEnemy → areaChips))"]
     det -- other --> itd["itemsDetails"]
