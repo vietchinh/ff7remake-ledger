@@ -164,7 +164,7 @@ flowchart TB
     subgraph ci["GitHub Actions · pages.yml"]
         clone["git clone<br/>(actions/checkout can't<br/>fetch SHA-256 repos)"] --> npmci["npm ci"]
         npmci --> test["npm run check<br/>tsc --noEmit · eslint · node --test"]
-        test --> build["npm run build<br/>tailwindcss → dist/app.css<br/>tsc -p tsconfig.build.json → dist/src/**/*.js<br/>scripts/build.ts → dist/index.html"]
+        test --> build["npm run build<br/>tailwindcss → dist/app.css<br/>tsc -p tsconfig.build.json → dist/src/**/*.js<br/>scripts/build.ts → minify dist/src/**/*.js (esbuild)<br/>and dist/index.html (html-minifier-terser)"]
         build --> upload["upload-pages-artifact<br/>(dist/)"]
         upload --> deploy["deploy job: deploy-pages<br/>(separate job, needs: build)"]
     end
@@ -191,6 +191,6 @@ A type error, a lint error or warning, or a failing unit test stops the workflow
 | `npm run lint` | ESLint (`eslint.config.js`): typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, unicorn `recommended`, `@eslint/js` recommended and a few extra rules; zero warnings allowed. Each rule the config turns off says why |
 | `npm test` | `node --test "tests/**/*.test.ts"`: Node runs the `.ts` tests directly by stripping the types (Node ≥ 22.18) |
 | `npm run check` | all three, as CI does |
-| `npm run build` | Tailwind → `dist/app.css`, `tsc -p tsconfig.build.json` → `dist/src/**/*.js`, then `scripts/build.ts` copies `index.html` and fails if any `.ts` file reached `dist/` |
+| `npm run build` | Tailwind → `dist/app.css`, `tsc -p tsconfig.build.json` → `dist/src/**/*.js`, then `scripts/build.ts` fails if any `.ts` file reached `dist/`, minifies each module on its own with esbuild (no bundling: same file names, imports and CSP) and writes a minified `index.html` (html-minifier-terser). The readable source is the repository |
 
 The code only uses TypeScript syntax that can be erased (`erasableSyntaxOnly`: no enums, namespaces or parameter properties), and imports name the `.ts` file (`import { x } from "./save-format.ts"`). `tsc` rewrites those to `.js` when it emits. `tsconfig.build.json` covers `src/` only and loads no Node types, so browser code can't use Node APIs; `@types/node` is for the tests and scripts.
