@@ -1,0 +1,14 @@
+{
+  // npm run build: emits src/**/*.ts as dist/src/**/*.js, the modules index.html loads.
+  // No Node types here, so browser code can't use Node APIs.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist/src",
+    "types": [],
+    "sourceMap": false,
+    "declaration": false
+  },
+  "include": ["src/**/*.ts"]
+}
