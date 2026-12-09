@@ -87,7 +87,7 @@ classDiagram
 
     class PlayLogRow {
         <<Row~Id, Item~ · playLogRow()>>
-        id : PlayLogRowId
+        id : "battle-reports" … "hard-chapters"
         label : string
         done : number
         total : number

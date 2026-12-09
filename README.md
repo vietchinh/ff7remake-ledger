@@ -44,7 +44,7 @@ Code layout:
 - `src/app.css`: the Material 3 colour roles as daisyUI themes (mako-light / mako-dark), and the few rules daisyUI has no component for.
 - `tests/core/`, `tests/features/<name>/`, `tests/app/`; shared fixtures in `tests/fixtures/` (synthetic saves, a DOM shim, and `real-save.json`: only the byte ranges the Play Log reads, carved from a real save with `node scripts/carve-save-fixture.ts <save>`). A full save placed in `test-saves/` (git-ignored) is compared with that fixture.
 
-Developer documentation with UML diagrams is in [docs/](docs/README.md): [architecture](docs/architecture.md), [data flow](docs/data-flow.md), [data model](docs/data-model.md), [save format](docs/save-format.md).
+Developer documentation with UML diagrams is in [docs/](docs/README.md), which starts with a reading path ("Start here"): [architecture](docs/architecture.md), [data flow](docs/data-flow.md), [data model](docs/data-model.md), [save format](docs/save-format.md).
 
 The workflow in `.github/workflows/pages.yml` runs `npm ci`, `npm run check` and `npm run build`, then publishes `dist/` to GitHub Pages in a separate deploy job. It clones with plain `git clone` and checks out the exact commit, so it also works with this SHA-256 repository.
 

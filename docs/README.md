@@ -13,6 +13,24 @@ How the app is put together, from the `.sav` file a user drops in to the HTML th
 
 The diagrams are [Mermaid](https://mermaid.js.org/), which GitHub renders inline.
 
+## Start here
+
+1. Read "The short version" below, then [architecture.md](architecture.md) for the layers and their rules.
+2. In the code, follow one load: `index.html` → `src/app/main.ts` (events, the file) → `src/app/tabs.ts` (the route table) → one feature's `report.ts` (save to plain values) and `view.ts` (values to nodes). `src/core/save.ts` is what every report reads the save through.
+3. Each feature folder has the same three parts: `catalogue.ts` (frozen data: flags, names, hints), `report.ts` and `view.ts`. The Play Log adds generated tables in `data/`; Choices adds `planner.ts`.
+4. Keep [save-format.md](save-format.md) open for any offset or flag number.
+
+### Words the code uses
+
+| Word | Means |
+|---|---|
+| dress / Outfits | The same thing. The tab and its route are "Outfits" (`#/outfits`) so the tab name gives nothing away; the folder `features/dresses/`, its types and the report text say "dress". |
+| reached | Choices: a chapter (its visited flag, or the game cleared) or a scene (its flags) the save has got to. Only reached things are shown unless the spoiler switch is on. |
+| row / item | Play Log: a row is one line of the in-game Play Log (`done/total`); its items are what it counts. |
+| entry | Choices: one catalogued question (`choice`) or odd job (`task`) inside a chapter. |
+| area byte vs chapter-started flag | Byte `0x28` follows where the save was made; the chapter being played comes from flags 800–817, with the byte only as a fallback ([save-format.md](save-format.md)). |
+| List / dropdowns | The Choices layout the page labels "List" is `"dropdowns"` in code; the other is `"timeline"`. |
+
 ## The short version
 
 ```mermaid
