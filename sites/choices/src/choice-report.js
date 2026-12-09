@@ -94,7 +94,7 @@ export function evaluateEntry(entry, isSet) {
  * checked on first in Chapter 10, and which rule (index) matches.
  */
 export function chapter14Visitor(isSet) {
-  const { tifaJobs, aerithJobs, checkedFirst, lastResult, rules } = CHAPTER_14_VISITOR;
+  const { tifaJobs, aerithJobs, checkedFirst, routeRecord, rules } = CHAPTER_14_VISITOR;
   const counts = {
     tifa: tifaJobs.filter(isSet).length,
     aerith: aerithJobs.filter(isSet).length,
@@ -102,8 +102,8 @@ export function chapter14Visitor(isSet) {
     tifaFirst: isSet(checkedFirst.tifa),
   };
   const rule = rules.findIndex((r) => r.test(counts));
-  const lastTime = lastResult.find(({ flag }) => isSet(flag))?.visitor ?? null;
-  return { ...counts, rule, visitor: rules[rule].visitor, lastTime };
+  const route = routeRecord.find(({ flag }) => isSet(flag))?.visitor ?? null;
+  return { ...counts, rule, visitor: rules[rule].visitor, route };
 }
 
 // After the ending, Chapter Select can replay Chapters 3, 8 and 10 to change

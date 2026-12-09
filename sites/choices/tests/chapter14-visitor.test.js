@@ -81,9 +81,9 @@ test("planner: every suggested range really gives that visitor", () => {
   })));
 });
 
-test("last time vs now: the result flag of the last Chapter 14 is kept apart from the counts", () => {
+test("the game's route record is read alongside the counts; plans only after the ending", () => {
   const replayed = makeSave([PROGRESS_FLAGS.gameCleared, 6243, 6244, ...tifaJobs, ...jobs(aerithJobs, 2)]);
-  assert.deepEqual([visitor([6243, 6244, ...tifaJobs]).lastTime, visitor([]).lastTime], ["Tifa", null]);
+  assert.deepEqual([visitor([6243, 6244, ...tifaJobs]).route, visitor([6242]).route, visitor([]).route], ["Tifa", "Barret", null]);
   const entry = nightVisit(buildChoiceReport(replayed));
   assert.equal(entry.explain.chapterSelect, true);
   assert.equal(entry.explain.plans.length, 3);

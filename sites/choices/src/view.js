@@ -38,8 +38,8 @@ const noteNode = (note) => (note ? [el("p", { className: "text-sm text-base-cont
 
 // Chapter 14 visitor: the save's counts and the game's exact rule, with the
 // rule that applies to this save highlighted. Once Chapter Select is open the
-// counts are what a replay of Chapter 14 would use, which can differ from who
-// came last time (replays of Chapters 3, 8 and 10 replace their records).
+// counts are what a replay of Chapter 14 would use (replays of Chapters 3, 8
+// and 10 replace their records).
 function yoursLabel(chapterSelect, reached) {
   if (chapterSelect) return "If you play Chapter 14 now: ";
   return reached ? "Your save: " : "Your save so far: ";
@@ -54,11 +54,15 @@ function yoursLine(yours, { reached, chapterSelect }) {
   ]);
 }
 
-function lastTimeLine(yours, chapterSelect) {
-  if (!chapterSelect || !yours.lastTime || yours.lastTime === yours.visitor) return [];
+// The game's own route record, as a check on the rule. It's refreshed as the
+// counts change; if it hasn't caught up yet, say so without overclaiming.
+function routeLine(yours) {
+  if (!yours.route) return [];
   return [el("p", {
     className: "mt-1 text-sm text-base-content/70",
-    text: `Last time you played Chapter 14, ${yours.lastTime} came. A replay of Chapter 3, 8 or 10 since then changed the counts.`,
+    text: yours.route === yours.visitor
+      ? `The game's own route record agrees: ${yours.route}.`
+      : `The game's own route record still says ${yours.route}. It's refreshed as you play on, so it should catch up with the counts before Chapter 14.`,
   })];
 }
 
@@ -100,7 +104,7 @@ function explainNode(explain, reached) {
   if (!explain) return [];
   const matched = explain.yours?.rule ?? -1;
   return [el("div", { className: "flex flex-col" }, [
-    ...(explain.yours ? [yoursLine(explain.yours, { reached, chapterSelect: explain.chapterSelect }), ...lastTimeLine(explain.yours, explain.chapterSelect)] : []),
+    ...(explain.yours ? [yoursLine(explain.yours, { reached, chapterSelect: explain.chapterSelect }), ...routeLine(explain.yours)] : []),
     ...plannerNode(explain.plans),
     el("details", { className: inlineDisclosure("guide mt-1") }, [
       el("summary", { className: `${INLINE_TITLE} min-h-11 text-sm font-medium text-primary`, text: "How the game decides" }),

@@ -56,17 +56,24 @@ test("timeline full map without a save: everything listed, nothing marked", () =
   assert.match(t, /Not reached/);
 });
 
-test("after replays: last time vs now, the planner and the replay notes, in plain words", () => {
-  // Chapter 14 last gave Aerith; Chapter 8 was replayed since with 2 jobs, Chapter 10 being played again.
+test("after replays: now, the route record, the planner and the replay notes, in plain words", () => {
+  // The route record still says Aerith; Chapter 8 was replayed with 2 jobs, Chapter 10 being played again.
   const save = makeSave([PROGRESS_FLAGS.gameCleared, ...visitedUpTo(10), started(10), ...CH3_ALL_JOBS_CLEARED, 7203, 7208, 5926, 6241, 6246]);
   for (const layout of ["dropdowns", "timeline"]) {
     const t = text(buildChoiceReport(save), layout);
     assert.match(t, /If you play Chapter 14 now: Tifa/);
-    assert.match(t, /Last time you played Chapter 14, Aerith came\. A replay of Chapter 3, 8 or 10 since then changed the counts\./);
+    assert.match(t, /The game's own route record still says Aerith\. It's refreshed as you play on/);
     assert.match(t, /Barret: Replay Chapter 3 and clear at most 2 of Tifa's odd jobs, then play Chapter 14\./);
     assert.match(t, /Aerith: Replay Chapter 3 and clear at most 2 of Tifa's odd jobs, then replay Chapter 8 and clear at least 3 of Aerith's odd jobs, then play Chapter 14\. Or replay Chapter 8 and clear every one of Aerith's odd jobs, then replay Chapter 10 and check on Aerith first in the sewers, then play Chapter 14\./);
     assert.match(t, /Each chapter shows the last time you played it, so chapters can come from different playthroughs\./);
     assert.match(t, /You're playing Chapter 10\. Starting a chapter again resets parts of its record/);
     NEVER.forEach((pattern) => assert.doesNotMatch(t, pattern));
   }
+});
+
+test("the route record agreeing with the rule is shown as a check", () => {
+  const save = makeSave([PROGRESS_FLAGS.gameCleared, ...visitedUpTo(10), started(10), 7019, 7203, 7208, 5926, 6242, 6244]);
+  const t = text(buildChoiceReport(save), "dropdowns");
+  assert.match(t, /If you play Chapter 14 now: Barret/);
+  assert.match(t, /The game's own route record agrees: Barret\./);
 });
