@@ -1,6 +1,6 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
 import { el, type Child } from "../../core/dom.ts";
-import type { AnswerView, CategoryGroup, ChapterReport, ChoiceReport, ChoiceView, EntryView, Explanation, RuleText, TaskStatus, TaskView, Yours } from "./report.ts";
+import type { MarkedAnswer, CategoryGroup, ChapterReport, ChoiceReport, ChoiceEntryReport, EntryReport, Explanation, RuleText, TaskStatus, TaskEntryReport, YourVisitor } from "./report.ts";
 import { JOB_COUNT, type Plan, type Step } from "./planner.ts";
 
 /** The two layouts; the page labels "dropdowns" as "List". */
@@ -39,7 +39,7 @@ const disclosure = (className: string, title: string, content: readonly Child[])
 const yourMark = (multiple: boolean): HTMLElement => el("span", { className: "sr-only", text: multiple ? " (yes)" : " (your answer)" });
 
 // "Refined / **Sporty** / Exotic": every answer, with the player's emphasised.
-function answerList(answers: readonly AnswerView[], multiple: boolean): HTMLElement {
+function answerList(answers: readonly MarkedAnswer[], multiple: boolean): HTMLElement {
   const parts = answers.map(({ label, chosen }) =>
     chosen
       ? el("strong", { className: "font-semibold text-primary" }, [label, yourMark(multiple)])
@@ -67,7 +67,7 @@ interface YoursContext {
   readonly chapterSelect: boolean;
 }
 
-function yoursLine(yours: Yours, { reached, chapterSelect }: YoursContext): HTMLElement {
+function yoursLine(yours: YourVisitor, { reached, chapterSelect }: YoursContext): HTMLElement {
   const first = yours.first === null ? "nobody yet" : FIRST_NAMES[yours.first];
   return el("p", { className: "rounded-lg bg-secondary px-3 py-1.5 text-sm text-secondary-content" }, [
     el("span", { className: "font-medium", text: yoursLabel(chapterSelect, reached) }),
@@ -78,7 +78,7 @@ function yoursLine(yours: Yours, { reached, chapterSelect }: YoursContext): HTML
 
 // The game's own route record, as a check on the rule. It's refreshed as the
 // counts change; if it hasn't caught up yet, say so without overclaiming.
-function routeLine(yours: Yours): HTMLElement[] {
+function routeLine(yours: YourVisitor): HTMLElement[] {
   if (!yours.route) return [];
   return [el("p", {
     className: "mt-1 text-sm text-base-content/70",
@@ -147,14 +147,14 @@ function explainNode(explain: Explanation | undefined, reached: boolean): HTMLEl
 
 // ---- Parts both layouts share.
 
-function choiceTitle(entry: ChoiceView): HTMLElement {
+function choiceTitle(entry: ChoiceEntryReport): HTMLElement {
   return entry.reached
     ? el("p", { className: "font-medium", text: entry.title })
     : el("p", { className: "flex items-baseline justify-between gap-3 font-medium" }, [el("span", { text: entry.title }), notReachedBadge()]);
 }
 
 // A choice in either layout: title, its answers (as given), note and the explanation.
-const choiceParts = (entry: ChoiceView, answers: HTMLElement): HTMLElement[] => [choiceTitle(entry), answers, ...noteNode(entry.note), ...explainNode(entry.explain, entry.reached)];
+const choiceParts = (entry: ChoiceEntryReport, answers: HTMLElement): HTMLElement[] => [choiceTitle(entry), answers, ...noteNode(entry.note), ...explainNode(entry.explain, entry.reached)];
 
 // "Chapter 3 · Home Sweet Slum", with a badge when the save hasn't reached it.
 const chapterHeading = (chapter: ChapterReport): HTMLElement[] => [
@@ -172,13 +172,13 @@ const categoryLabel = (tag: "h3" | "p", text: string): HTMLElement => el(tag, { 
 // daisyUI list rows; rows the save hasn't reached sit back a little.
 const rowClass = (reached: boolean): string => `list-row items-center px-4 py-3 ${reached ? "" : "text-base-content/70"}`;
 
-function choiceItem(entry: ChoiceView): HTMLElement {
+function choiceItem(entry: ChoiceEntryReport): HTMLElement {
   return el("li", { className: rowClass(entry.reached) }, [
     el("div", { className: "list-col-grow flex flex-col gap-1" }, choiceParts(entry, answerList(entry.answers, entry.multiple))),
   ]);
 }
 
-function taskItem(entry: TaskView): HTMLElement {
+function taskItem(entry: TaskEntryReport): HTMLElement {
   const badge = TASK_BADGES[entry.status];
   return el("li", { className: rowClass(entry.reached) }, [
     el("span", { className: "list-col-grow", text: entry.title }),
@@ -186,7 +186,7 @@ function taskItem(entry: TaskView): HTMLElement {
   ]);
 }
 
-const listItem = (entry: EntryView): HTMLElement => (entry.kind === "choice" ? choiceItem(entry) : taskItem(entry));
+const listItem = (entry: EntryReport): HTMLElement => (entry.kind === "choice" ? choiceItem(entry) : taskItem(entry));
 
 function categoryBlock(group: CategoryGroup): HTMLElement {
   return el("section", { className: "flex flex-col gap-2" }, [
@@ -207,7 +207,7 @@ function chapterCard(chapter: ChapterReport): HTMLElement {
 // choice drawn as a fork whose taken branch is lit. Chapters fold on click.
 
 // One answer as a branch of the fork; the taken one is lit.
-const branch = ({ label, chosen }: AnswerView, multiple: boolean): HTMLElement =>
+const branch = ({ label, chosen }: MarkedAnswer, multiple: boolean): HTMLElement =>
   el("span", {
     className: chosen
       ? "branch is-taken badge badge-primary relative h-auto min-h-8 py-1 font-semibold"
@@ -215,7 +215,7 @@ const branch = ({ label, chosen }: AnswerView, multiple: boolean): HTMLElement =
     attrs: { role: "listitem" },
   }, chosen ? [label, yourMark(multiple)] : [label]);
 
-const fork = (entry: ChoiceView): HTMLElement =>
+const fork = (entry: ChoiceEntryReport): HTMLElement =>
   el("div", { className: "fork relative flex w-fit max-w-full flex-wrap gap-x-2 gap-y-3 pt-3 @max-[30rem]:gap-y-2 @max-[30rem]:pt-0", attrs: { role: "list" } },
     entry.answers.map((answer) => branch(answer, entry.multiple)));
 
@@ -223,24 +223,24 @@ const fork = (entry: ChoiceView): HTMLElement =>
 const stepClass = (reached: boolean): string =>
   `@container flex flex-col gap-1.5 rounded-2xl px-4 py-2.5 ${reached ? "bg-base-200" : "border border-dashed border-outline"}`;
 
-const timelineChoice = (entry: ChoiceView): HTMLElement => el("li", { className: stepClass(entry.reached) }, choiceParts(entry, fork(entry)));
+const timelineChoice = (entry: ChoiceEntryReport): HTMLElement => el("li", { className: stepClass(entry.reached) }, choiceParts(entry, fork(entry)));
 
-function taskChip(entry: TaskView): HTMLElement {
+function taskChip(entry: TaskEntryReport): HTMLElement {
   const badge = TASK_BADGES[entry.status];
   return el("li", { className: `badge h-auto min-h-8 gap-1.5 py-1 ${entry.reached ? "border-base-100" : "badge-dash border-outline text-base-content/70"}`, attrs: { title: badge.text } }, [
     el("span", { text: entry.title }), el("span", { className: `${badge.className} badge-sm`, text: badge.text }),
   ]);
 }
 
-function timelineTasks(label: string, tasks: readonly TaskView[]): HTMLElement {
+function timelineTasks(label: string, tasks: readonly TaskEntryReport[]): HTMLElement {
   return el("li", { className: stepClass(true) }, [
     categoryLabel("p", label),
     el("ul", { className: "flex flex-wrap gap-1.5" }, tasks.map(taskChip)),
   ]);
 }
 
-const isChoice = (entry: EntryView): entry is ChoiceView => entry.kind === "choice";
-const isTask = (entry: EntryView): entry is TaskView => entry.kind === "task";
+const isChoice = (entry: EntryReport): entry is ChoiceEntryReport => entry.kind === "choice";
+const isTask = (entry: EntryReport): entry is TaskEntryReport => entry.kind === "task";
 
 // Choices are steps of their own; a category's tasks share one step. The
 // catalogue never mixes choices and tasks in one category.

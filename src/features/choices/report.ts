@@ -33,8 +33,8 @@ export interface Progress {
   readonly current: number | null;
 }
 
-/** The Chapter 14 visitor rule applied to a save. */
-export interface Yours extends VisitorState {
+/** The Chapter 14 visitor rule applied to a save (the view's "Your save" line). */
+export interface YourVisitor extends VisitorState {
   /** Index of the matching rule in CHAPTER_14_VISITOR.rules. */
   readonly rule: number;
   readonly visitor: Visitor;
@@ -50,46 +50,49 @@ export interface RuleText {
 export interface Explanation {
   readonly rules: readonly RuleText[];
   /** The save's own numbers, or null without a save. */
-  readonly yours: Yours | null;
+  readonly yours: YourVisitor | null;
   /** Chapter Select is open (the game has been cleared). */
   readonly chapterSelect: boolean;
   /** Replay plans, only once Chapter Select is open. */
   readonly plans: readonly Plan[] | null;
 }
 
-export interface AnswerView {
+/** One answer of a choice; `chosen` marks the player's. */
+export interface MarkedAnswer {
   readonly label: string;
   readonly chosen: boolean;
 }
 
 export type TaskStatus = "done" | "missed" | "open" | "notReached";
 
-interface EntryViewBase {
+interface EntryReportBase {
   readonly id: string;
   readonly category: CategoryId;
   readonly title: string;
   readonly note: string | undefined;
+  /** False only with showAll: an entry the save hasn't reached, nothing marked. */
   readonly reached: boolean;
   readonly explain?: Explanation;
 }
 
-export interface ChoiceView extends EntryViewBase {
+export interface ChoiceEntryReport extends EntryReportBase {
   readonly kind: "choice";
   readonly multiple: boolean;
-  readonly answers: readonly AnswerView[];
+  readonly answers: readonly MarkedAnswer[];
 }
 
-export interface TaskView extends EntryViewBase {
+export interface TaskEntryReport extends EntryReportBase {
   readonly kind: "task";
   readonly status: TaskStatus;
 }
 
-export type EntryView = ChoiceView | TaskView;
+/** A catalogue entry (ChoiceEntry or TaskEntry) as the report shows it. */
+export type EntryReport = ChoiceEntryReport | TaskEntryReport;
 
 export interface CategoryGroup {
   readonly id: CategoryId;
   readonly label: string;
-  readonly entries: readonly EntryView[];
+  readonly entries: readonly EntryReport[];
 }
 
 export interface ChapterReport {
@@ -153,7 +156,7 @@ function chosenAnswers(entry: ChoiceEntry, isSet: FlagTest): ChosenAnswers {
 const sceneReached = (entry: ChoiceEntry, isSet: FlagTest): boolean =>
   reachedWhen(entry).some(isSet) && (entry.requires ?? []).every(isSet);
 
-function evaluateChoice(entry: ChoiceEntry, isSet: FlagTest): ChoiceView | null {
+function evaluateChoice(entry: ChoiceEntry, isSet: FlagTest): ChoiceEntryReport | null {
   if (!sceneReached(entry, isSet)) return null;
   const picked = chosenAnswers(entry, isSet);
   const answers = entry.answers.map(({ label }, index) => ({ label, chosen: picked.chosen[index] ?? false }));
@@ -172,7 +175,7 @@ function taskStatus(entry: TaskEntry, isSet: FlagTest): TaskStatus {
   return "open";
 }
 
-function evaluateTask(entry: TaskEntry, isSet: FlagTest): TaskView | null {
+function evaluateTask(entry: TaskEntry, isSet: FlagTest): TaskEntryReport | null {
   const offered = [...entry.offeredWhen, ...entry.doneWhen].some(isSet);
   return offered
     ? { kind: "task", id: entry.id, category: entry.category, title: entry.title, note: entry.note, status: taskStatus(entry, isSet), reached: true }
@@ -180,7 +183,7 @@ function evaluateTask(entry: TaskEntry, isSet: FlagTest): TaskView | null {
 }
 
 /** The entry as the player has seen it, or null if not reached. */
-export function evaluateEntry(entry: Entry, isSet: FlagTest): EntryView | null {
+export function evaluateEntry(entry: Entry, isSet: FlagTest): EntryReport | null {
   return entry.kind === "choice" ? evaluateChoice(entry, isSet) : evaluateTask(entry, isSet);
 }
 
@@ -196,7 +199,7 @@ const firstChecked = (isSet: FlagTest): CheckedFirst => {
  * checked on first in Chapter 10, which rule (index) matches, and the game's
  * own route record.
  */
-export function chapter14Visitor(isSet: FlagTest): Yours {
+export function chapter14Visitor(isSet: FlagTest): YourVisitor {
   const { tifaJobs, aerithJobs, routeRecord } = CHAPTER_14_VISITOR;
   const state = { tifa: tifaJobs.filter(isSet).length, aerith: aerithJobs.filter(isSet).length, first: firstChecked(isSet) };
   const { index, rule } = matchingRule(state);
@@ -221,7 +224,7 @@ function visitorExplanation(isSet: FlagTest, { fromSave, gameCleared }: Explanat
 }
 
 // Spoiler view of an entry the save hasn't reached: every answer, none marked.
-function notReachedEntry(entry: Entry): EntryView {
+function notReachedEntry(entry: Entry): EntryReport {
   const shared = { id: entry.id, category: entry.category, title: entry.title, note: entry.note, reached: false };
   return entry.kind === "choice"
     ? { kind: entry.kind, ...shared, multiple: Boolean(entry.multiple), answers: entry.answers.map(({ label }) => ({ label, chosen: false })) }
@@ -230,12 +233,12 @@ function notReachedEntry(entry: Entry): EntryView {
 
 // The spoiler gate for one entry: as the save has it when its chapter and
 // scene are reached, unmarked when showAll, otherwise left out (null).
-function gatedEntry(entry: Entry, isSet: FlagTest, { reached, showAll }: Gate): EntryView | null {
+function gatedEntry(entry: Entry, isSet: FlagTest, { reached, showAll }: Gate): EntryReport | null {
   const seen = reached ? evaluateEntry(entry, isSet) : null;
   return seen ?? (showAll ? notReachedEntry(entry) : null);
 }
 
-function groupByCategory(entries: readonly EntryView[]): CategoryGroup[] {
+function groupByCategory(entries: readonly EntryReport[]): CategoryGroup[] {
   return CATEGORIES
     .map(({ id, label }) => ({ id, label, entries: entries.filter((entry) => entry.category === id) }))
     .filter((group) => group.entries.length > 0);
@@ -249,7 +252,7 @@ interface ReportSource {
 function reportFromFlags(isSet: FlagTest, { showAll = false, fromSave = true }: ReportSource = {}): ChoiceReport {
   const { gameCleared, reached, current } = progress(isSet);
   const explain = visitorExplanation(isSet, { fromSave, gameCleared });
-  const entryReport = (entry: Entry, gate: Gate): EntryView[] => {
+  const entryReport = (entry: Entry, gate: Gate): EntryReport[] => {
     const shown = gatedEntry(entry, isSet, gate);
     if (!shown) return [];
     return [entry.kind === "choice" && entry.explain ? { ...shown, explain } : shown];

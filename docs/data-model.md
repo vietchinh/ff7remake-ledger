@@ -4,7 +4,7 @@
 
 All values passed between modules are plain objects, typed `readonly` in TypeScript. The catalogues and save layout are frozen; reports are built fresh on every render and never changed afterwards. The only class with behaviour is `SaveFormatError`.
 
-Each class below is an exported TypeScript type with the same name, in the module named in its stereotype (paths are under `src/`). Unions such as `Entry`, `EntryView`, `Step` and `PlayLogRow` are discriminated on `kind` or `id`.
+Each class below is an exported TypeScript type with the same name, in the module named in its stereotype (paths are under `src/`). Unions such as `Entry`, `EntryReport`, `Step` and `PlayLogRow` are discriminated on `kind` or `id`.
 
 ## Core (UML class diagram)
 
@@ -416,35 +416,35 @@ classDiagram
     class CategoryGroup {
         id : Category.id
         label : string
-        entries : EntryView[]
+        entries : EntryReport[]
     }
 
-    class EntryView {
+    class EntryReport {
         <<abstract>>
         kind, id, category, title
         note? : string
         reached : boolean
     }
 
-    class ChoiceView {
+    class ChoiceEntryReport {
         multiple : boolean
-        answers : AnswerView[]
+        answers : MarkedAnswer[]
         explain? : Explanation
     }
 
-    class AnswerView {
+    class MarkedAnswer {
         label : string
         chosen : boolean
     }
 
-    class TaskView {
+    class TaskEntryReport {
         status : done · missed · open · notReached
     }
 
     class Explanation {
         <<visitorExplanation()>>
         rules : RuleText[5]
-        yours : Yours or null
+        yours : YourVisitor or null
         chapterSelect : boolean
         plans : Plan[3] or null
     }
@@ -461,7 +461,7 @@ classDiagram
         first : "aerith" · "tifa" · null
     }
 
-    class Yours {
+    class YourVisitor {
         <<chapter14Visitor()>>
         rule : 0..4
         visitor : string
@@ -492,15 +492,15 @@ classDiagram
 
     ChoiceReport "1" *-- "*" ChapterReport
     ChapterReport "1" *-- "*" CategoryGroup
-    CategoryGroup "1" *-- "1..*" EntryView
-    EntryView <|-- ChoiceView
-    EntryView <|-- TaskView
-    ChoiceView "1" *-- "*" AnswerView
-    ChoiceView --> Explanation
+    CategoryGroup "1" *-- "1..*" EntryReport
+    EntryReport <|-- ChoiceEntryReport
+    EntryReport <|-- TaskEntryReport
+    ChoiceEntryReport "1" *-- "*" MarkedAnswer
+    ChoiceEntryReport --> Explanation
     Explanation *-- RuleText
-    Explanation --> Yours
+    Explanation --> YourVisitor
     Explanation *-- Plan
-    Yours --|> State : spreads
+    YourVisitor --|> State : spreads
     Plan "1" *-- "*" Step
     ChoiceReport ..> Progress : built from
 ```
@@ -525,7 +525,7 @@ classDiagram
         inProgressChapter = 10
         chapters = [3, 8, 10, 14]
     }
-    class night["night : ChoiceView (ch14-night-visit)"] {
+    class night["night : ChoiceEntryReport (ch14-night-visit)"] {
         multiple = true
         answers = Tifa, Aerith ✓, Barret
         reached = true
@@ -533,7 +533,7 @@ classDiagram
     class explain["explain : Explanation"] {
         chapterSelect = true
     }
-    class yours["yours : Yours"] {
+    class yours["yours : YourVisitor"] {
         tifa = 6
         aerith = 2
         first = "tifa"

@@ -1,14 +1,14 @@
 // The Chapter 14 visitor rule, as read from the game's data: one case per rule.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildChoiceReport, buildFullMap, chapter14Visitor, type ChoiceReport, type Explanation, type Yours } from "../../../src/features/choices/report.ts";
+import { buildChoiceReport, buildFullMap, chapter14Visitor, type ChoiceReport, type Explanation, type YourVisitor } from "../../../src/features/choices/report.ts";
 import { planAll, visitorOf, type CheckedFirst, type JobsStep, type Plan, type Step, type VisitorState } from "../../../src/features/choices/planner.ts";
 import { CHAPTER_14_VISITOR, type Flag, type Visitor } from "../../../src/features/choices/catalogue.ts";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
 import { asChoice, defined, findEntry, flagsOf, makeSave, started, visitedUpTo } from "./save-fixtures.ts";
 
 const { tifaJobs, aerithJobs, checkedFirst } = CHAPTER_14_VISITOR;
-const visitor = (flags: readonly Flag[]): Yours => chapter14Visitor(flagsOf(makeSave(flags)));
+const visitor = (flags: readonly Flag[]): YourVisitor => chapter14Visitor(flagsOf(makeSave(flags)));
 const jobs = (list: readonly Flag[], n: number): Flag[] => list.slice(0, n);
 
 test("both counts under 3 → Barret (even with a Chapter 10 pick)", () => {
@@ -33,7 +33,7 @@ test("otherwise the higher count wins; a tie with no pick goes to Tifa", () => {
 
 const nightVisit = (report: ChoiceReport) => findEntry(report, "ch14-night-visit");
 const explainOf = (report: ChoiceReport): Explanation => defined(asChoice(nightVisit(report)).explain, "explain");
-const yoursOf = (report: ChoiceReport): Yours => defined(explainOf(report).yours, "yours");
+const yoursOf = (report: ChoiceReport): YourVisitor => defined(explainOf(report).yours, "yours");
 const byVisitor = (plans: readonly Plan[]): Map<Visitor, Plan> => new Map(plans.map((p) => [p.visitor, p]));
 const optionsOf = (plans: Map<Visitor, Plan>, who: Visitor) => defined(plans.get(who), who).options;
 

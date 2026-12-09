@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
 import { CHAPTERS, type Entry, type Flag } from "../../../src/features/choices/catalogue.ts";
-import type { ChoiceReport, ChoiceView, EntryView, TaskView } from "../../../src/features/choices/report.ts";
+import type { ChoiceReport, ChoiceEntryReport, EntryReport, TaskEntryReport } from "../../../src/features/choices/report.ts";
 import { requireSlotSave, storyFlags, type FlagTest, type SlotSave } from "../../../src/core/save.ts";
 import { makeSlotSave } from "../../fixtures/slot-save.ts";
 
@@ -34,18 +34,18 @@ export function defined<T>(value: T | null | undefined, what: string): T {
   return value;
 }
 
-export const allEntries = (report: ChoiceReport): EntryView[] =>
+export const allEntries = (report: ChoiceReport): EntryReport[] =>
   report.chapters.flatMap((chapter) => chapter.categories.flatMap((group) => group.entries));
 
-export const findEntry = (report: ChoiceReport, id: string): EntryView | undefined =>
+export const findEntry = (report: ChoiceReport, id: string): EntryReport | undefined =>
   allEntries(report).find((entry) => entry.id === id);
 
-export function asChoice(entry: EntryView | null | undefined): ChoiceView {
+export function asChoice(entry: EntryReport | null | undefined): ChoiceEntryReport {
   if (entry?.kind !== "choice") assert.fail(`expected a choice, got ${JSON.stringify(entry)}`);
   return entry;
 }
 
-export function asTask(entry: EntryView | null | undefined): TaskView {
+export function asTask(entry: EntryReport | null | undefined): TaskEntryReport {
   if (entry?.kind !== "task") assert.fail(`expected a task, got ${JSON.stringify(entry)}`);
   return entry;
 }

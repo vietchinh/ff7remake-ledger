@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
 import { requireSlotSave, SaveFormatError, type FlagTest } from "../../../src/core/save.ts";
-import { buildChoiceReport, evaluateEntry, progress, type ChoiceReport, type ChoiceView } from "../../../src/features/choices/report.ts";
+import { buildChoiceReport, evaluateEntry, progress, type ChoiceReport, type ChoiceEntryReport } from "../../../src/features/choices/report.ts";
 import { CATEGORIES, CHAPTERS, type Flag } from "../../../src/features/choices/catalogue.ts";
 import {
   ALL_CATALOGUE_FLAGS,
@@ -24,9 +24,9 @@ import {
 
 const chapterNumbers = (report: ChoiceReport): number[] => report.chapters.map((chapter) => chapter.number);
 const entryIds = (report: ChoiceReport): string[] => allEntries(report).map((entry) => entry.id);
-const marks = (entry: ChoiceView): boolean[] => entry.answers.map((a) => a.chosen);
-const choiceIn = (report: ChoiceReport, id: string): ChoiceView => asChoice(findEntry(report, id));
-const evaluateChoice = (id: string, isSet: FlagTest): ChoiceView => asChoice(evaluateEntry(catalogueEntry(id), isSet));
+const marks = (entry: ChoiceEntryReport): boolean[] => entry.answers.map((a) => a.chosen);
+const choiceIn = (report: ChoiceReport, id: string): ChoiceEntryReport => asChoice(findEntry(report, id));
+const evaluateChoice = (id: string, isSet: FlagTest): ChoiceEntryReport => asChoice(evaluateEntry(catalogueEntry(id), isSet));
 const statusOf = (id: string, isSet: FlagTest) => asTask(evaluateEntry(catalogueEntry(id), isSet)).status;
 
 test("rejects files that are not slot saves", () => {
@@ -171,7 +171,7 @@ test("Chapter 7: the Airbuster parts result marks the one kind set, and needs Ch
 const chapter2Report = (flags: readonly Flag[]): ChoiceReport => buildChoiceReport(makeSave([...visitedUpTo(2), started(2), ...flags]));
 
 test("bomb timer: a Hard run's result flag counts as 20 minutes only when no normal flag is set", () => {
-  const bomb = (flags: readonly Flag[]): ChoiceView => choiceIn(chapter2Report(flags), "ch1-bomb-timer");
+  const bomb = (flags: readonly Flag[]): ChoiceEntryReport => choiceIn(chapter2Report(flags), "ch1-bomb-timer");
   const hard = bomb([5098]);
   assert.deepEqual(marks(hard), [true, false]);
   assert.match(hard.note ?? "", /Hard run/);
