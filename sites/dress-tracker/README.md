@@ -2,6 +2,8 @@
 
 **Live page:** https://vietchinh.github.io/ff7r-dress-tracker/
 
+**Also:** [Play Log](https://github.com/vietchinh/ff7r-playlog) · [Choices](https://github.com/vietchinh/ff7r-choices)
+
 A static web page that reads a FINAL FANTASY VII REMAKE INTERGRADE (PC) save file in your browser. It shows which of the nine Wall Market dresses you already have and which you still need. The file is never uploaded, nor edited. Just checked on the flags that claude has uncovered. Which you can read its documentation here.
 
 ## How it works
