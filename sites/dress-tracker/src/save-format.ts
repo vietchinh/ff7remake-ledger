@@ -2,6 +2,30 @@
 // Found by reading the game's Play Log code (UEndMainPlaylogList) and its
 // PlayerTable / StoryFlag data tables; see README.md for details.
 
+/** One value per dress slot, in slot order. */
+export type PerSlot<T> = readonly [T, T, T];
+
+/** Index of a character's dress (0-2); also the order of its choice flags. */
+export type DressSlot = 0 | 1 | 2;
+
+export interface Dress {
+  readonly label: string;
+  readonly look: string;
+  readonly hint: string;
+}
+
+export interface Character {
+  readonly id: string;
+  readonly name: string;
+  /** Interleaving column of this character's dress flags (Cloud 0, Tifa 1, Aerith 2). */
+  readonly column: number;
+  readonly decidedBy: string;
+  /** Present when a story choice already decides the dress this playthrough gives. */
+  readonly choiceFlags?: PerSlot<number>;
+  readonly choiceLabels?: PerSlot<string>;
+  readonly dresses: PerSlot<Dress>;
+}
+
 export const SAVE_LAYOUT = Object.freeze({
   size: 9_434_752,
   magic: "RESD",
@@ -25,14 +49,14 @@ export const SEEN_DRESS_FIRST_FLAG = 150;
 
 // Choices that decide which dress the current playthrough will give.
 // Index in each array = dress slot it leads to.
-export const TIFA_COSTUME_FLAGS = Object.freeze([7062, 7063, 7064]); // stf030_SLUM7_Tifa_Costume1..3
-export const AERITH_RANK_FLAGS = Object.freeze([5824, 5825, 5826]); // stf080_AerithDressRank C, B, A
+export const TIFA_COSTUME_FLAGS: PerSlot<number> = Object.freeze([7062, 7063, 7064] as const); // stf030_SLUM7_Tifa_Costume1..3
+export const AERITH_RANK_FLAGS: PerSlot<number> = Object.freeze([5824, 5825, 5826] as const); // stf080_AerithDressRank C, B, A
 
 // Requirements: where IGN, the Final Fantasy Wiki, Game8, Fextralife and PowerPyx agree.
 // Slot order matches Square Enix's own post-play survey numbering (cross-checked against the game data:
 // Tifa's answer -> Costume flag was observed live; dress order matches the
 // game's mannequin names Cloud Black/Blue/Purple, Tifa Purple/China/Wutai).
-export const CHARACTERS = Object.freeze([
+export const CHARACTERS: readonly Character[] = Object.freeze([
   {
     id: "cloud",
     name: "Cloud",
@@ -71,4 +95,4 @@ export const CHARACTERS = Object.freeze([
   },
 ]);
 
-export const DRESS_SLOTS = Object.freeze([0, 1, 2]);
+export const DRESS_SLOTS: PerSlot<DressSlot> = Object.freeze([0, 1, 2] as const);

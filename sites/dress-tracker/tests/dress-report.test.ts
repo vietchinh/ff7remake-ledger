@@ -7,16 +7,26 @@ import {
   seenDressFlag,
   selectedChoice,
   upcomingOutcome,
-} from "../src/dress-report.js";
-import { AERITH_RANK_FLAGS, SAVE_LAYOUT, TIFA_COSTUME_FLAGS } from "../src/save-format.js";
+} from "../src/dress-report.ts";
+import { AERITH_RANK_FLAGS, SAVE_LAYOUT, TIFA_COSTUME_FLAGS } from "../src/save-format.ts";
 
 const CLOUD = 0, TIFA = 1, AERITH = 2;
 
-function makeSave({ chapter = 9, flags = [] } = {}) {
+interface FakeSave {
+  readonly chapter?: number;
+  readonly flags?: readonly number[];
+}
+
+function setStoryFlag(bytes: Uint8Array, flag: number): void {
+  const offset = SAVE_LAYOUT.storyFlagsOffset + (flag >> 3);
+  bytes[offset] = (bytes[offset] ?? 0) | (1 << (flag & 7));
+}
+
+function makeSave({ chapter = 9, flags = [] }: FakeSave = {}): Uint8Array {
   const bytes = new Uint8Array(SAVE_LAYOUT.size);
   bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
   bytes[SAVE_LAYOUT.areaOffset] = chapter - 1;
-  flags.forEach((flag) => { bytes[SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)] |= 1 << (flag & 7); });
+  flags.forEach((flag) => { setStoryFlag(bytes, flag); });
   return bytes;
 }
 
@@ -68,10 +78,7 @@ test("upcoming outcome compares the chosen slot with owned dresses", () => {
 
 test("Cloud's outcome is decided in-chapter; Tifa/Aerith follow their choice flags", () => {
   const save = makeSave({ flags: [seenDressFlag(TIFA, 2), TIFA_COSTUME_FLAGS[2], AERITH_RANK_FLAGS[1]] });
-  const [cloud, tifa, aerith] = buildDressReport(save).characters;
-  assert.equal(cloud.upcoming, "in-chapter");
-  assert.equal(tifa.upcoming, "owned");
-  assert.equal(aerith.upcoming, "new");
+  assert.deepEqual(buildDressReport(save).characters.map((c) => c.upcoming), ["in-chapter", "owned", "new"]);
 });
 
 test("a save with all nine flags has nothing missing", () => {
