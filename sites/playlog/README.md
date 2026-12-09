@@ -46,6 +46,8 @@ Enemy names come with their in-game Enemy Intel number (`src/data/enemy-names-en
 - Dresses: as in the FF7R Dress Tracker: [IGN](https://www.ign.com/articles/ff7-remake-dress-guide-how-to-get-all-dresses), the [Final Fantasy Wiki](https://finalfantasy.fandom.com/wiki/Dress_mechanics_(VII_Remake)), [Game8](https://game8.co/games/Final-Fantasy-VII-Remake/archives/286217), the [Fextralife wiki](https://finalfantasy7remake.wiki.fextralife.com/Outfits) and PowerPyx.
 
 ## Development
+See [docs/](docs/README.md) for how the page is built, with UML diagrams: components, data flow from `.sav` to HTML, the data model and the save format.
+
 ```
 export PATH=~/ff7r-research/env/node/bin:$PATH
 npm ci && npm test && npm run build   # -> dist/
