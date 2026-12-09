@@ -28,16 +28,14 @@ classDiagram
         -showReport(nodes) void
         -showError(message) void
         -setDragging(isDragging) void
-        -wireDropZone() void
     }
 
     class view_ts["view.ts"] {
         <<report → DOM nodes>>
         +renderReport(report, file) HTMLDivElement[]
-        +el(tag, options, children) HTMLElement
-        +dressName(dress) string
+        -el(tag, options, children) HTMLElement
+        -dressName(dress) string
         -summaryHeader(report, file) Node
-        -summaryTip(missingCount) Node
         -characterCard(character) Node
         -dressRow(dress, isOwned) Node
         -dressStatusIcon(isOwned) Node
@@ -50,12 +48,11 @@ classDiagram
     class dress_report_ts["dress-report.ts"] {
         <<pure functions>>
         +buildDressReport(bytes) DressReport
-        +missingDresses(report) MissingDress[]
-        +requireSlotSave(bytes) SlotSave
-        +isStoryFlagSet(bytes, flag) boolean
         +seenDressFlag(column, slot) number
-        +currentChapter(save) number
-        +ownedDressSlots(bytes, column) PerSlot~boolean~
+        -requireSlotSave(bytes) SlotSave
+        -isStoryFlagSet(bytes, flag) boolean
+        -currentChapter(save) number
+        -characterReport(save, character) CharacterReport
         +selectedChoice(bytes, choiceFlags) DressSlot|null
         +upcomingOutcome(owned, slot) Upcoming
         +SaveFormatError
@@ -81,7 +78,7 @@ classDiagram
     index_html ..> app_css : stylesheet
     main_ts ..> dress_report_ts : buildDressReport, SaveFormatError
     main_ts ..> view_ts : renderReport
-    view_ts ..> dress_report_ts : missingDresses
+    view_ts ..> dress_report_ts : report types
     dress_report_ts ..> save_format_ts : layout + catalogue
 ```
 

@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildDressReport,
-  missingDresses,
   SaveFormatError,
   seenDressFlag,
   selectedChoice,
@@ -54,9 +53,6 @@ test("reports owned dresses per character (matches the user's 2/3 save)", () => 
   assert.deepEqual(report.characters.map((c) => c.owned), [
     [false, true, true], [true, false, true], [false, true, true],
   ]);
-  assert.deepEqual(missingDresses(report).map((m) => `${m.character} ${m.dress.label} ${m.dress.look}`), [
-    "Cloud Dress 1 Basic black", "Tifa Dress 2 Leopard cheongsam", "Aerith Dress 1 Light pink",
-  ]);
 });
 
 test("current choices map to dress slots: Tifa Costume2 -> slot 1, Aerith rank C -> slot 0", () => {
@@ -81,11 +77,11 @@ test("Cloud's outcome is decided in-chapter; Tifa/Aerith follow their choice fla
   assert.deepEqual(buildDressReport(save).characters.map((c) => c.upcoming), ["in-chapter", "owned", "new"]);
 });
 
-test("a save with all nine flags has nothing missing", () => {
+test("a save with all nine flags owns every dress", () => {
   const all = Array.from({ length: 9 }, (_, index) => 150 + index);
   const report = buildDressReport(makeSave({ flags: all }));
   assert.equal(report.ownedTotal, 9);
-  assert.deepEqual(missingDresses(report), []);
+  assert.ok(report.characters.every((c) => c.owned.every(Boolean)));
 });
 
 test("chapter: a Chapter Select replay is read from the chapter-started flag, not the area byte", () => {

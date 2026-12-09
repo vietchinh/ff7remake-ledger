@@ -19,7 +19,6 @@ classDiagram
 
     class Character {
         <<save-format.ts · CHARACTERS[]>>
-        id : "cloud" | "tifa" | "aerith"
         name : string
         column : 0 | 1 | 2
         decidedBy : string
@@ -50,12 +49,6 @@ classDiagram
         ownedTotal : 0..9
     }
 
-    class MissingDress {
-        <<dress-report.ts · missingDresses()>>
-        character : string
-        dress : Dress
-    }
-
     class FileInfo {
         <<view.ts · built in main.ts>>
         name : string
@@ -79,8 +72,6 @@ classDiagram
     CharacterReport --|> Character : spreads
     DressReport "1" *-- "3" CharacterReport
     CharacterReport ..> Upcoming
-    MissingDress --> Dress
-    DressReport ..> MissingDress : missingDresses()
 ```
 
 `FileInfo` is built in `main.ts`, which is the only place that formats dates, so `view.ts` stays independent of the clock and locale. `view.ts` receives finished strings.
@@ -118,4 +109,4 @@ classDiagram
     report *-- aerith
 ```
 
-`missingDresses(report)` for that save gives Cloud Dress 1, Tifa Dress 2 and Aerith Dress 1.
+The dresses still missing in that save are the `false` slots: Cloud Dress 1, Tifa Dress 2 and Aerith Dress 1.

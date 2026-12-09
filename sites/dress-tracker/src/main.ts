@@ -57,15 +57,11 @@ function setDragging(isDragging: boolean): void {
   ui.dropZone.classList.toggle("is-dragging", isDragging);
 }
 
-function wireDropZone(): void {
-  ui.input.addEventListener("change", () => { handleFirstFile(ui.input.files); });
-  for (const type of ["dragenter", "dragover"]) {
-    ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(true); });
-  }
-  for (const type of ["dragleave", "drop"]) {
-    ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(false); });
-  }
-  ui.dropZone.addEventListener("drop", (event) => { handleFirstFile(event.dataTransfer?.files); });
+ui.input.addEventListener("change", () => { handleFirstFile(ui.input.files); });
+for (const type of ["dragenter", "dragover"]) {
+  ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(true); });
 }
-
-wireDropZone();
+for (const type of ["dragleave", "drop"]) {
+  ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(false); });
+}
+ui.dropZone.addEventListener("drop", (event) => { handleFirstFile(event.dataTransfer?.files); });

@@ -15,7 +15,6 @@ export interface Dress {
 }
 
 export interface Character {
-  readonly id: string;
   readonly name: string;
   /** Interleaving column of this character's dress flags (Cloud 0, Tifa 1, Aerith 2). */
   readonly column: number;
@@ -58,7 +57,6 @@ export const AERITH_RANK_FLAGS: PerSlot<number> = Object.freeze([5824, 5825, 582
 // game's mannequin names Cloud Black/Blue/Purple, Tifa Purple/China/Wutai).
 export const CHARACTERS: readonly Character[] = Object.freeze([
   {
-    id: "cloud",
     name: "Cloud",
     column: 0,
     decidedBy: "Chapter 9 side quests",
@@ -69,7 +67,6 @@ export const CHARACTERS: readonly Character[] = Object.freeze([
     ],
   },
   {
-    id: "tifa",
     name: "Tifa",
     column: 1,
     decidedBy: "Chapter 3 bedroom answer",
@@ -81,7 +78,6 @@ export const CHARACTERS: readonly Character[] = Object.freeze([
     ],
   },
   {
-    id: "aerith",
     name: "Aerith",
     column: 2,
     decidedBy: "Chapter 8 side quests",

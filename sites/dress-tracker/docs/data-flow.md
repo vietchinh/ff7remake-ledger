@@ -28,13 +28,11 @@ sequenceDiagram
         Main->>Results: showError(message) → #error visible, #results hidden
     else valid slot save
         loop for each of Cloud, Tifa, Aerith
-            Report->>Report: ownedDressSlots(bytes, column)<br/>3 × isStoryFlagSet(150 + 3·slot + column)
+            Report->>Report: owned = 3 × isStoryFlagSet(150 + 3·slot + column)
             Report->>Report: selectedChoice(bytes, choiceFlags)<br/>upcomingOutcome(owned, slot)
         end
         Report-->>Main: DressReport (plain object)
         Main->>View: renderReport(report, {name, modifiedText})
-        View->>Report: missingDresses(report)
-        Report-->>View: MissingDress[]
         View-->>Main: Node[] (detached DOM)
         Main->>DZ: add .is-compact (shrink to one row)
         Main->>Results: showReport(nodes)<br/>replaceChildren(...nodes), hidden = false, focus()
@@ -86,7 +84,7 @@ It is byte `0x42780 + 19 = 0x42793`, bit `2`.
 ```mermaid
 flowchart TB
     rr["renderReport(report, file) → Node[]"] --> sh["summaryHeader<br/>[badge]"]
-    sh --> tip["summaryTip(missingDresses(report).length)<br/>tip, or 'all nine obtained'"]
+    sh --> tip["p: tip, or 'all nine obtained'<br/>when ownedTotal === 9"]
     rr --> grid["div.grid md:grid-cols-3"]
     grid --> cc["characterCard × 3<br/>[card]"]
     cc --> pr["progressRing<br/>[radial-progress] --value via CSSOM"]

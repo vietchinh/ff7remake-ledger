@@ -1,5 +1,4 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
-import { missingDresses } from "./dress-report.ts";
 import type { CharacterReport, DressReport, Upcoming } from "./dress-report.ts";
 import { DRESS_SLOTS } from "./save-format.ts";
 import type { Dress } from "./save-format.ts";
@@ -10,7 +9,7 @@ export interface FileInfo {
   readonly modifiedText: string;
 }
 
-export interface ElementOptions {
+interface ElementOptions {
   readonly className?: string;
   readonly text?: string;
   readonly attrs?: Readonly<Record<string, string>>;
@@ -23,7 +22,7 @@ const ICON_PATHS = {
 } as const;
 type IconName = keyof typeof ICON_PATHS;
 
-export function el<K extends keyof HTMLElementTagNameMap>(
+function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   { className, text, attrs }: ElementOptions = {},
   children: readonly (Node | string)[] = [],
@@ -62,7 +61,7 @@ function progressRing(owned: number, total: number): HTMLDivElement {
   return ring;
 }
 
-export function dressName(dress: Dress): string {
+function dressName(dress: Dress): string {
   return `${dress.label} · ${dress.look}`;
 }
 
@@ -129,6 +128,7 @@ function characterCard(character: CharacterReport): HTMLElement {
   ]);
 }
 
+const DRESS_TOTAL = 9;
 const ALL_COLLECTED: ElementOptions = {
   className: "text-sm text-success",
   attrs: { role: "status" },
@@ -139,18 +139,14 @@ const COLLECTING_TIP: ElementOptions = {
   text: "Tip: set Chapter 3 and Chapter 8 first, then one Chapter 9 clear can give all three. A choice only counts once its chapter is cleared.",
 };
 
-function summaryTip(missingCount: number): HTMLParagraphElement {
-  return el("p", missingCount === 0 ? ALL_COLLECTED : COLLECTING_TIP);
-}
-
 function summaryHeader(report: DressReport, file: FileInfo): HTMLDivElement {
   return el("div", { className: "flex flex-wrap items-end justify-between gap-x-4 gap-y-1" }, [
     el("div", {}, [
       el("p", { className: "text-sm text-base-content/60", text: `${file.name} · saved ${file.modifiedText}` }),
-      el("h2", { className: "text-xl font-semibold tracking-tight", text: `${String(report.ownedTotal)} of 9 dresses collected` }),
+      el("h2", { className: "text-xl font-semibold tracking-tight", text: `${String(report.ownedTotal)} of ${String(DRESS_TOTAL)} dresses collected` }),
     ]),
     el("span", { className: "badge badge-secondary", text: `Chapter ${String(report.chapter)}` }),
-    el("div", { className: "basis-full" }, [summaryTip(missingDresses(report).length)]),
+    el("div", { className: "basis-full" }, [el("p", report.ownedTotal === DRESS_TOTAL ? ALL_COLLECTED : COLLECTING_TIP)]),
   ]);
 }
 
