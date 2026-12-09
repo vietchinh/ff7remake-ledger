@@ -41,14 +41,14 @@ export const ENEMY_RECORD_BITS = Object.freeze({
   skillLearned: 0x400000,
 });
 
-// Battle log entries in the order the game lists them.
+// Battle log entries in the order the game lists them; each id is a key of ENEMY_RECORD_BITS.
 export const BATTLE_LOG_ENTRIES = Object.freeze([
-  { id: "assessed", label: "Assessed", mask: 0x02 },
-  { id: "staggered", label: "Staggered", mask: 0x20 },
-  { id: "partCrippled", label: "Part Crippled", mask: 0x200000 },
-  { id: "weaknessExploited", label: "Weakness Exploited", mask: 0xfffc0 },
-  { id: "struckByLimitBreak", label: "Struck by Limit Break", mask: 0x100000 },
-  { id: "skillLearned", label: "Skill Learned", mask: 0x400000 },
+  { id: "assessed", label: "Assessed" },
+  { id: "staggered", label: "Staggered" },
+  { id: "partCrippled", label: "Part Crippled" },
+  { id: "weaknessExploited", label: "Weakness Exploited" },
+  { id: "struckByLimitBreak", label: "Struck by Limit Break" },
+  { id: "skillLearned", label: "Skill Learned" },
 ]);
 
 // Play Log "Enemy Skills Learned": the four LearningSkill rows. Names and

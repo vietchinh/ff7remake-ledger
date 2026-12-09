@@ -17,6 +17,9 @@ import {
 
 export class SaveFormatError extends Error {}
 
+/** The little-endian uint32 at `offset` (the Uint8Array may be a view with a non-zero byteOffset). */
+const uint32At = (bytes, offset) => new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, true);
+
 /** @param {Uint8Array} bytes @returns {Uint8Array} the same bytes, proven to be a slot save */
 export function requireSlotSave(bytes) {
   const { size, magic, magicOffset, versionOffset, version } = SAVE_LAYOUT;
@@ -27,7 +30,7 @@ export function requireSlotSave(bytes) {
         "not ff7remakecommon.sav or ff7remakedevice.sav.",
     );
   }
-  const foundVersion = new DataView(bytes.buffer, bytes.byteOffset + versionOffset, 4).getUint32(0, true);
+  const foundVersion = uint32At(bytes, versionOffset);
   if (foundVersion !== version) {
     throw new SaveFormatError(
       `This save has format version ${foundVersion}, but only version ${version} (the current PC release) can be read. ` +
@@ -51,8 +54,7 @@ export function chapterLabel(bytes) {
 /** The learned enemy-skill IDs: uint32 little-endian, ending at the first 0. */
 export function learnedSkillIds(bytes) {
   const { learnedSkillsOffset, learnedSkillsCapacity } = SAVE_LAYOUT;
-  const view = new DataView(bytes.buffer, bytes.byteOffset + learnedSkillsOffset, learnedSkillsCapacity * 4);
-  const ids = Array.from({ length: learnedSkillsCapacity }, (_, i) => view.getUint32(i * 4, true));
+  const ids = Array.from({ length: learnedSkillsCapacity }, (_, i) => uint32At(bytes, learnedSkillsOffset + i * 4));
   const end = ids.indexOf(0);
   return new Set(end === -1 ? ids : ids.slice(0, end));
 }
@@ -60,15 +62,14 @@ export function learnedSkillIds(bytes) {
 /** An enemy record: uint32 flags, then uint32 number defeated (little-endian). */
 export function enemyRecord(bytes, recordIndex) {
   const offset = SAVE_LAYOUT.enemyRecordsOffset + recordIndex * SAVE_LAYOUT.enemyRecordSize;
-  const view = new DataView(bytes.buffer, bytes.byteOffset + offset, SAVE_LAYOUT.enemyRecordSize);
-  return { flags: view.getUint32(0, true), defeated: view.getUint32(4, true) };
+  return { flags: uint32At(bytes, offset), defeated: uint32At(bytes, offset + 4) };
 }
 
 /** The battle log entries this record has achieved, in the game's order. */
 export function battleLog(record) {
   return {
     defeated: record.defeated,
-    achieved: BATTLE_LOG_ENTRIES.filter((entry) => (record.flags & entry.mask) !== 0).map((entry) => entry.id),
+    achieved: BATTLE_LOG_ENTRIES.filter((entry) => (record.flags & ENEMY_RECORD_BITS[entry.id]) !== 0).map((entry) => entry.id),
   };
 }
 
@@ -105,11 +106,10 @@ export function isStoryFlagSet(bytes, flag) {
 /** Item ID -> count held, summed over the inventory entries (the game sums them the same way). */
 export function inventoryCounts(bytes) {
   const { inventoryOffset, inventoryCapacity, inventoryEntrySize } = SAVE_LAYOUT;
-  const view = new DataView(bytes.buffer, bytes.byteOffset + inventoryOffset, inventoryCapacity * inventoryEntrySize);
-  const entries = Array.from({ length: inventoryCapacity }, (_, i) => ({
-    id: view.getUint32(i * inventoryEntrySize + 8, true),
-    count: view.getUint32(i * inventoryEntrySize + 12, true),
-  }));
+  const entries = Array.from({ length: inventoryCapacity }, (_, i) => {
+    const entry = inventoryOffset + i * inventoryEntrySize;
+    return { id: uint32At(bytes, entry + 8), count: uint32At(bytes, entry + 12) };
+  });
   return entries.filter((entry) => entry.count > 0)
     .reduce((counts, entry) => counts.set(entry.id, (counts.get(entry.id) ?? 0) + entry.count), new Map());
 }
@@ -147,10 +147,6 @@ function heldItems(bytes, items) {
   });
 }
 
-function inventoryRow(bytes, id, label, items) {
-  return playLogRow(id, label, heldItems(bytes, items));
-}
-
 // The game's count (0x140b07f00) adds the quantity held of each manuscript, not
 // the number of distinct ones, and prints it unclamped next to the row count
 // (0x140b07e40). Mirror that: done is the summed quantity.
@@ -160,12 +156,13 @@ function manuscriptsRow(bytes) {
 }
 
 // Disc titles carry their jukebox number ("14. Main Theme of FFVII"): split it off as the item number.
+function musicDisc([id, title]) {
+  const [, number, name] = title.match(/^(\d+)\. (.*)$/) ?? [null, null, title];
+  return { id, number: number && pad3(number), name };
+}
+
 function musicDiscsRow(bytes) {
-  return inventoryRow(bytes, "music-discs", "Music Discs Collected",
-    MUSIC_DISCS.map(([id, title]) => {
-      const [, number, name] = title.match(/^(\d+)\. (.*)$/) ?? [null, null, title];
-      return { id, number: number && pad3(number), name };
-    }));
+  return playLogRow("music-discs", "Music Discs Collected", heldItems(bytes, MUSIC_DISCS.map(musicDisc)));
 }
 
 function weaponAbilitiesRow(bytes) {
@@ -183,7 +180,7 @@ function dressRow(bytes, character) {
 }
 
 function chapter14Row(bytes) {
-  return flagRow(bytes, "chapter-14", "Chapter 14 Resolutions Witnessed", CHAPTER_14_RESOLUTIONS.map((r) => ({ ...r })));
+  return flagRow(bytes, "chapter-14", "Chapter 14 Resolutions Witnessed", CHAPTER_14_RESOLUTIONS);
 }
 
 function hardChaptersRow(bytes) {

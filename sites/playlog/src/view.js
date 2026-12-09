@@ -65,11 +65,10 @@ function countText(done, total) {
 }
 
 function progressBar(done, total) {
-  const bar = el("progress", {
+  return el("progress", {
     className: `progress h-1.5 ${done === total ? "progress-success" : "progress-primary"}`,
     attrs: { value: String(done), max: String(total), "aria-hidden": "true" },
   });
-  return bar;
 }
 
 function rowSummary(row) {
@@ -83,22 +82,28 @@ function rowSummary(row) {
   ]);
 }
 
-function enemySkillItem(skill) {
+// Short rows list every item with its status icon, its name and the lines below it.
+const statusList = (items, renderItem) => el("ul", { className: "list rounded-box bg-base-100" }, items.map(renderItem));
+
+function statusListItem(done, name, lines) {
   return el("li", { className: "list-row items-start py-2" }, [
-    statusIcon(skill.done),
-    el("div", { className: "min-w-0" }, [
-      el("div", { className: "font-medium", text: skill.name }),
-      el("div", { className: "text-xs text-base-content/70", text: skill.description }),
-      skill.done ? "" : el("div", { className: "mt-1 text-xs text-base-content/80" }, [
-        el("span", { className: "font-medium", text: "How to learn: " }), skill.howToLearn,
-      ]),
+    statusIcon(done),
+    el("div", { className: "min-w-0" }, [el("div", { className: "font-medium", text: name }), ...lines]),
+  ]);
+}
+
+function enemySkillItem(skill) {
+  return statusListItem(skill.done, skill.name, [
+    el("div", { className: "text-xs text-base-content/70", text: skill.description }),
+    skill.done ? "" : el("div", { className: "mt-1 text-xs text-base-content/80" }, [
+      el("span", { className: "font-medium", text: "How to learn: " }), skill.howToLearn,
     ]),
   ]);
 }
 
 function enemySkillsDetails(row) {
   return el("div", { className: "flex flex-col gap-2" }, [
-    el("ul", { className: "list rounded-box bg-base-100" }, row.items.map(enemySkillItem)),
+    statusList(row.items, enemySkillItem),
     el("p", { className: "text-xs text-base-content/70", text: ENEMY_SKILL_PREREQUISITE }),
   ]);
 }
@@ -117,6 +122,7 @@ function areaChips(areas) {
 }
 
 const paddedNumber = (number) => (number ? String(number).padStart(3, "0") : "");
+const NUMBER_CLASS = "w-7 shrink-0 text-end text-xs tabular-nums text-base-content/70";
 
 // Long lists read top-to-bottom in columns (not zig-zag across a grid) so the
 // numbering and chapter order can be scanned down.
@@ -124,13 +130,22 @@ function missingList(items, renderItem, columnsClass) {
   return el("ul", { className: `gap-x-8 text-sm ${columnsClass}` }, items.map(renderItem));
 }
 
-function missingCount(count) {
-  return el("p", { className: "text-sm font-medium text-base-content/80", text: `${count} missing` });
+// "N missing" above the list of missing items, or a "complete" line when there are none.
+function missingDetails(items, renderMissing, footer = []) {
+  const missing = items.filter((item) => !item.done);
+  if (missing.length === 0) {
+    return el("p", { className: "text-sm text-success", text: "Complete. Nothing missing." });
+  }
+  return el("div", { className: "flex flex-col gap-2" }, [
+    el("p", { className: "text-sm font-medium text-base-content/80", text: `${missing.length} missing` }),
+    renderMissing(missing),
+    ...footer,
+  ]);
 }
 
 function missingEnemy(item) {
   return el("li", { className: "flex break-inside-avoid items-baseline gap-2 pb-2", attrs: { title: item.key } }, [
-    el("span", { className: "w-7 shrink-0 text-end text-xs tabular-nums text-base-content/70", text: paddedNumber(item.number) }),
+    el("span", { className: NUMBER_CLASS, text: paddedNumber(item.number) }),
     el("span", { className: "min-w-0" }, [
       el("span", { className: "block", text: item.name }),
       areaChips(item.areas),
@@ -139,13 +154,7 @@ function missingEnemy(item) {
 }
 
 function missingEnemiesDetails(row) {
-  const missing = row.items.filter((item) => !item.done);
-  if (missing.length === 0) {
-    return el("p", { className: "text-sm text-success", text: "Complete. Nothing missing." });
-  }
-  return el("div", { className: "flex flex-col gap-2" }, [
-    missingCount(missing.length),
-    missingList(missing, missingEnemy, "@lg:columns-2 @3xl:columns-3"),
+  return missingDetails(row.items, (missing) => missingList(missing, missingEnemy, "@lg:columns-2 @3xl:columns-3"), [
     el("p", { className: "text-xs text-base-content/70", text: "Areas from GameWith's enemy list, cross-checked against in-game Enemy Intel screens." }),
   ]);
 }
@@ -178,11 +187,11 @@ const BATTLE_LOG = {
 
 // A check, or a daisyUI status dot for "not yet". The label beside it shows only
 // in the card layout, which has no visible header row.
-function tick(achieved, entry, index) {
+function tick(achieved, shortLabel, index) {
   const className = [BATTLE_LOG.stat, index % 3 === 0 ? BATTLE_LOG.statFirstInLine : "", achieved ? "" : BATTLE_LOG.statMissing].join(" ");
   return el("td", { className }, [
     achieved ? icon("check", "inline size-4 shrink-0 text-success") : el("span", { className: "status mx-1", attrs: { "aria-hidden": "true" } }),
-    el("span", { className: BATTLE_LOG.label, text: SHORT_LABELS[entry.id] }),
+    el("span", { className: BATTLE_LOG.label, text: shortLabel }),
     srOnly(achieved ? " yes" : " no"),
   ]);
 }
@@ -197,7 +206,7 @@ function battleLogRow(item) {
       areaChips(item.areas),
     ]),
     el("td", { className: BATTLE_LOG.defeated }, [String(item.battleLog.defeated), el("span", { className: BATTLE_LOG.defeatedLabel, text: " defeated" })]),
-    ...BATTLE_LOG_ENTRIES.map((entry, index) => tick(achieved.has(entry.id), entry, index)),
+    ...BATTLE_LOG_ENTRIES.map((entry, index) => tick(achieved.has(entry.id), SHORT_LABELS[entry.id], index)),
   ]);
 }
 
@@ -242,7 +251,7 @@ function itemLines(item, { showNote = true } = {}) {
 
 // Rows without numbers (manuscripts, simulator battles) get no empty number gutter.
 function itemNumber(item) {
-  return item.number ? el("span", { className: "w-7 shrink-0 text-end text-xs tabular-nums text-base-content/70", text: item.number }) : "";
+  return item.number ? el("span", { className: NUMBER_CLASS, text: item.number }) : "";
 }
 
 // Inside a note group (e.g. "Cloud") the note is the heading, so it isn't repeated per item.
@@ -270,29 +279,14 @@ function missingItems(missing) {
   return missingList(missing, missingItem, hasLongLines ? "@2xl:columns-2" : "@lg:columns-2 @3xl:columns-3");
 }
 
-function shortListItem(item) {
-  return el("li", { className: "list-row items-start py-2" }, [
-    statusIcon(item.done),
-    el("div", { className: "min-w-0" }, [
-      el("div", { className: "font-medium", text: item.name }),
-      ...(item.done ? [] : itemLines(item)),
-    ]),
-  ]);
-}
+const shortListItem = (item) => statusListItem(item.done, item.name, item.done ? [] : itemLines(item));
 
 // Short rows (dresses, resolutions) list every item with its status, like the
 // enemy skills; long rows list only what is missing.
 const SHORT_ROW_MAX = 4;
 
 function itemsDetails(row) {
-  if (row.items.length <= SHORT_ROW_MAX) {
-    return el("ul", { className: "list rounded-box bg-base-100" }, row.items.map(shortListItem));
-  }
-  const missing = row.items.filter((item) => !item.done);
-  if (missing.length === 0) {
-    return el("p", { className: "text-sm text-success", text: "Complete. Nothing missing." });
-  }
-  return el("div", { className: "flex flex-col gap-2" }, [missingCount(missing.length), missingItems(missing)]);
+  return row.items.length <= SHORT_ROW_MAX ? statusList(row.items, shortListItem) : missingDetails(row.items, missingItems);
 }
 
 const ROW_DETAILS = {
