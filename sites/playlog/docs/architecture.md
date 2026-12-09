@@ -189,7 +189,7 @@ A type error, a lint error or warning, or a failing unit test stops the workflow
 |---|---|
 | `npm run typecheck` | `tsc --noEmit` over `src/`, `tests/` and `scripts/` (`tsconfig.json`: `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and the other extra strictness flags) |
 | `npm run lint` | ESLint (`eslint.config.js`): typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, unicorn `recommended`, `@eslint/js` recommended and a few extra rules; zero warnings allowed. Each rule the config turns off says why |
-| `npm test` | `node --test tests/`: Node runs the `.ts` tests directly by stripping the types (Node ≥ 22.18) |
+| `npm test` | `node --test "tests/**/*.test.ts"`: Node runs the `.ts` tests directly by stripping the types (Node ≥ 22.18) |
 | `npm run check` | all three, as CI does |
 | `npm run build` | Tailwind → `dist/app.css`, `tsc -p tsconfig.build.json` → `dist/src/**/*.js`, then `scripts/build.ts` copies `index.html` and fails if any `.ts` file reached `dist/` |
 
