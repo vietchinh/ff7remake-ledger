@@ -1,5 +1,15 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
-import { BATTLE_LOG_ENTRIES, ENEMY_SKILL_PREREQUISITE } from "./save-format.js";
+import type { EnemyItem, EnemyRow, EnemySkillItem, EnemySkillsRow, PlayLogItem, PlayLogReport, PlayLogRow } from "./playlog-report.ts";
+import { BATTLE_LOG_ENTRIES, ENEMY_SKILL_PREREQUISITE, type BattleLogEntryId } from "./save-format.ts";
+
+/** A child of a built node: a node, or text ("" adds an empty text node, as Node.append does). */
+export type Child = Node | string;
+
+export interface ElOptions {
+  readonly className?: string;
+  readonly text?: string;
+  readonly attrs?: Readonly<Record<string, string>>;
+}
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ICON_PATHS = {
@@ -7,18 +17,20 @@ const ICON_PATHS = {
   pending: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z",
   info: "M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z",
   expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
-};
+} as const;
 
-export function el(tag, { className, text, attrs } = {}, children = []) {
+export function el<Tag extends keyof HTMLElementTagNameMap>(
+  tag: Tag, { className, text, attrs }: ElOptions = {}, children: readonly Child[] = [],
+): HTMLElementTagNameMap[Tag] {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  Object.entries(attrs ?? {}).forEach(([name, value]) => node.setAttribute(name, value));
+  if (text !== undefined) node.textContent = text;
+  Object.entries(attrs ?? {}).forEach(([name, value]) => { node.setAttribute(name, value); });
   node.append(...children);
   return node;
 }
 
-function icon(name, className) {
+function icon(name: keyof typeof ICON_PATHS, className: string): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
@@ -30,18 +42,18 @@ function icon(name, className) {
   return svg;
 }
 
-const srOnly = (text) => el("span", { className: "sr-only", text });
+const srOnly = (text: string): HTMLSpanElement => el("span", { className: "sr-only", text });
 
 // The state is spoken as text: a title or aria-label on a plain span is not announced reliably.
-function statusIcon(done) {
-  return done
+function statusIcon(isDone: boolean): HTMLSpanElement {
+  return isDone
     ? el("span", { className: "grid size-7 shrink-0 place-items-center rounded-full bg-success text-success-content" }, [icon("check", "size-4"), srOnly("Done: ")])
     : el("span", { className: "grid size-7 shrink-0 place-items-center rounded-full border-2 border-base-content/50 text-base-content/70" }, [icon("pending", "size-4"), srOnly("Missing: ")]);
 }
 
 // An SVG chevron (not daisyUI's border-drawn collapse-arrow) that turns over when
 // its row (a .group) opens.
-const chevron = () =>
+const chevron = (): HTMLSpanElement =>
   el("span", { className: "grid size-6 shrink-0 place-items-center text-base-content/80 transition-[rotate] duration-200 group-open:rotate-180" }, [icon("expand", "size-6")]);
 
 // A Play Log row is a daisyUI collapse on a surface-container card. On wide
@@ -60,22 +72,26 @@ const ROW_TITLE_CLASS =
   "group-open:sticky group-open:top-0 group-open:z-10 group-open:rounded-b-none group-open:bg-base-200";
 
 // "19/20" on screen, "19 of 20" to a screen reader.
-function countText(done, total) {
+function countText(done: number, total: number): Child[] {
   return [String(done), srOnly(" of "), el("span", { text: "/", attrs: { "aria-hidden": "true" } }), String(total)];
 }
 
-function progressBar(done, total) {
+function rowCount(row: PlayLogRow): HTMLSpanElement {
+  return el("span", { className: `shrink-0 font-semibold tabular-nums ${row.done === row.total ? "text-success" : ""}` }, countText(row.done, row.total));
+}
+
+function progressBar(done: number, total: number): HTMLProgressElement {
   return el("progress", {
     className: `progress h-1.5 ${done === total ? "progress-success" : "progress-primary"}`,
     attrs: { value: String(done), max: String(total), "aria-hidden": "true" },
   });
 }
 
-function rowSummary(row) {
+function rowSummary(row: PlayLogRow): HTMLElement {
   return el("summary", { className: `${ROW_TITLE_CLASS} flex flex-col gap-1.5` }, [
     el("div", { className: "flex items-center gap-3" }, [
       el("span", { className: "me-auto font-medium", text: row.label }),
-      el("span", { className: `shrink-0 font-semibold tabular-nums ${row.done === row.total ? "text-success" : ""}` }, countText(row.done, row.total)),
+      rowCount(row),
       chevron(),
     ]),
     progressBar(row.done, row.total),
@@ -83,16 +99,17 @@ function rowSummary(row) {
 }
 
 // Short rows list every item with its status icon, its name and the lines below it.
-const statusList = (items, renderItem) => el("ul", { className: "list rounded-box bg-base-100" }, items.map(renderItem));
+const statusList = <Item>(items: readonly Item[], renderItem: (item: Item) => Node): HTMLUListElement =>
+  el("ul", { className: "list rounded-box bg-base-100" }, items.map((item) => renderItem(item)));
 
-function statusListItem(done, name, lines) {
+function statusListItem(isDone: boolean, name: string, lines: readonly Child[]): HTMLLIElement {
   return el("li", { className: "list-row items-start py-2" }, [
-    statusIcon(done),
+    statusIcon(isDone),
     el("div", { className: "min-w-0" }, [el("div", { className: "font-medium", text: name }), ...lines]),
   ]);
 }
 
-function enemySkillItem(skill) {
+function enemySkillItem(skill: EnemySkillItem): HTMLLIElement {
   return statusListItem(skill.done, skill.name, [
     el("div", { className: "text-xs text-base-content/70", text: skill.description }),
     skill.done ? "" : el("div", { className: "mt-1 text-xs text-base-content/80" }, [
@@ -101,7 +118,7 @@ function enemySkillItem(skill) {
   ]);
 }
 
-function enemySkillsDetails(row) {
+function enemySkillsDetails(row: EnemySkillsRow): HTMLDivElement {
   return el("div", { className: "flex flex-col gap-2" }, [
     statusList(row.items, enemySkillItem),
     el("p", { className: "text-xs text-base-content/70", text: ENEMY_SKILL_PREREQUISITE }),
@@ -110,7 +127,7 @@ function enemySkillsDetails(row) {
 
 // One chip per area, like the separate rows of the in-game "Areas Encountered" list.
 // daisyUI soft badges as M3 tonal chips (8dp corners), smaller than the name they belong to.
-function areaChips(areas) {
+function areaChips(areas: readonly string[]): HTMLSpanElement {
   if (areas.length === 0) {
     return el("span", { className: "block text-xs text-base-content/70", text: "Area not listed in guides" });
   }
@@ -121,29 +138,31 @@ function areaChips(areas) {
   ]);
 }
 
-const paddedNumber = (number) => (number ? String(number).padStart(3, "0") : "");
+const paddedNumber = (number: number | null): string => (number ? String(number).padStart(3, "0") : "");
 const NUMBER_CLASS = "w-7 shrink-0 text-end text-xs tabular-nums text-base-content/70";
 
 // Long lists read top-to-bottom in columns (not zig-zag across a grid) so the
 // numbering and chapter order can be scanned down.
-function missingList(items, renderItem, columnsClass) {
-  return el("ul", { className: `gap-x-8 text-sm ${columnsClass}` }, items.map(renderItem));
+function missingList<Item>(items: readonly Item[], renderItem: (item: Item) => Node, columnsClass: string): HTMLUListElement {
+  return el("ul", { className: `gap-x-8 text-sm ${columnsClass}` }, items.map((item) => renderItem(item)));
 }
 
 // "N missing" above the list of missing items, or a "complete" line when there are none.
-function missingDetails(items, renderMissing, footer = []) {
+function missingDetails<Item extends { readonly done: boolean }>(
+  items: readonly Item[], renderMissing: (missing: Item[]) => Node, footer: readonly Node[] = [],
+): HTMLElement {
   const missing = items.filter((item) => !item.done);
   if (missing.length === 0) {
     return el("p", { className: "text-sm text-success", text: "Complete. Nothing missing." });
   }
   return el("div", { className: "flex flex-col gap-2" }, [
-    el("p", { className: "text-sm font-medium text-base-content/80", text: `${missing.length} missing` }),
+    el("p", { className: "text-sm font-medium text-base-content/80", text: `${String(missing.length)} missing` }),
     renderMissing(missing),
     ...footer,
   ]);
 }
 
-function missingEnemy(item) {
+function missingEnemy(item: EnemyItem): HTMLLIElement {
   return el("li", { className: "flex break-inside-avoid items-baseline gap-2 pb-2", attrs: { title: item.key } }, [
     el("span", { className: NUMBER_CLASS, text: paddedNumber(item.number) }),
     el("span", { className: "min-w-0" }, [
@@ -153,13 +172,13 @@ function missingEnemy(item) {
   ]);
 }
 
-function missingEnemiesDetails(row) {
+function missingEnemiesDetails(row: EnemyRow): HTMLElement {
   return missingDetails(row.items, (missing) => missingList(missing, missingEnemy, "@lg:columns-2 @3xl:columns-3"), [
     el("p", { className: "text-xs text-base-content/70", text: "Areas from GameWith's enemy list, cross-checked against in-game Enemy Intel screens." }),
   ]);
 }
 
-const SHORT_LABELS = {
+const SHORT_LABELS: Readonly<Record<BattleLogEntryId, string>> = {
   assessed: "Assessed", staggered: "Staggered", partCrippled: "Crippled",
   weaknessExploited: "Weakness", struckByLimitBreak: "Limit Break", skillLearned: "Skill",
 };
@@ -183,20 +202,20 @@ const BATTLE_LOG = {
   statFirstInLine: "@max-3xl:col-start-2",
   statMissing: "@max-3xl:text-base-content/70",
   label: "hidden @max-3xl:inline",
-};
+} as const;
 
 // A check, or a daisyUI status dot for "not yet". The label beside it shows only
 // in the card layout, which has no visible header row.
-function tick(achieved, shortLabel, index) {
-  const className = [BATTLE_LOG.stat, index % 3 === 0 ? BATTLE_LOG.statFirstInLine : "", achieved ? "" : BATTLE_LOG.statMissing].join(" ");
+function tick(isAchieved: boolean, shortLabel: string, index: number): HTMLTableCellElement {
+  const className = [BATTLE_LOG.stat, index % 3 === 0 ? BATTLE_LOG.statFirstInLine : "", isAchieved ? "" : BATTLE_LOG.statMissing].join(" ");
   return el("td", { className }, [
-    achieved ? icon("check", "inline size-4 shrink-0 text-success") : el("span", { className: "status mx-1", attrs: { "aria-hidden": "true" } }),
+    isAchieved ? icon("check", "inline size-4 shrink-0 text-success") : el("span", { className: "status mx-1", attrs: { "aria-hidden": "true" } }),
     el("span", { className: BATTLE_LOG.label, text: shortLabel }),
-    srOnly(achieved ? " yes" : " no"),
+    srOnly(isAchieved ? " yes" : " no"),
   ]);
 }
 
-function battleLogRow(item) {
+function battleLogRow(item: EnemyItem): HTMLTableRowElement {
   const achieved = new Set(item.battleLog.achieved);
   return el("tr", { className: BATTLE_LOG.row, attrs: { title: item.key } }, [
     el("td", { className: BATTLE_LOG.num, text: paddedNumber(item.number) }),
@@ -210,7 +229,9 @@ function battleLogRow(item) {
   ]);
 }
 
-function battleLogTable(items) {
+const battleLogBody = (items: readonly EnemyItem[]): HTMLTableSectionElement => el("tbody", {}, items.map((item) => battleLogRow(item)));
+
+function battleLogTable(items: readonly EnemyItem[]): HTMLDivElement {
   const header = el("tr", {}, [
     el("th", { className: `${BATTLE_LOG.th} text-end`, text: "#" }), el("th", { className: BATTLE_LOG.th, text: "Enemy" }),
     el("th", { className: `${BATTLE_LOG.th} text-end`, text: "Defeated" }),
@@ -220,97 +241,117 @@ function battleLogTable(items) {
   return el("div", { className: BATTLE_LOG.scroll, attrs: { tabindex: "0", role: "region", "aria-label": "Battle Log table" } }, [
     el("table", { className: "table table-sm table-pin-rows" }, [
       el("thead", { className: BATTLE_LOG.head }, [header]),
-      el("tbody", {}, items.map(battleLogRow)),
+      battleLogBody(items),
     ]),
   ]);
 }
 
-const totalDefeated = (items) => items.reduce((sum, item) => sum + item.battleLog.defeated, 0);
+const totalDefeated = (items: readonly EnemyItem[]): number => items.reduce((sum, item) => sum + item.battleLog.defeated, 0);
+const defeatedText = (items: readonly EnemyItem[]): string => `${totalDefeated(items).toLocaleString()} enemies defeated`;
+
+function battleLogSummary(items: readonly EnemyItem[]): HTMLElement {
+  return el("summary", { className: `${ROW_TITLE_CLASS} flex items-center gap-3` }, [
+    el("span", { className: "me-auto font-medium", text: "Battle Log" }),
+    el("span", { className: "text-sm tabular-nums text-base-content/80", text: defeatedText(items) }),
+    chevron(),
+  ]);
+}
 
 /** Its own dropdown, separate from the Play Log rows (the game shows it per enemy in Enemy Intel). */
-function battleLogSection(items) {
+function battleLogSection(items: readonly EnemyItem[]): HTMLDetailsElement {
   return el("details", { className: ROW_CLASS }, [
-    el("summary", { className: `${ROW_TITLE_CLASS} flex items-center gap-3` }, [
-      el("span", { className: "me-auto font-medium", text: "Battle Log" }),
-      el("span", { className: "text-sm tabular-nums text-base-content/80", text: `${totalDefeated(items).toLocaleString()} enemies defeated` }),
-      chevron(),
-    ]),
+    battleLogSummary(items),
     el("div", { className: "collapse-content @container" }, [battleLogTable(items)]),
   ]);
 }
 
+interface NoteOptions {
+  /** False inside a note group, whose heading already is the note. */
+  readonly showNote?: boolean;
+}
+
 // Secondary lines of an item: its group (chapter / character), the game's own
 // mastery condition for weapons, and a cross-checked "how to get" hint.
-function itemLines(item, { showNote = true } = {}) {
+function itemLines(item: PlayLogItem, { showNote = true }: NoteOptions = {}): Child[] {
   return [
-    item.note && showNote ? el("span", { className: "text-xs text-base-content/70", text: item.note }) : "",
+    showNote && item.note ? el("span", { className: "text-xs text-base-content/70", text: item.note }) : "",
     item.mastery ? el("span", { className: "block text-xs text-base-content/70", text: `Ability mastery: ${item.mastery}` }) : "",
     item.hint ? el("span", { className: "block text-xs text-base-content/80", text: item.hint }) : "",
   ];
 }
 
 // Rows without numbers (manuscripts, simulator battles) get no empty number gutter.
-function itemNumber(item) {
+function itemNumber(item: PlayLogItem): Child {
   return item.number ? el("span", { className: NUMBER_CLASS, text: item.number }) : "";
 }
 
 // Inside a note group (e.g. "Cloud") the note is the heading, so it isn't repeated per item.
-function missingItem(item, { showNote = true } = {}) {
+function missingItem(item: PlayLogItem, { showNote = true }: NoteOptions = {}): HTMLLIElement {
   return el("li", { className: "flex break-inside-avoid items-baseline gap-2 pb-2" }, [
     itemNumber(item),
     el("span", { className: "min-w-0" }, [el("span", { className: "me-2", text: item.name }), ...itemLines(item, { showNote })]),
   ]);
 }
 
+type NotedItem = PlayLogItem & { readonly note: string };
+
 // Missing items sharing a note (the character, for manuscripts) are listed under it.
-function noteGroup([note, items]) {
+function noteGroup([note, items]: readonly [string, readonly NotedItem[]]): HTMLElement {
   return el("section", { className: "flex min-w-0 flex-col gap-1.5" }, [
-    el("h3", { className: "text-sm font-semibold", text: `${note} (${items.length})` }),
+    el("h3", { className: "text-sm font-semibold", text: `${note} (${String(items.length)})` }),
     el("ul", { className: "text-sm" }, items.map((item) => missingItem(item, { showNote: false }))),
   ]);
 }
 
-function missingItems(missing) {
-  const everyItemHasNote = missing.every((item) => item.note);
-  if (everyItemHasNote) {
-    return el("div", { className: "grid gap-x-8 gap-y-3 @2xl:grid-cols-2" }, Object.entries(Object.groupBy(missing, (item) => item.note)).map(noteGroup));
+function missingItems(missing: readonly PlayLogItem[]): HTMLElement {
+  if (missing.every((item): item is NotedItem => Boolean(item.note))) {
+    // Notes are names and "Chapter N", never integer-like, so the groups keep first-seen order.
+    return el("div", { className: "grid gap-x-8 gap-y-3 @2xl:grid-cols-2" }, [...Map.groupBy(missing, (item) => item.note)].map((group) => noteGroup(group)));
   }
-  const hasLongLines = missing.some((item) => item.hint || item.mastery);
-  return missingList(missing, missingItem, hasLongLines ? "@2xl:columns-2" : "@lg:columns-2 @3xl:columns-3");
+  const hasLongLines = missing.some((item) => Boolean(item.hint) || Boolean(item.mastery));
+  return missingList(missing, (item) => missingItem(item), hasLongLines ? "@2xl:columns-2" : "@lg:columns-2 @3xl:columns-3");
 }
 
-const shortListItem = (item) => statusListItem(item.done, item.name, item.done ? [] : itemLines(item));
+const shortListItem = (item: PlayLogItem): HTMLLIElement => statusListItem(item.done, item.name, item.done ? [] : itemLines(item));
 
 // Short rows (dresses, resolutions) list every item with its status, like the
 // enemy skills; long rows list only what is missing.
 const SHORT_ROW_MAX = 4;
 
-function itemsDetails(row) {
-  return row.items.length <= SHORT_ROW_MAX ? statusList(row.items, shortListItem) : missingDetails(row.items, missingItems);
+function itemsDetails(items: readonly PlayLogItem[]): HTMLElement {
+  return items.length <= SHORT_ROW_MAX ? statusList(items, shortListItem) : missingDetails(items, missingItems);
 }
 
-const ROW_DETAILS = {
-  "enemy-skills": enemySkillsDetails,
-  "enemy-intel": missingEnemiesDetails,
-  "enemies-assessed": missingEnemiesDetails,
-};
+const isEnemyRow = (row: PlayLogRow): row is EnemyRow => row.id === "enemy-intel" || row.id === "enemies-assessed";
 
-function playLogRow(row) {
+function rowDetails(row: PlayLogRow): HTMLElement {
+  if (row.id === "enemy-skills") return enemySkillsDetails(row);
+  if (isEnemyRow(row)) return missingEnemiesDetails(row);
+  return itemsDetails(row.items);
+}
+
+function playLogRow(row: PlayLogRow): HTMLDetailsElement {
   return el("details", { className: ROW_CLASS }, [
     rowSummary(row),
-    el("div", { className: "collapse-content @container" }, [(ROW_DETAILS[row.id] ?? itemsDetails)(row)]),
+    el("div", { className: "collapse-content @container" }, [rowDetails(row)]),
   ]);
 }
 
+/** The enemies of the Enemy Intel row, which the Battle Log lists. */
+function battleLogItems(rows: readonly PlayLogRow[]): readonly EnemyItem[] {
+  const enemyIntel = rows.find((row): row is EnemyRow => row.id === "enemy-intel");
+  if (enemyIntel === undefined) throw new TypeError("A main-game report always has the Enemy Intel row.");
+  return enemyIntel.items;
+}
+
 // The Play Log rows, with the Battle Log dropdown placed after the two enemy rows.
-function playLogSections(report) {
-  const enemyIntel = report.rows.find((row) => row.id === "enemy-intel");
-  return report.rows.flatMap((row) => (row.id === "enemies-assessed" ? [playLogRow(row), battleLogSection(enemyIntel.items)] : [playLogRow(row)]));
+function playLogSections(rows: readonly PlayLogRow[]): HTMLDetailsElement[] {
+  return rows.flatMap((row) => (row.id === "enemies-assessed" ? [playLogRow(row), battleLogSection(battleLogItems(rows))] : [playLogRow(row)]));
 }
 
 // Shown instead of rows: the INTERmission Play Log counts other things (Fort
 // Condor, Happy Turtle flyers, Yuffie's manuscripts), which aren't decoded yet.
-function intermissionNotice() {
+function intermissionNotice(): HTMLDivElement {
   return el("div", { className: "alert alert-info alert-soft items-start", attrs: { role: "status" } }, [
     icon("info", "size-6 shrink-0 text-info"),
     el("span", {}, [
@@ -321,14 +362,20 @@ function intermissionNotice() {
   ]);
 }
 
-/** @param file {{name: string, modifiedText: string}} */
-export function renderReport(report, file) {
+/** The file the report was read from, as shown above it. */
+export interface FileInfo {
+  readonly name: string;
+  /** Its modification time, already formatted for the reader's locale. */
+  readonly modifiedText: string;
+}
+
+export function renderReport(report: PlayLogReport, file: FileInfo): Child[] {
   return [
     el("h2", { className: "sr-only", text: `Play Log from ${file.name}`, attrs: { id: "results-heading" } }),
     el("div", { className: "flex flex-wrap items-end justify-between gap-x-4 gap-y-1" }, [
       el("p", { className: "text-sm text-base-content/70", text: `${file.name}, saved ${file.modifiedText}` }),
       report.chapterLabel ? el("span", { className: "badge badge-secondary", text: report.chapterLabel }) : "",
     ]),
-    report.story === "intermission" ? intermissionNotice() : el("div", { className: "playlog-grid grid items-start gap-2 lg:grid-cols-2" }, playLogSections(report)),
+    report.story === "intermission" ? intermissionNotice() : el("div", { className: "playlog-grid grid items-start gap-2 lg:grid-cols-2" }, playLogSections(report.rows)),
   ];
 }

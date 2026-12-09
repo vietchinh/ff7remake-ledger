@@ -4,7 +4,7 @@
 // Music discs: PowerPyx + Samurai Gamers. Manuscripts: PowerPyx + Samurai Gamers.
 // Weapons: PowerPyx + Samurai Gamers (Fextralife for Mythril Claws / Arcane Scepter).
 // Simulator: RPGSite, Inverse, Samurai Gamers, Fextralife, Gamer Guides. Chapter 14: Inverse, GameRant, TechTimes.
-export const ITEM_HINTS = Object.freeze({
+export const ITEM_HINTS: Readonly<Record<string, string>> = Object.freeze({
   "The Prelude": "Ch3: bought at the Sector 7 Slums item shop.",
   "Bombing Mission": "Ch7: vending machine in the Reactor 5 front-gate office (behind the three-switch door).",
   "Tifa's Theme": "Ch3: Seventh Heaven jukebox.",

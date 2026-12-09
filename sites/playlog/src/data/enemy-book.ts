@@ -2,7 +2,8 @@
 // "Enemies Assessed": EnemyBook rows with row+0xc == 0 and row+0x18 != 1,
 // excluding "_Plus" variants. Generated from the game's EnemyBook table
 // (read from memory 2026-12-06). Each entry is [internal key, record index].
-export const ENEMY_BOOK = Object.freeze([
+export type EnemyBookEntry = readonly [key: string, recordIndex: number];
+export const ENEMY_BOOK: readonly EnemyBookEntry[] = Object.freeze([
   ["EN0000_00_SecuritySoldier_Standard", 112],
   ["EN0000_01_SecuritySoldier_Senior", 25],
   ["EN0001_00_GrenadeSoldier_Standard", 548],

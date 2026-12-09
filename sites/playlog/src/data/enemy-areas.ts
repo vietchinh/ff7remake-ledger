@@ -3,7 +3,7 @@
 // Cross-checked 2026-12-06: matches the in-game Enemy Intel screens of
 // Hellhound, Trypapolis, Phantom, Rude and Crab Warden exactly, and all 15
 // enemies on Samurai Gamers' list agree.
-export const ENEMY_AREAS = Object.freeze({
+export const ENEMY_AREAS: Readonly<Record<number, readonly string[]>> = Object.freeze({
   1: ["Mako Reactor 1", "Upper Sector 8", "Sector 7 Slums"],
   2: ["Sector 7 Slums", "Upper Sector 7", "Corkscrew Tunnel"],
   3: ["Upper Sector 8", "Upper Sector 7", "Corkscrew Tunnel"],

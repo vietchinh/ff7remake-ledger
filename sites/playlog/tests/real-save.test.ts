@@ -6,16 +6,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { buildPlayLogReport } from "../src/playlog-report.js";
-import { carve, rebuild } from "./save-fixture.js";
+import { buildPlayLogReport, type PlayLogReport } from "../src/playlog-report.ts";
+import { carve, parseFixture, rebuild } from "./save-fixture.ts";
 
 const IN_GAME = [
   "19/20", "11/11", "6/15", "26/26", "111/115", "92/115", "3/4", "13/56", "31/31", "24/24",
   "3/3", "3/3", "3/3", "1/3", "1/18",
 ];
-const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/real-save.json", import.meta.url), "utf8"));
+const FIXTURE = parseFixture(readFileSync(new URL("fixtures/real-save.json", import.meta.url), "utf8"));
 const SAVE = new URL("../test-saves/ff7remake011-2026-12-07.sav", import.meta.url);
-const summaries = (report) => report.rows.map((row) => `${row.done}/${row.total}`);
+const summaries = (report: PlayLogReport): string[] => report.rows.map((row) => `${String(row.done)}/${String(row.total)}`);
 
 test("real-save fixture matches the in-game Play Log", () => {
   const report = buildPlayLogReport(rebuild(FIXTURE));
@@ -37,6 +37,7 @@ test("full real save: matches the in-game Play Log and the fixture carved from i
   { skip: !existsSync(SAVE) && "no test save" }, () => {
     const bytes = new Uint8Array(readFileSync(SAVE));
     assert.deepEqual(summaries(buildPlayLogReport(bytes)), IN_GAME);
-    assert.deepEqual(buildPlayLogReport(rebuild(carve(bytes))), buildPlayLogReport(bytes));
+    const carved = rebuild(carve(bytes));
+    assert.deepEqual(buildPlayLogReport(carved), buildPlayLogReport(bytes));
     assert.deepEqual(carve(bytes), FIXTURE);
   });

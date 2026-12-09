@@ -51,7 +51,12 @@ export const ENEMY_RECORD_BITS = Object.freeze({
 });
 
 // Battle log entries in the order the game lists them; each id is a key of ENEMY_RECORD_BITS.
-export const BATTLE_LOG_ENTRIES = Object.freeze([
+export type BattleLogEntryId = Exclude<keyof typeof ENEMY_RECORD_BITS, "intelCollected">;
+export interface BattleLogEntry {
+  readonly id: BattleLogEntryId;
+  readonly label: string;
+}
+export const BATTLE_LOG_ENTRIES: readonly BattleLogEntry[] = Object.freeze([
   { id: "assessed", label: "Assessed" },
   { id: "staggered", label: "Staggered" },
   { id: "partCrippled", label: "Part Crippled" },
@@ -63,27 +68,33 @@ export const BATTLE_LOG_ENTRIES = Object.freeze([
 // Play Log "Enemy Skills Learned": the four LearningSkill rows. Names and
 // descriptions are the game's own text; "how to learn" comes from guides
 // (RPGSite, PowerPyx, GameRant, Inverse, Game8, GameWith, Fextralife).
-export const ENEMY_SKILLS = Object.freeze([
+export interface EnemySkill {
+  readonly id: number;
+  readonly name: string;
+  readonly description: string;
+  readonly howToLearn: string;
+}
+export const ENEMY_SKILLS: readonly EnemySkill[] = Object.freeze([
   {
-    id: 1728964,
+    id: 1_728_964,
     name: "Self-Destruct",
     description: "Deal a large amount of damage to enemies in the surrounding area while incapacitating self. Costs 2 ATB.",
     howToLearn: "Get hit by a Smogger's self-destruct (Chapter 14, or Chadley's combat simulator). Also Bomb in Corneo's Colosseum.",
   },
   {
-    id: 554509,
+    id: 554_509,
     name: "Spirit Siphon",
     description: "Drain HP from surrounding enemies. Costs 2 ATB.",
     howToLearn: "Get hit by a Phantom's Essence Drain (Chapter 14, “Missing Children”).",
   },
   {
-    id: 785011,
+    id: 785_011,
     name: "Algid Aura",
     description: "Imbue with a magical aura that deals ice damage on contact.",
     howToLearn: "Get hit by a Cerulean Drake's Icy Aura (Chapter 3 “Just Flew In from the Graveyard”, or Chapter 15).",
   },
   {
-    id: 1735903,
+    id: 1_735_903,
     name: "Bad Breath",
     description: "Inflict poison, silence, and sleep. Costs 2 ATB.",
     howToLearn: "Get hit by a Malboro's Bad Breath in Chadley's combat simulator. Bring Esuna.",
@@ -94,14 +105,18 @@ export const ENEMY_SKILL_PREREQUISITE =
   "Equip the Enemy Skill materia (Battle Intel Report 16, then buy it from Chadley for 100 gil) and get hit by the move.";
 
 // Chapter 14 Resolutions Witnessed: stfStory110_SLU5A_{Tifa,Barret,Aerith}RootClear.
-export const CHAPTER_14_RESOLUTIONS = Object.freeze([
+export interface FlaggedName {
+  readonly flag: number;
+  readonly name: string;
+}
+export const CHAPTER_14_RESOLUTIONS: readonly FlaggedName[] = Object.freeze([
   { flag: 6244, name: "Tifa" },
   { flag: 6245, name: "Barret" },
   { flag: 6246, name: "Aerith" },
 ]);
 
 // Chapter titles as the game shows them (its localisation table, checked against the chapter select).
-export const CHAPTER_TITLES = Object.freeze({
+export const CHAPTER_TITLES: Readonly<Record<number, string>> = Object.freeze({
   1: "The Destruction of Mako Reactor 1", 2: "Fateful Encounters", 3: "Home Sweet Slum", 4: "Mad Dash",
   5: "Dogged Pursuit", 6: "Light the Way", 7: "A Trap Is Sprung", 8: "Budding Bodyguard",
   9: "The Town That Never Sleeps", 10: "Rough Waters", 11: "Haunted", 12: "Fight for Survival",
@@ -114,7 +129,18 @@ export const CHAPTER_TITLES = Object.freeze({
 // Looks and requirements are the ones the FF7R Dress Tracker cross-checked
 // (IGN, Final Fantasy Wiki, Game8, Fextralife, PowerPyx).
 export const SEEN_DRESS_FIRST_FLAG = 150;
-export const DRESSES = Object.freeze([
+export interface Dress {
+  readonly look: string;
+  readonly hint: string;
+}
+export interface DressCharacter {
+  readonly id: "cloud" | "tifa" | "aerith";
+  readonly label: string;
+  /** Its index within each dress slot's three flags. */
+  readonly column: 0 | 1 | 2;
+  readonly dresses: readonly Dress[];
+}
+export const DRESSES: readonly DressCharacter[] = Object.freeze([
   {
     id: "cloud", label: "Cloud's Dresses Obtained", column: 0,
     dresses: [

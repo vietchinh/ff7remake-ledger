@@ -4,16 +4,20 @@
   "type": "module",
   "license": "GPL-3.0-only",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "build:css": "tailwindcss -i src/app.css -o dist/app.css --minify",
-    "build": "npm run build:css && node scripts/build.js",
-    "test": "node --test tests/"
+    "build": "npm run build:css && tsc -p tsconfig.build.json && node scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/",
+    "check": "npm run typecheck && npm test"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
+    "@types/node": "^26.6.11",
     "daisyui": "^5.8.3",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
   }
 }

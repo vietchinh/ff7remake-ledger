@@ -1,21 +1,35 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BATTLE_REPORTS } from "../src/data/battle-reports.js";
-import { COLOSSEUM_COURSES } from "../src/data/colosseum.js";
-import { MANUSCRIPTS } from "../src/data/manuscripts.js";
-import { MUSIC_DISCS } from "../src/data/music-discs.js";
-import { ODD_JOBS } from "../src/data/odd-jobs.js";
-import { WEAPONS } from "../src/data/weapons.js";
-import { buildPlayLogReport, inventoryCounts, isStoryFlagSet } from "../src/playlog-report.js";
-import { SAVE_LAYOUT } from "../src/save-format.js";
+import { BATTLE_REPORTS } from "../src/data/battle-reports.ts";
+import { COLOSSEUM_COURSES } from "../src/data/colosseum.ts";
+import { MANUSCRIPTS } from "../src/data/manuscripts.ts";
+import { MUSIC_DISCS } from "../src/data/music-discs.ts";
+import { ODD_JOBS } from "../src/data/odd-jobs.ts";
+import { WEAPONS } from "../src/data/weapons.ts";
+import { ITEM_HINTS } from "../src/hints.ts";
+import {
+  buildPlayLogReport, inventoryCounts, isStoryFlagSet, requireSlotSave,
+  type PlayLogReport, type PlayLogRow,
+} from "../src/playlog-report.ts";
+import { SAVE_LAYOUT } from "../src/save-format.ts";
 
-// A blank slot save with the given story flags set and inventory entries ([id, count]).
-function makeSave({ flags = [], items = [], areaByte = 9 } = {}) {
+interface SaveContents {
+  readonly flags?: readonly number[];
+  /** Inventory entries as [item ID, count]. */
+  readonly items?: readonly (readonly [id: number, count: number])[];
+  readonly areaByte?: number;
+}
+
+// A blank slot save with the given story flags set and inventory entries.
+function makeSave({ flags = [], items = [], areaByte = 9 }: SaveContents = {}): Uint8Array {
   const bytes = new Uint8Array(SAVE_LAYOUT.size);
   bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
   bytes[SAVE_LAYOUT.versionOffset] = SAVE_LAYOUT.version;
   bytes[SAVE_LAYOUT.areaOffset] = areaByte;
-  flags.forEach((flag) => { bytes[SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)] |= 1 << (flag & 7); });
+  flags.forEach((flag) => {
+    const offset = SAVE_LAYOUT.storyFlagsOffset + (flag >> 3);
+    bytes[offset] = (bytes[offset] ?? 0) | (1 << (flag & 7));
+  });
   const view = new DataView(bytes.buffer);
   items.forEach(([id, count], i) => {
     const entry = SAVE_LAYOUT.inventoryOffset + i * SAVE_LAYOUT.inventoryEntrySize;
@@ -25,9 +39,19 @@ function makeSave({ flags = [], items = [], areaByte = 9 } = {}) {
   return bytes;
 }
 
-const rowById = (report, id) => report.rows.find((row) => row.id === id);
-const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-const summary = (row) => `${row.done}/${row.total}`;
+type RowOf<Row, Id> = Row extends { readonly id: infer RowId } ? (Id extends RowId ? Row : never) : never;
+
+function rowById<Id extends PlayLogRow["id"]>(report: PlayLogReport, id: Id): RowOf<PlayLogRow, Id> {
+  const row = report.rows.find((candidate) => candidate.id === id);
+  assert.ok(row, `no row ${id}`);
+  return row as RowOf<PlayLogRow, Id>;
+}
+
+// stfBattleReport_Clear_01..19: every Battle Intel Report but the last.
+const REPORTS_1_TO_19 = Array.from({ length: 19 }, (_, i) => 8101 + i);
+const summary = (row: PlayLogRow): string => `${String(row.done)}/${String(row.total)}`;
+const countsPer = <Key extends string>(groups: Partial<Record<Key, readonly unknown[]>>): [string, number | undefined][] =>
+  Object.entries<readonly unknown[] | undefined>(groups).map(([key, list]) => [key, list?.length]);
 
 test("rows follow the in-game Play Log order (item 000..014)", () => {
   assert.deepEqual(buildPlayLogReport(makeSave()).rows.map((row) => row.label), [
@@ -39,7 +63,7 @@ test("rows follow the in-game Play Log order (item 000..014)", () => {
 });
 
 test("maximums match the game's Play Log", () => {
-  const totals = buildPlayLogReport(makeSave()).rows.map((row) => `${row.id}:${row.total}`);
+  const totals = buildPlayLogReport(makeSave()).rows.map((row) => `${row.id}:${String(row.total)}`);
   assert.deepEqual(totals, [
     "battle-reports:20", "colosseum:11", "combat-simulator:15", "odd-jobs:26", "enemy-intel:115",
     "enemies-assessed:115", "enemy-skills:4", "manuscripts:56", "music-discs:31", "weapon-abilities:24",
@@ -48,19 +72,19 @@ test("maximums match the game's Play Log", () => {
 });
 
 test("story flag n is bit n%8 of byte 0x42780 + n/8", () => {
-  const save = makeSave({ flags: [8101] });
+  const save = requireSlotSave(makeSave({ flags: [8101] }));
   assert.equal(save[0x42780 + 1012], 0b10_0000);
   assert.ok(isStoryFlagSet(save, 8101));
   assert.ok(!isStoryFlagSet(save, 8100));
 });
 
 test("inventory counts are summed per item ID and empty entries ignored", () => {
-  const counts = inventoryCounts(makeSave({ items: [[316, 1], [257, 1], [316, 2], [999, 0]] }));
+  const counts = inventoryCounts(requireSlotSave(makeSave({ items: [[316, 1], [257, 1], [316, 2], [999, 0]] })));
   assert.deepEqual([...counts], [[316, 3], [257, 1]]);
 });
 
 test("battle intel reports: the user's 19/20, Bahamut missing (stfBattleReport_Clear_01..20)", () => {
-  const row = rowById(buildPlayLogReport(makeSave({ flags: range(8101, 8119) })), "battle-reports");
+  const row = rowById(buildPlayLogReport(makeSave({ flags: REPORTS_1_TO_19 })), "battle-reports");
   assert.equal(summary(row), "19/20");
   assert.deepEqual(row.items.filter((i) => !i.done).map((i) => [i.number, i.name, i.hint]),
     [["020", "Combat Simulation: Bahamut", "Defeat Bahamut."]]);
@@ -73,7 +97,7 @@ test("colosseum vs combat simulator: the user's 11/11 and 6/15", () => {
   const report = buildPlayLogReport(makeSave({ flags: userFlags }));
   assert.equal(summary(rowById(report, "colosseum")), "11/11");
   assert.equal(summary(rowById(report, "combat-simulator")), "6/15");
-  assert.ok(!rowById(report, "combat-simulator").items.some((i) => i.name.startsWith("Yuffie")));
+  assert.ok(rowById(report, "combat-simulator").items.every((i) => !i.name.startsWith("Yuffie")));
   assert.equal(COLOSSEUM_COURSES.filter(([, , intermissionOnly]) => intermissionOnly).length, 3);
 });
 
@@ -81,20 +105,21 @@ test("odd jobs: 26 jobs over chapters 3, 8, 9, 14, listed by chapter then flag n
   const row = rowById(buildPlayLogReport(makeSave({ flags: [7069, 7394] })), "odd-jobs");
   assert.equal(summary(row), "2/26");
   // The game keeps them in an unordered set, so the site sorts them (not a game order).
-  assert.deepEqual(ODD_JOBS.map(([chapter, flag]) => [chapter, flag]),
-    ODD_JOBS.map(([chapter, flag]) => [chapter, flag]).toSorted(([c1, f1], [c2, f2]) => c1 - c2 || f1 - f2));
-  assert.deepEqual(Object.groupBy(ODD_JOBS, ([chapter]) => chapter)[9].map(([, , name]) => name),
+  const listed = ODD_JOBS.map(([chapter, flag]): readonly [number, number] => [chapter, flag]);
+  assert.deepEqual(listed, listed.toSorted(([c1, f1], [c2, f2]) => c1 - c2 || f1 - f2));
+  assert.deepEqual(Object.groupBy(ODD_JOBS, ([chapter]) => chapter)[9]?.map(([, , name]) => name),
     ["The Price of Thievery", "A Dynamite Body", "Burning Thighs", "The Party Never Stops", "Shears' Counterattack"]);
-  assert.equal(row.items.find((i) => i.name === "Rat Problem").note, "Chapter 3");
+  assert.equal(row.items.find((i) => i.name === "Rat Problem")?.note, "Chapter 3");
 });
 
 test("manuscripts: the user's 13/56 from the inventory, owner from the Item category byte", () => {
   const owned = [316, 317, 318, 331, 332, 333, 334, 346, 347, 348, 361, 362, 363];
-  const row = rowById(buildPlayLogReport(makeSave({ items: owned.map((id) => [id, 1]) })), "manuscripts");
+  const items = owned.map((id) => [id, 1] as const);
+  const row = rowById(buildPlayLogReport(makeSave({ items })), "manuscripts");
   assert.equal(summary(row), "13/56");
   assert.deepEqual(row.items.filter((i) => i.name.endsWith("Vol. XIV")).map((i) => i.note), ["Cloud", "Barret", "Tifa", "Aerith"]);
   assert.equal(MANUSCRIPTS.length, 56);
-  assert.deepEqual(Object.entries(Object.groupBy(MANUSCRIPTS, ([, , owner]) => owner)).map(([who, list]) => [who, list.length]),
+  assert.deepEqual(countsPer(Object.groupBy(MANUSCRIPTS, ([, , owner]) => owner)),
     [["Cloud", 14], ["Barret", 14], ["Tifa", 14], ["Aerith", 14]]);
 });
 
@@ -106,7 +131,7 @@ test("manuscripts: done is the summed quantity, like the game's count (not disti
 
 test("INTERmission saves (area byte >= 20) get a notice instead of main-game rows", () => {
   [20, 21, 22].forEach((areaByte) => {
-    const report = buildPlayLogReport(makeSave({ areaByte, flags: range(8101, 8119) }));
+    const report = buildPlayLogReport(makeSave({ areaByte, flags: REPORTS_1_TO_19 }));
     assert.deepEqual(report, { story: "intermission", chapterLabel: "INTERmission", rows: [] });
   });
 });
@@ -131,7 +156,8 @@ test("chapter label: main-game chapters only", () => {
 });
 
 test("music discs: jukebox number split from the title", () => {
-  const row = rowById(buildPlayLogReport(makeSave({ items: MUSIC_DISCS.slice(0, 30).map(([id]) => [id, 1]) })), "music-discs");
+  const items = MUSIC_DISCS.slice(0, 30).map(([id]) => [id, 1] as const);
+  const row = rowById(buildPlayLogReport(makeSave({ items })), "music-discs");
   assert.equal(summary(row), "30/31");
   assert.deepEqual(row.items.filter((i) => !i.done).map((i) => [i.number, i.name]), [["031", "Scarlet's Theme"]]);
 });
@@ -139,10 +165,10 @@ test("music discs: jukebox number split from the title", () => {
 test("weapon abilities: 24 weapons, 6 per character, mastery text from the game", () => {
   const row = rowById(buildPlayLogReport(makeSave({ flags: [50] })), "weapon-abilities");
   assert.equal(summary(row), "1/24");
-  assert.deepEqual(Object.entries(Object.groupBy(WEAPONS, ([who]) => who)).map(([who, list]) => [who, list.length]),
+  assert.deepEqual(countsPer(Object.groupBy(WEAPONS, ([who]) => who)),
     [["Cloud", 6], ["Barret", 6], ["Tifa", 6], ["Aerith", 6]]);
-  assert.equal(row.items.find((i) => i.name === "Iron Blade").mastery, "Strike three or more enemies.");
-  assert.equal(row.items.find((i) => i.name === "Buster Sword").mastery, null);
+  assert.equal(row.items.find((i) => i.name === "Iron Blade")?.mastery, "Strike three or more enemies.");
+  assert.equal(row.items.find((i) => i.name === "Buster Sword")?.mastery, null);
 });
 
 test("dresses: stfSeeChangeCloth_00..08 interleaved by character", () => {
@@ -150,7 +176,7 @@ test("dresses: stfSeeChangeCloth_00..08 interleaved by character", () => {
   assert.equal(summary(rowById(report, "dresses-cloud")), "2/3");
   assert.equal(summary(rowById(report, "dresses-tifa")), "1/3");
   assert.equal(summary(rowById(report, "dresses-aerith")), "0/3");
-  assert.equal(rowById(report, "dresses-cloud").items[2].name, "Dress 3 · Purple with tiara");
+  assert.equal(rowById(report, "dresses-cloud").items[2]?.name, "Dress 3 · Purple with tiara");
 });
 
 test("chapter 14 resolutions and hard chapters: the user's 1/3 and 1/18", () => {
@@ -159,13 +185,12 @@ test("chapter 14 resolutions and hard chapters: the user's 1/3 and 1/18", () => 
   assert.deepEqual(rowById(report, "chapter-14").items.filter((i) => !i.done).map((i) => i.name), ["Barret", "Aerith"]);
   const hard = rowById(report, "hard-chapters");
   assert.equal(summary(hard), "1/18");
-  assert.equal(hard.items[13].name, "Chapter 14: In Search of Hope");
+  assert.equal(hard.items[13]?.name, "Chapter 14: In Search of Hope");
 });
 
-test("every hint is keyed by a name the report actually uses", async () => {
-  const { ITEM_HINTS } = await import("../src/hints.js");
+test("every hint is keyed by a name the report actually uses", () => {
   const names = new Set(buildPlayLogReport(makeSave()).rows.flatMap((row) => row.items.map((item) => item.name)));
   assert.deepEqual(Object.keys(ITEM_HINTS).filter((name) => !names.has(name)), []);
   const missingDisc = rowById(buildPlayLogReport(makeSave()), "music-discs").items.find((i) => i.name === "Stamp");
-  assert.match(missingDisc.hint, /^Ch5/);
+  assert.match(missingDisc?.hint ?? "", /^Ch5/);
 });

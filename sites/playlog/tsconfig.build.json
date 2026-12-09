@@ -1,0 +1,12 @@
+{
+  // Emits the browser modules: src/**/*.ts -> dist/src/**/*.js (imports rewritten to .js).
+  // No Node types here, so browser code can't use Node APIs.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": ".",
+    "outDir": "dist",
+    "types": []
+  },
+  "include": ["src"]
+}

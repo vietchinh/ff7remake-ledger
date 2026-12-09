@@ -4,7 +4,7 @@
 // Flametrooper (its in-memory string was unreadable), Butch/Burke (told apart
 // by their Enemy Intel descriptions). Numbers follow the in-game Enemy Intel
 // order (001-115; 101/102 are the shadow Bomb and Tonberry, shown as "????").
-export const ENEMY_INTEL = Object.freeze({
+export const ENEMY_INTEL: Readonly<Record<string, readonly [number: number, name: string]>> = Object.freeze({
   "EN0000_00_SecuritySoldier_Standard": [1, "Security Officer"],
   "EN0000_01_SecuritySoldier_Senior": [2, "Elite Security Officer"],
   "EN0001_00_GrenadeSoldier_Standard": [3, "Grenadier"],
