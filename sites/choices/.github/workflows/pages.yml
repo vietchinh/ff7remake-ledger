@@ -29,8 +29,10 @@ jobs:
           git fetch --depth 1 origin "$GITHUB_SHA"
           git checkout FETCH_HEAD
           git log --oneline -1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
+          # No dependency cache in a deploying workflow (setup-node's cache-poisoning advice).
+          package-manager-cache: false
           # 24 runs the TypeScript tests and scripts directly (type stripping needs >= 22.18).
           node-version: 24
       - name: Install build tools (TypeScript, ESLint, Tailwind CSS + daisyUI)
@@ -39,8 +41,8 @@ jobs:
         run: npm run check
       - name: Build site into dist/
         run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -58,4 +60,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
