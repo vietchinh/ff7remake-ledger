@@ -10,7 +10,9 @@
     "build:css": "tailwindcss -i src/app.css -o dist/app.css --minify",
     "build": "npm run build:css && tsc -p tsconfig.build.json && node scripts/build.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/"
+    "lint": "eslint . --max-warnings 0",
+    "test": "node --test tests/",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
