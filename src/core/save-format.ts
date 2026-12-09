@@ -1,34 +1,39 @@
-// Layout of an FF7 Remake Intergrade (PC) slot save: where the story flags and
-// the chapter-progress flags live. Found by reading the game's StoryFlag table
-// from memory and comparing 34 saves; see docs/save-format.md.
+// Layout of an FF7 Remake Intergrade (PC) slot save: what every feature
+// reads. Found by reading the game's Play Log code (UEndMainPlaylogList), its
+// StoryFlag table and data tables in memory, and comparing 34 saves; see
+// docs/save-format.md. Offsets only one feature reads live with that feature.
 
-export interface SaveLayout {
-  readonly size: number;
-  readonly magic: string;
-  readonly magicOffset: number;
-  readonly storyFlagsOffset: number;
-}
-
-export interface ProgressFlags {
-  readonly chapterVisitedFirst: number;
-  readonly chapterStartedFirst: number;
-  readonly gameCleared: number;
-}
-
-export const SAVE_LAYOUT: SaveLayout = Object.freeze({
+export const SAVE_LAYOUT = Object.freeze({
   size: 9_434_752,
   magic: "RESD",
   magicOffset: 0x10,
+  // The game's flag reader returns false for every flag unless this uint32 is 7
+  // (it compares the save's version, GameInstance+0x890, against 7).
+  versionOffset: 0x20,
+  version: 7,
+  // Byte 0x28 follows where the save was made rather than the chapter: it
+  // matches chapter - 1 in most places, but 31 saves showed Chapters 8, 9
+  // and a replayed 14 all at 8, Chapters 16-18 all at 16, and Chapter Select
+  // never changing it on its own. So the chapter being played is read from the
+  // "chapter started" story flags below; this byte is only the fallback.
+  areaOffset: 0x28,
+  // Area bytes from here on would be past the main game: the Chapter table's
+  // INTERmission rows have ids 22 / 23 (bytes 21 / 22), and ids 20 / 21 are
+  // placeholders. Inferred from the table only; no INTERmission save has been
+  // seen yet, and the byte follows the save area, so it's used together with
+  // "no main-game chapter-started flag".
+  firstIntermissionAreaByte: 20,
   storyFlagsOffset: 0x42780, // story flag n = byte offset + n/8, bit n%8
 });
 
 export const CHAPTER_COUNT = 18;
 
-export const PROGRESS_FLAGS: ProgressFlags = Object.freeze({
+export const PROGRESS_FLAGS = Object.freeze({
   // One flag per chapter (chapter n = first + n - 1). Set when the chapter
   // starts; Chapter Select rewinds them to the replayed chapter's timeline.
   chapterVisitedFirst: 850,
-  // Only the chapter currently being played (chapter n = first + n - 1).
+  // Only the chapter currently being played (chapter n = first + n - 1),
+  // Chapter Select replays included.
   chapterStartedFirst: 800,
   // Permanent once the ending has been seen; Chapter Select requires it.
   gameCleared: 1010,

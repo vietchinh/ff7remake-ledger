@@ -1,21 +1,7 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
-import type { AnswerView, CategoryGroup, ChapterReport, ChoiceReport, ChoiceView, EntryView, Explanation, RuleText, TaskStatus, TaskView, Yours } from "./choice-report.ts";
-import { JOB_COUNT, type Plan, type Step } from "./chapter14-planner.ts";
-
-export interface ElementOptions {
-  readonly className?: string;
-  readonly text?: string;
-  readonly attrs?: Readonly<Record<string, string>>;
-}
-
-/** What a node can contain: other nodes or plain text. */
-export type Child = Node | string;
-
-/** The save file as the page describes it. */
-export interface FileInfo {
-  readonly name: string;
-  readonly modifiedText: string;
-}
+import { el, type Child } from "../../core/dom.ts";
+import type { AnswerView, CategoryGroup, ChapterReport, ChoiceReport, ChoiceView, EntryView, Explanation, RuleText, TaskStatus, TaskView, Yours } from "./report.ts";
+import { JOB_COUNT, type Plan, type Step } from "./planner.ts";
 
 export type Layout = "dropdowns" | "timeline";
 
@@ -26,15 +12,6 @@ export interface RenderOptions {
 interface Badge {
   readonly text: string;
   readonly className: string;
-}
-
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, { className, text, attrs: attributes = {} }: ElementOptions = {}, children: readonly Child[] = []): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  node.append(...children);
-  return node;
 }
 
 const TASK_BADGES: Readonly<Record<TaskStatus, Badge>> = {
@@ -292,13 +269,6 @@ const LAYOUTS: Readonly<Record<Layout, (chapters: readonly ChapterReport[]) => H
   timeline: (chapters) => el("ol", { className: "timeline timeline-vertical timeline-compact timeline-snap-icon" }, chapters.map(timelineChapter)),
 };
 
-function summaryLine(file: FileInfo): HTMLElement {
-  return el("p", { className: "text-sm text-base-content/70" }, [
-    el("span", { className: "font-medium text-base-content", text: file.name }),
-    ` · saved ${file.modifiedText}`,
-  ]);
-}
-
 const noteLine = (text: string): HTMLElement => el("p", { className: "text-sm text-base-content/70", text });
 
 // A chapter being played (first time or a replay) is only fully recorded once
@@ -317,13 +287,17 @@ const fullMapNote = (fromSave: boolean): HTMLElement => noteLine(`Showing every 
 
 const emptyNote = (): HTMLElement => el("p", { className: "text-base-content/70", text: "Nothing to show yet. Play on, save, and load the new save." });
 
-/** @param file null when no save is loaded */
-export function renderReport(report: ChoiceReport, file: FileInfo | null, { layout = "dropdowns" }: RenderOptions = {}): HTMLElement[] {
+/** The choice map; the file name and save time are the page shell's. */
+export function renderReport(report: ChoiceReport, { layout = "dropdowns" }: RenderOptions = {}): HTMLElement[] {
   const body = [report.chapters.length > 0 ? LAYOUTS[layout](report.chapters) : emptyNote()];
   const notes = [
     ...(report.showAll ? [fullMapNote(report.fromSave)] : []),
     ...(report.inProgressChapter ? [inProgressNote(report.inProgressChapter, report.gameCleared)] : []),
     ...(report.gameCleared && report.chapters.length > 0 ? [replayNote()] : []),
   ];
-  return [...(file ? [summaryLine(file)] : []), ...notes, ...body];
+  return [...notes, ...body];
 }
+
+/** Shown without a save while the spoiler switch is off: nothing from the map, not even its size. */
+export const renderEmptyState = (): HTMLElement[] =>
+  [noteLine("Load a save to see your choices chapter by chapter. Only scenes you've reached are shown, unless you switch on the chapters ahead of you.")];

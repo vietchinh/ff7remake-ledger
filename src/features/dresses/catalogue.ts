@@ -1,6 +1,6 @@
-// Layout of an FF7 Remake Intergrade (PC) slot save and the dress catalogue.
-// Found by reading the game's Play Log code (UEndMainPlaylogList) and its
-// PlayerTable / StoryFlag data tables; see README.md for details.
+// The dress catalogue and the story flags that record each dress. Found by
+// reading the game's Play Log code (UEndMainPlaylogList) and its PlayerTable /
+// StoryFlag data tables; see docs/save-format.md.
 
 /** One value per dress slot, in slot order. */
 export type PerSlot<T> = readonly [T, T, T];
@@ -24,23 +24,6 @@ export interface Character {
   readonly choiceLabels?: PerSlot<string>;
   readonly dresses: PerSlot<Dress>;
 }
-
-export const SAVE_LAYOUT = Object.freeze({
-  size: 9_434_752,
-  magic: "RESD",
-  magicOffset: 0x10,
-  // Byte 0x28 follows where the save was made rather than the chapter: it
-  // matches chapter - 1 in most places, but 31 saves showed Chapters 8, 9
-  // and a replayed 14 all at 8, Chapters 16-18 all at 16, and Chapter Select
-  // never changing it on its own. So the chapter being played is read from the
-  // "chapter started" story flags below; this byte is only the fallback.
-  areaOffset: 0x28,
-  // Story flags 800-817: one per chapter (chapter n = 800 + n - 1), set only
-  // for the chapter currently being played, replays included.
-  chapterStartedFirstFlag: 800,
-  chapterCount: 18,
-  storyFlagsOffset: 0x42780, // story flag n = byte offset + n/8, bit n%8
-});
 
 // stfSeeChangeCloth_00.._08: one permanent flag per dress, interleaved by
 // character column (Cloud 0, Tifa 1, Aerith 2) across three dress slots.

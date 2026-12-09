@@ -1,13 +1,14 @@
 // A compact real-save fixture: only the byte ranges the Play Log report reads,
 // stored as {hex offset: base64} runs of non-zero bytes. Everything else in the
 // rebuilt save is zero. Carve one with scripts/carve-save-fixture.ts.
-import { BATTLE_REPORTS } from "../src/data/battle-reports.ts";
-import { COLOSSEUM_COURSES } from "../src/data/colosseum.ts";
-import { ENEMY_BOOK } from "../src/data/enemy-book.ts";
-import { HARD_CHAPTERS } from "../src/data/hard-chapters.ts";
-import { ODD_JOBS } from "../src/data/odd-jobs.ts";
-import { WEAPONS } from "../src/data/weapons.ts";
-import { CHAPTER_14_RESOLUTIONS, SAVE_LAYOUT, SEEN_DRESS_FIRST_FLAG } from "../src/save-format.ts";
+import { SAVE_LAYOUT } from "../../src/core/save-format.ts";
+import { CHAPTER_14_RESOLUTIONS, PLAYLOG_LAYOUT, SEEN_DRESS_FIRST_FLAG } from "../../src/features/playlog/catalogue.ts";
+import { BATTLE_REPORTS } from "../../src/features/playlog/data/battle-reports.ts";
+import { COLOSSEUM_COURSES } from "../../src/features/playlog/data/colosseum.ts";
+import { ENEMY_BOOK } from "../../src/features/playlog/data/enemy-book.ts";
+import { HARD_CHAPTERS } from "../../src/features/playlog/data/hard-chapters.ts";
+import { ODD_JOBS } from "../../src/features/playlog/data/odd-jobs.ts";
+import { WEAPONS } from "../../src/features/playlog/data/weapons.ts";
 
 /** Runs of non-zero bytes: {"0x…" offset: base64 bytes}. */
 export type SaveFixture = Readonly<Record<string, string>>;
@@ -27,7 +28,7 @@ const storyFlags = [
 
 /** The byte ranges of a slot save that buildPlayLogReport reads (derived from SAVE_LAYOUT and the catalogues). */
 export function readRanges(): ByteRange[] {
-  const L = SAVE_LAYOUT;
+  const L = { ...SAVE_LAYOUT, ...PLAYLOG_LAYOUT };
   const maxRecord = Math.max(...ENEMY_BOOK.map(([, index]) => index));
   return [
     [0, HEADER_END],

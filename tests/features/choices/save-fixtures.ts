@@ -1,23 +1,17 @@
 // Synthetic saves for tests: a zeroed slot save with chosen story flags set,
 // and small typed lookups into the catalogue and the report.
 import assert from "node:assert/strict";
-import { PROGRESS_FLAGS, SAVE_LAYOUT } from "../src/save-format.ts";
-import { CHAPTERS, type Entry, type Flag } from "../src/data/catalogue.ts";
-import type { ChoiceReport, ChoiceView, EntryView, TaskView } from "../src/choice-report.ts";
+import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
+import { CHAPTERS, type Entry, type Flag } from "../../../src/features/choices/catalogue.ts";
+import type { ChoiceReport, ChoiceView, EntryView, TaskView } from "../../../src/features/choices/report.ts";
+import { requireSlotSave, storyFlags, type FlagTest } from "../../../src/core/save.ts";
+import { makeSlotSave } from "../../fixtures/slot-save.ts";
 
 export const visited = (n: number): Flag => PROGRESS_FLAGS.chapterVisitedFirst + n - 1;
 export const started = (n: number): Flag => PROGRESS_FLAGS.chapterStartedFirst + n - 1;
 export const visitedUpTo = (n: number): Flag[] => Array.from({ length: n }, (_, index) => visited(index + 1));
 
-export function makeSave(flags: readonly Flag[] = []): Uint8Array {
-  const bytes = new Uint8Array(SAVE_LAYOUT.size);
-  bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
-  for (const flag of flags) {
-    const index = SAVE_LAYOUT.storyFlagsOffset + (flag >> 3);
-    bytes[index] = (bytes[index] ?? 0) | (1 << (flag & 7));
-  }
-  return bytes;
-}
+export const makeSave = (flags: readonly Flag[] = []): Uint8Array => makeSlotSave({ flags });
 
 const entryFlags = (entry: Entry): Flag[] =>
   entry.kind === "choice"
@@ -58,3 +52,6 @@ export function asTask(entry: EntryView | null | undefined): TaskView {
 
 export const catalogueEntry = (id: string): Entry =>
   defined(CHAPTERS.flatMap((chapter) => chapter.entries).find((entry) => entry.id === id), id);
+
+/** The story flags of a synthetic save, as the report reads them. */
+export const flagsOf = (bytes: Uint8Array): FlagTest => storyFlags(requireSlotSave(bytes));

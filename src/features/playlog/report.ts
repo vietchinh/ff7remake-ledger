@@ -1,96 +1,25 @@
 // Pure functions: save bytes in, plain report values out. No DOM, no I/O.
+import { isIntermissionSave, isStoryFlagSet, requireSlotSave, uint32At, type SlotSave } from "../../core/save.ts";
 import { BATTLE_REPORTS } from "./data/battle-reports.ts";
 import { COLOSSEUM_COURSES, type ColosseumCourse } from "./data/colosseum.ts";
 import { ENEMY_AREAS } from "./data/enemy-areas.ts";
 import { ENEMY_BOOK } from "./data/enemy-book.ts";
 import { HARD_CHAPTERS } from "./data/hard-chapters.ts";
+import { ITEM_HINTS } from "./data/hints.ts";
 import { MANUSCRIPTS } from "./data/manuscripts.ts";
 import { MUSIC_DISCS, type MusicDisc } from "./data/music-discs.ts";
 import { ODD_JOBS } from "./data/odd-jobs.ts";
 import { WEAPONS } from "./data/weapons.ts";
 import { enemyIntelEntry } from "./enemy-names.ts";
-import { ITEM_HINTS } from "./hints.ts";
 import {
   BATTLE_LOG_ENTRIES, CHAPTER_14_RESOLUTIONS, CHAPTER_TITLES, DRESSES, ENEMY_RECORD_BITS, ENEMY_SKILLS,
-  SAVE_LAYOUT, SEEN_DRESS_FIRST_FLAG,
+  PLAYLOG_LAYOUT, SEEN_DRESS_FIRST_FLAG,
   type BattleLogEntryId, type DressCharacter, type EnemySkill,
-} from "./save-format.ts";
-
-export class SaveFormatError extends Error {}
-
-/**
- * Bytes that passed requireSlotSave: exactly SAVE_LAYOUT.size long with the
- * right magic and version, so every offset in SAVE_LAYOUT lies inside them.
- */
-export type SlotSave = Uint8Array & { readonly slotSaveBrand: unique symbol };
-
-/** The little-endian uint32 at `offset` (the Uint8Array may be a view with a non-zero byteOffset). */
-const uint32At = (bytes: Uint8Array, offset: number): number =>
-  new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, true);
-
-/** The byte at `offset`; a RangeError past the end, which a SlotSave read at a SAVE_LAYOUT offset never reaches. */
-const byteAt = (bytes: Uint8Array, offset: number): number =>
-  new DataView(bytes.buffer, bytes.byteOffset, bytes.length).getUint8(offset);
-
-/** The same bytes, proven to be a slot save. */
-export function requireSlotSave(bytes: Uint8Array): SlotSave {
-  const { size, magic, magicOffset, versionOffset, version } = SAVE_LAYOUT;
-  const found = String.fromCodePoint(...bytes.subarray(magicOffset, magicOffset + magic.length));
-  if (found !== magic || bytes.length !== size) {
-    throw new SaveFormatError(
-      "This isn't an FF7 Remake Intergrade PC slot save. Choose an ff7remake0NN.sav file, " +
-        "not ff7remakecommon.sav or ff7remakedevice.sav.",
-    );
-  }
-  const foundVersion = uint32At(bytes, versionOffset);
-  if (foundVersion !== version) {
-    throw new SaveFormatError(
-      `This save has format version ${String(foundVersion)}, but only version ${String(version)} (the current PC release) can be read. ` +
-        "The game itself ignores the progress in saves of other versions.",
-    );
-  }
-  return bytes as SlotSave;
-}
-
-/** Story flag n is bit n%8 of byte storyFlagsOffset + n/8 (the game's permanent flag bitfield). */
-export function isStoryFlagSet(save: SlotSave, flag: number): boolean {
-  return ((byteAt(save, SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)) >> (flag & 7)) & 1) === 1;
-}
-
-const CHAPTER_NUMBERS = Object.keys(CHAPTER_TITLES).map(Number);
-
-/** The main-game chapter whose "chapter started" flag is set (right during Chapter Select replays too), if any. */
-const mainGameChapterStarted = (save: SlotSave): number | undefined =>
-  CHAPTER_NUMBERS.find((n) => isStoryFlagSet(save, SAVE_LAYOUT.chapterStartedFirstFlag + n - 1));
-
-/**
- * Likely an INTERmission (Yuffie episode) save: no main-game chapter is being
- * played (every main-game save seen has one chapter-started flag set) and the
- * area byte is past the main game's.
- */
-export function isIntermissionSave(save: SlotSave): boolean {
-  return mainGameChapterStarted(save) === undefined && byteAt(save, SAVE_LAYOUT.areaOffset) >= SAVE_LAYOUT.firstIntermissionAreaByte;
-}
-
-/**
- * The chapter being played: its "chapter started" flag, else the area byte;
- * null when neither is a main-game chapter.
- */
-export function currentChapter(save: SlotSave): number | null {
-  const started = mainGameChapterStarted(save);
-  const fromByte = byteAt(save, SAVE_LAYOUT.areaOffset) + 1;
-  return started ?? (Object.hasOwn(CHAPTER_TITLES, fromByte) ? fromByte : null);
-}
-
-/** "Chapter 10", or null when the save is not in a main-game chapter. */
-export function chapterLabel(save: SlotSave): string | null {
-  const chapter = currentChapter(save);
-  return chapter ? `Chapter ${String(chapter)}` : null;
-}
+} from "./catalogue.ts";
 
 /** The learned enemy-skill IDs: uint32 little-endian, ending at the first 0. */
 export function learnedSkillIds(save: SlotSave): Set<number> {
-  const { learnedSkillsOffset, learnedSkillsCapacity } = SAVE_LAYOUT;
+  const { learnedSkillsOffset, learnedSkillsCapacity } = PLAYLOG_LAYOUT;
   const ids = Array.from({ length: learnedSkillsCapacity }, (_, i) => uint32At(save, learnedSkillsOffset + i * 4));
   const end = ids.indexOf(0);
   return new Set(end === -1 ? ids : ids.slice(0, end));
@@ -104,7 +33,7 @@ export interface EnemyRecord {
 
 /** An enemy record: uint32 flags, then uint32 number defeated (little-endian). */
 export function enemyRecord(save: SlotSave, recordIndex: number): EnemyRecord {
-  const offset = SAVE_LAYOUT.enemyRecordsOffset + recordIndex * SAVE_LAYOUT.enemyRecordSize;
+  const offset = PLAYLOG_LAYOUT.enemyRecordsOffset + recordIndex * PLAYLOG_LAYOUT.enemyRecordSize;
   return { flags: uint32At(save, offset), defeated: uint32At(save, offset + 4) };
 }
 
@@ -124,7 +53,7 @@ export function battleLog(record: EnemyRecord): BattleLog {
 
 /** Item ID -> count held, summed over the inventory entries (the game sums them the same way). */
 export function inventoryCounts(save: SlotSave): Map<number, number> {
-  const { inventoryOffset, inventoryCapacity, inventoryEntrySize } = SAVE_LAYOUT;
+  const { inventoryOffset, inventoryCapacity, inventoryEntrySize } = PLAYLOG_LAYOUT;
   const entries = Array.from({ length: inventoryCapacity }, (_, i) => {
     const entry = inventoryOffset + i * inventoryEntrySize;
     return { id: uint32At(save, entry + 8), count: uint32At(save, entry + 12) };
@@ -191,7 +120,6 @@ export type PlayLogRow = EnemySkillsRow | EnemyRow | HeldItemRow | FlagItemRow;
 
 export interface PlayLogReport {
   readonly story: "main" | "intermission";
-  readonly chapterLabel: string | null;
   readonly rows: readonly PlayLogRow[];
 }
 
@@ -313,13 +241,12 @@ function hardChaptersRow(save: SlotSave): FlagItemRow {
 export function buildPlayLogReport(bytes: Uint8Array): PlayLogReport {
   const save = requireSlotSave(bytes);
   if (isIntermissionSave(save)) {
-    return { story: "intermission", chapterLabel: "INTERmission", rows: [] };
+    return { story: "intermission", rows: [] };
   }
   const counts = inventoryCounts(save);
   // Rows in the order of the in-game Play Log (menu_mainmenu_playlog_item_000..014).
   return {
     story: "main",
-    chapterLabel: chapterLabel(save),
     rows: [
       battleReportsRow(save),
       colosseumRow(save, { id: "colosseum", label: "Colosseum Challenges Completed", venue: 0 }),

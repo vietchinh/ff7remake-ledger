@@ -1,13 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ENEMY_BOOK } from "../src/data/enemy-book.ts";
-import { enemyIntelEntry } from "../src/enemy-names.ts";
-import { ENEMY_INTEL } from "../src/data/enemy-names-en.ts";
+import { SAVE_LAYOUT } from "../../../src/core/save-format.ts";
+import { requireSlotSave, SaveFormatError } from "../../../src/core/save.ts";
+import { ENEMY_RECORD_BITS, ENEMY_SKILLS, PLAYLOG_LAYOUT, type BattleLogEntryId } from "../../../src/features/playlog/catalogue.ts";
+import { ENEMY_BOOK } from "../../../src/features/playlog/data/enemy-book.ts";
+import { ENEMY_INTEL } from "../../../src/features/playlog/data/enemy-names-en.ts";
+import { enemyIntelEntry } from "../../../src/features/playlog/enemy-names.ts";
 import {
-  battleLog, buildPlayLogReport, enemyRecord, learnedSkillIds, requireSlotSave, SaveFormatError,
+  battleLog, buildPlayLogReport, enemyRecord, learnedSkillIds,
   type PlayLogReport, type PlayLogRow,
-} from "../src/playlog-report.ts";
-import { ENEMY_RECORD_BITS, ENEMY_SKILLS, SAVE_LAYOUT, type BattleLogEntryId } from "../src/save-format.ts";
+} from "../../../src/features/playlog/report.ts";
+import { makeSlotSave } from "../../fixtures/slot-save.ts";
 
 interface SaveContents {
   readonly learnedSkills?: readonly number[];
@@ -17,13 +20,12 @@ interface SaveContents {
   readonly defeated?: Readonly<Record<number, number>>;
 }
 
+const recordOffset = (i: string): number => PLAYLOG_LAYOUT.enemyRecordsOffset + Number(i) * PLAYLOG_LAYOUT.enemyRecordSize;
+
 function makeSave({ learnedSkills = [], enemyFlags = {}, defeated = {} }: SaveContents = {}): Uint8Array {
-  const bytes = new Uint8Array(SAVE_LAYOUT.size);
-  bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
+  const bytes = makeSlotSave();
   const view = new DataView(bytes.buffer);
-  view.setUint32(SAVE_LAYOUT.versionOffset, SAVE_LAYOUT.version, true);
-  learnedSkills.forEach((id, i) => { view.setUint32(SAVE_LAYOUT.learnedSkillsOffset + i * 4, id, true); });
-  const recordOffset = (i: string): number => SAVE_LAYOUT.enemyRecordsOffset + Number(i) * SAVE_LAYOUT.enemyRecordSize;
+  learnedSkills.forEach((id, i) => { view.setUint32(PLAYLOG_LAYOUT.learnedSkillsOffset + i * 4, id, true); });
   Object.entries(enemyFlags).forEach(([i, flags]) => { view.setUint32(recordOffset(i), flags, true); });
   Object.entries(defeated).forEach(([i, count]) => { view.setUint32(recordOffset(i) + 4, count, true); });
   return bytes;

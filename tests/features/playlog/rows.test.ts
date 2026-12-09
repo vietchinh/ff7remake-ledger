@@ -1,17 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BATTLE_REPORTS } from "../src/data/battle-reports.ts";
-import { COLOSSEUM_COURSES } from "../src/data/colosseum.ts";
-import { MANUSCRIPTS } from "../src/data/manuscripts.ts";
-import { MUSIC_DISCS } from "../src/data/music-discs.ts";
-import { ODD_JOBS } from "../src/data/odd-jobs.ts";
-import { WEAPONS } from "../src/data/weapons.ts";
-import { ITEM_HINTS } from "../src/hints.ts";
-import {
-  buildPlayLogReport, inventoryCounts, isStoryFlagSet, requireSlotSave,
-  type PlayLogReport, type PlayLogRow,
-} from "../src/playlog-report.ts";
-import { SAVE_LAYOUT } from "../src/save-format.ts";
+import { chapterLabel, isStoryFlagSet, requireSlotSave } from "../../../src/core/save.ts";
+import { PLAYLOG_LAYOUT } from "../../../src/features/playlog/catalogue.ts";
+import { BATTLE_REPORTS } from "../../../src/features/playlog/data/battle-reports.ts";
+import { COLOSSEUM_COURSES } from "../../../src/features/playlog/data/colosseum.ts";
+import { ITEM_HINTS } from "../../../src/features/playlog/data/hints.ts";
+import { MANUSCRIPTS } from "../../../src/features/playlog/data/manuscripts.ts";
+import { MUSIC_DISCS } from "../../../src/features/playlog/data/music-discs.ts";
+import { ODD_JOBS } from "../../../src/features/playlog/data/odd-jobs.ts";
+import { WEAPONS } from "../../../src/features/playlog/data/weapons.ts";
+import { buildPlayLogReport, inventoryCounts, type PlayLogReport, type PlayLogRow } from "../../../src/features/playlog/report.ts";
+import { makeSlotSave } from "../../fixtures/slot-save.ts";
 
 interface SaveContents {
   readonly flags?: readonly number[];
@@ -22,22 +21,18 @@ interface SaveContents {
 
 // A blank slot save with the given story flags set and inventory entries.
 function makeSave({ flags = [], items = [], areaByte = 9 }: SaveContents = {}): Uint8Array {
-  const bytes = new Uint8Array(SAVE_LAYOUT.size);
-  bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
-  bytes[SAVE_LAYOUT.versionOffset] = SAVE_LAYOUT.version;
-  bytes[SAVE_LAYOUT.areaOffset] = areaByte;
-  flags.forEach((flag) => {
-    const offset = SAVE_LAYOUT.storyFlagsOffset + (flag >> 3);
-    bytes[offset] = (bytes[offset] ?? 0) | (1 << (flag & 7));
-  });
+  const bytes = makeSlotSave({ flags, areaByte });
   const view = new DataView(bytes.buffer);
   items.forEach(([id, count], i) => {
-    const entry = SAVE_LAYOUT.inventoryOffset + i * SAVE_LAYOUT.inventoryEntrySize;
+    const entry = PLAYLOG_LAYOUT.inventoryOffset + i * PLAYLOG_LAYOUT.inventoryEntrySize;
     view.setUint32(entry + 8, id, true);
     view.setUint32(entry + 12, count, true);
   });
   return bytes;
 }
+
+/** The chapter badge the page shell shows for this save. */
+const labelOf = (bytes: Uint8Array): string | null => chapterLabel(requireSlotSave(bytes));
 
 type RowOf<Row, Id> = Row extends { readonly id: infer RowId } ? (Id extends RowId ? Row : never) : never;
 
@@ -131,27 +126,28 @@ test("manuscripts: done is the summed quantity, like the game's count (not disti
 
 test("INTERmission saves (area byte >= 20) get a notice instead of main-game rows", () => {
   [20, 21, 22].forEach((areaByte) => {
-    const report = buildPlayLogReport(makeSave({ areaByte, flags: REPORTS_1_TO_19 }));
-    assert.deepEqual(report, { story: "intermission", chapterLabel: "INTERmission", rows: [] });
+    const save = makeSave({ areaByte, flags: REPORTS_1_TO_19 });
+    assert.deepEqual(buildPlayLogReport(save), { story: "intermission", rows: [] });
+    assert.equal(labelOf(save), "INTERmission");
   });
 });
 
 test("a main-game save whose area byte is 20+ is still main game when a chapter-started flag is set", () => {
-  const report = buildPlayLogReport(makeSave({ areaByte: 20, flags: [813] }));
-  assert.equal(report.story, "main");
-  assert.equal(report.chapterLabel, "Chapter 14");
+  const save = makeSave({ areaByte: 20, flags: [813] });
+  assert.equal(buildPlayLogReport(save).story, "main");
+  assert.equal(labelOf(save), "Chapter 14");
 });
 
 test("chapter label: a Chapter Select replay is read from the chapter-started flag, not the area byte", () => {
   // A real Chapter 14 replay save had byte 8 (the Chapter 8/9/14 area) and flag 800 + 13.
-  assert.equal(buildPlayLogReport(makeSave({ areaByte: 8, flags: [813] })).chapterLabel, "Chapter 14");
-  assert.equal(buildPlayLogReport(makeSave({ areaByte: 8, flags: [800] })).chapterLabel, "Chapter 1");
+  assert.equal(labelOf(makeSave({ areaByte: 8, flags: [813] })), "Chapter 14");
+  assert.equal(labelOf(makeSave({ areaByte: 8, flags: [800] })), "Chapter 1");
 });
 
 test("chapter label: main-game chapters only", () => {
-  assert.equal(buildPlayLogReport(makeSave({ areaByte: 0 })).chapterLabel, "Chapter 1");
-  assert.equal(buildPlayLogReport(makeSave({ areaByte: 17 })).chapterLabel, "Chapter 18");
-  assert.equal(buildPlayLogReport(makeSave({ areaByte: 18 })).chapterLabel, null);
+  assert.equal(labelOf(makeSave({ areaByte: 0 })), "Chapter 1");
+  assert.equal(labelOf(makeSave({ areaByte: 17 })), "Chapter 18");
+  assert.equal(labelOf(makeSave({ areaByte: 18 })), null);
   assert.equal(buildPlayLogReport(makeSave({ areaByte: 18 })).story, "main");
 });
 

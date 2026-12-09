@@ -2,18 +2,17 @@
 // save's answers stay marked, and nothing unreached is ever marked.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildChoiceReport, buildFullMap } from "../src/choice-report.ts";
-import { CHAPTERS } from "../src/data/catalogue.ts";
-import { installDocumentShim, renderedText } from "./dom-shim.ts";
+import { buildChoiceReport, buildFullMap } from "../../../src/features/choices/report.ts";
+import { CHAPTERS } from "../../../src/features/choices/catalogue.ts";
+import { installDocumentShim, renderedText } from "../../fixtures/dom-shim.ts";
 import { allEntries, asChoice, CH3_ALL_JOBS_CLEARED, makeSave, started, visitedUpTo } from "./save-fixtures.ts";
 
 installDocumentShim();
-const { renderReport } = await import("../src/view.ts");
+const { renderReport } = await import("../../../src/features/choices/view.ts");
 
 const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : (a > b ? 1 : 0));
 const sortedIds = (entries: readonly { readonly id: string }[]): string[] => entries.map((entry) => entry.id).toSorted(byCodeUnit);
 const catalogueIds = sortedIds(CHAPTERS.flatMap((chapter) => chapter.entries));
-const FILE = { name: "ff7remake000.sav", modifiedText: "today" };
 
 // Early Chapter 4: Chapter 3 done with Tifa's scene answered "sporty", two jobs finished.
 const EARLY = makeSave([...visitedUpTo(4), started(4), 7002, 7003, 7004, 7005, ...CH3_ALL_JOBS_CLEARED, 7063]);
@@ -56,21 +55,21 @@ test("full map without a save: everything listed, nothing marked", () => {
   assert.equal(report.fromSave, false);
   assert.deepEqual(sortedIds(allEntries(report)), catalogueIds);
   assert.ok(allEntries(report).every((entry) => !entry.reached));
-  const text = renderedText(renderReport(report, null));
+  const text = renderedText(renderReport(report));
   assert.match(text, /Load a save to mark your answers/);
   assert.doesNotMatch(text, /\(your answer\)|\(yes\)/);
   assert.match(text, /Not reached/);
 });
 
 test("rendered with a save: unreached chapters carry a Not reached badge, one answer marked", () => {
-  const text = renderedText(renderReport(buildChoiceReport(EARLY, { showAll: true }), FILE));
+  const text = renderedText(renderReport(buildChoiceReport(EARLY, { showAll: true })));
   assert.match(text, /Showing every choice/);
   assert.match(text, /Chapter 8[\s\S]*Not reached/);
   assert.equal(text.split("(your answer)").length - 1, 1);
 });
 
 test("rendered ahead of Chapter 14: counts are labelled 'so far'", () => {
-  const text = renderedText(renderReport(buildChoiceReport(EARLY, { showAll: true }), FILE));
+  const text = renderedText(renderReport(buildChoiceReport(EARLY, { showAll: true })));
   assert.match(text, /Your save so far: Tifa \(Tifa's odd jobs cleared in Chapter 3: 6/);
   assert.doesNotMatch(text, /Plan a different visitor|If you play Chapter 14 now/);
 });

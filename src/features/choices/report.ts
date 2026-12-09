@@ -8,7 +8,8 @@
 // The one exception is opt-in: with { showAll: true } (the page's "Show every
 // choice" switch) every catalogued chapter and entry is included, and what the
 // save hasn't reached is flagged `reached: false` with nothing marked.
-import { CHAPTER_COUNT, PROGRESS_FLAGS, SAVE_LAYOUT } from "./save-format.ts";
+import { CHAPTER_COUNT, PROGRESS_FLAGS } from "../../core/save-format.ts";
+import { isGameCleared, requireSlotSave, startedChapter, storyFlags, type FlagTest } from "../../core/save.ts";
 import {
   CATEGORIES,
   CHAPTER_14_VISITOR,
@@ -20,11 +21,8 @@ import {
   type Flag,
   type TaskEntry,
   type Visitor,
-} from "./data/catalogue.ts";
-import { matchingRule, planAll, type CheckedFirst, type Plan, type VisitorState } from "./chapter14-planner.ts";
-
-/** Whether a story flag is set in the save being read. */
-export type FlagTest = (flag: Flag) => boolean;
+} from "./catalogue.ts";
+import { matchingRule, planAll, type CheckedFirst, type Plan, type VisitorState } from "./planner.ts";
 
 export interface Progress {
   readonly gameCleared: boolean;
@@ -118,39 +116,16 @@ interface Gate {
   readonly showAll: boolean;
 }
 
-export class SaveFormatError extends Error {}
-
-/** Brand for bytes that have been checked to be a slot save. */
-export type SlotSave = Uint8Array & { readonly __slotSave: true };
-
-/** The same bytes, proven to be a slot save; throws SaveFormatError otherwise. */
-export function requireSlotSave(bytes: Uint8Array): SlotSave {
-  const { size, magic, magicOffset } = SAVE_LAYOUT;
-  const found = String.fromCodePoint(...bytes.subarray(magicOffset, magicOffset + magic.length));
-  if (found !== magic || bytes.length !== size) {
-    throw new SaveFormatError(
-      "This isn't an FF7 Remake Intergrade PC slot save. Choose an ff7remake0NN.sav file, " +
-        "not ff7remakecommon.sav or ff7remakedevice.sav.",
-    );
-  }
-  return bytes as SlotSave;
-}
-
-export function storyFlagReader(bytes: Uint8Array): FlagTest {
-  return (flag) => (((bytes[SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)] ?? 0) >> (flag & 7)) & 1) === 1;
-}
-
 const chapterNumbers = Array.from({ length: CHAPTER_COUNT }, (_, index) => index + 1);
 
 // Visited flags follow the current timeline (Chapter Select rewinds them), but
 // Chapter Select only exists after the ending, so a cleared game has reached
 // every chapter.
 export function progress(isSet: FlagTest): Progress {
-  const gameCleared = isSet(PROGRESS_FLAGS.gameCleared);
+  const gameCleared = isGameCleared(isSet);
   const visited = (n: number): boolean => isSet(PROGRESS_FLAGS.chapterVisitedFirst + n - 1);
   const reached = chapterNumbers.filter((n) => gameCleared || visited(n));
-  const current = chapterNumbers.find((n) => isSet(PROGRESS_FLAGS.chapterStartedFirst + n - 1)) ?? null;
-  return { gameCleared, reached, current };
+  return { gameCleared, reached, current: startedChapter(isSet) };
 }
 
 const reachedWhen = (entry: ChoiceEntry): readonly Flag[] =>
@@ -291,7 +266,7 @@ function reportFromFlags(isSet: FlagTest, { showAll = false, fromSave = true }: 
 
 /** @param bytes the whole save file */
 export function buildChoiceReport(bytes: Uint8Array, options?: ReportOptions): ChoiceReport {
-  return reportFromFlags(storyFlagReader(requireSlotSave(bytes)), options);
+  return reportFromFlags(storyFlags(requireSlotSave(bytes)), options);
 }
 
 /** The whole map with nothing marked, for browsing without a save (spoilers). */

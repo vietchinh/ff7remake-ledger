@@ -3,34 +3,12 @@
 // and data tables in memory; each row was checked against the values the
 // in-game Play Log screen rendered (2026-12-06 and 2026-12-08).
 
-export const SAVE_LAYOUT = Object.freeze({
-  size: 9_434_752,
-  magic: "RESD",
-  magicOffset: 0x10,
-  // The game's flag reader returns false for every flag unless this uint32 is 7
-  // (it compares the save's version, GameInstance+0x890, against 7).
-  versionOffset: 0x20,
-  version: 7,
-  // Byte 0x28 follows where the save was made rather than the chapter: it
-  // matches chapter - 1 in most places, but 31 saves showed Chapters 8, 9
-  // and a replayed 14 all at 8, Chapters 16-18 all at 16, and Chapter Select
-  // never changing it on its own. So the chapter being played is read from the
-  // "chapter started" story flags below; this byte is only the fallback.
-  areaOffset: 0x28,
-  // Story flags 800-817: one per chapter (chapter n = 800 + n - 1), set only
-  // for the chapter currently being played, replays included.
-  chapterStartedFirstFlag: 800,
-  // Area bytes from here on would be past the main game: the Chapter table's
-  // INTERmission rows have ids 22 / 23 (bytes 21 / 22), and ids 20 / 21 are
-  // placeholders. Inferred from the table only; no INTERmission save has been
-  // seen yet, and the byte follows the save area, so it's used together with
-  // "no main-game chapter-started flag".
-  firstIntermissionAreaByte: 20,
+// Offsets only the Play Log reads; the shared ones are in core/save-format.ts.
+export const PLAYLOG_LAYOUT = Object.freeze({
   learnedSkillsOffset: 0x425f0, // up to 100 x uint32 skill IDs, 0-terminated
   learnedSkillsCapacity: 100,
   enemyRecordsOffset: 0x42f94, // one 8-byte record per enemy book index
   enemyRecordSize: 8,
-  storyFlagsOffset: 0x42780, // story flag n = byte offset + n/8, bit n%8
   inventoryOffset: 0x34dd0, // 0x800 entries of 0x18 bytes: uint32 item ID at +8, uint32 count at +0xc
   inventoryCapacity: 0x800,
   inventoryEntrySize: 0x18,

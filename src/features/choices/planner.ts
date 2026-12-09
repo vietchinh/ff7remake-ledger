@@ -3,7 +3,7 @@
 // record (its odd-job count, or who Cloud checked on first). The visitor is
 // then decided from whatever the save holds when Chapter 14 starts. For each
 // visitor this finds the fewest chapters to replay, and what to do in each.
-import { CHAPTER_14_VISITOR, type Visitor, type VisitorRule } from "./data/catalogue.ts";
+import { CHAPTER_14_VISITOR, type Visitor, type VisitorRule } from "./catalogue.ts";
 
 /** Who Cloud checked on first in the Chapter 10 sewers, if anyone yet. */
 export type CheckedFirst = "aerith" | "tifa" | null;

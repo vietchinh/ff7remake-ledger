@@ -1,52 +1,15 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
-import type { CharacterReport, DressReport, Upcoming } from "./dress-report.ts";
-import { DRESS_SLOTS } from "./save-format.ts";
-import type { Dress } from "./save-format.ts";
+import { el, svgIcon, type ElementOptions } from "../../core/dom.ts";
+import type { CharacterReport, DressReport, Upcoming } from "./report.ts";
+import { DRESS_SLOTS } from "./catalogue.ts";
+import type { Dress } from "./catalogue.ts";
 
-/** The loaded file as the summary shows it; main.ts formats the date so this module stays clock- and locale-free. */
-export interface FileInfo {
-  readonly name: string;
-  readonly modifiedText: string;
-}
-
-interface ElementOptions {
-  readonly className?: string;
-  readonly text?: string;
-  readonly attrs?: Readonly<Record<string, string>>;
-}
-
-const SVG_NS = "http://www.w3.org/2000/svg";
 const ICON_PATHS = {
   check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
   pending: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z",
 } as const;
-type IconName = keyof typeof ICON_PATHS;
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  { className, text, attrs }: ElementOptions = {},
-  children: readonly (Node | string)[] = [],
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  const attributes = Object.entries(attrs ?? {});
-  for (const [name, value] of attributes) node.setAttribute(name, value);
-  node.append(...children);
-  return node;
-}
-
-function icon(name: IconName): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", "size-5");
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", ICON_PATHS[name]);
-  path.setAttribute("fill", "currentColor");
-  svg.append(path);
-  return svg;
-}
+const icon = (name: keyof typeof ICON_PATHS): SVGSVGElement => svgIcon(ICON_PATHS[name], "size-5");
 
 function progressRing(owned: number, total: number): HTMLDivElement {
   const ring = el("div", {
@@ -139,20 +102,23 @@ const COLLECTING_TIP: ElementOptions = {
   text: "Tip: set Chapter 3 and Chapter 8 first, then one Chapter 9 clear can give all three. A choice only counts once its chapter is cleared.",
 };
 
-function summaryHeader(report: DressReport, file: FileInfo): HTMLDivElement {
+// The file name, save time and chapter are the page shell's; this is the dresses' own summary.
+function summaryHeader(report: DressReport): HTMLDivElement {
   return el("div", { className: "flex flex-wrap items-end justify-between gap-x-4 gap-y-1" }, [
     el("div", {}, [
-      el("p", { className: "text-sm text-base-content/60", text: `${file.name} · saved ${file.modifiedText}` }),
       el("h2", { className: "text-xl font-semibold tracking-tight", text: `${String(report.ownedTotal)} of ${String(DRESS_TOTAL)} dresses collected` }),
     ]),
-    el("span", { className: "badge badge-secondary", text: `Chapter ${String(report.chapter)}` }),
     el("div", { className: "basis-full" }, [el("p", report.ownedTotal === DRESS_TOTAL ? ALL_COLLECTED : COLLECTING_TIP)]),
   ]);
 }
 
-export function renderReport(report: DressReport, file: FileInfo): HTMLDivElement[] {
+export function renderReport(report: DressReport): HTMLDivElement[] {
   return [
-    summaryHeader(report, file),
+    summaryHeader(report),
     el("div", { className: "grid gap-4 md:grid-cols-3" }, report.characters.map((character) => characterCard(character))),
   ];
 }
+
+/** Shown before a save is loaded. */
+export const renderEmptyState = (): HTMLParagraphElement[] =>
+  [el("p", { className: "text-base-content/70", text: "Load a save to see which of the nine Wall Market dresses you have and which you still need." })];

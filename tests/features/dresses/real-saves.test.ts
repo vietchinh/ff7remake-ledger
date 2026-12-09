@@ -4,8 +4,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { buildDressReport, SaveFormatError } from "../src/dress-report.ts";
-import { SAVE_LAYOUT } from "../src/save-format.ts";
+import { CHAPTER_COUNT } from "../../../src/core/save-format.ts";
+import { currentChapter, requireSlotSave, SaveFormatError } from "../../../src/core/save.ts";
+import { buildDressReport } from "../../../src/features/dresses/report.ts";
 
 const saveDirectory = process.env["FF7R_SAVE_DIR"] ?? "";
 const skip = saveDirectory === "" ? "FF7R_SAVE_DIR is not set" : false;
@@ -23,9 +24,11 @@ test("every real slot save gives a plausible report", { skip }, async () => {
   const names = await saveNames(SLOT_SAVE);
   assert.ok(names.length > 0, "no ff7remakeNNN.sav files in FF7R_SAVE_DIR");
   for (const name of names) {
-    const report = buildDressReport(await readSave(name));
+    const bytes = await readSave(name);
+    const report = buildDressReport(bytes);
+    const chapter = currentChapter(requireSlotSave(bytes)) ?? 0;
     assert.ok(report.ownedTotal >= 0 && report.ownedTotal <= 9, `${name}: ownedTotal ${String(report.ownedTotal)}`);
-    assert.ok(report.chapter >= 1 && report.chapter <= SAVE_LAYOUT.chapterCount, `${name}: chapter ${String(report.chapter)}`);
+    assert.ok(chapter >= 1 && chapter <= CHAPTER_COUNT, `${name}: chapter ${String(chapter)}`);
   }
 });
 

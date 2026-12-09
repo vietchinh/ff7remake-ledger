@@ -1,17 +1,8 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
-import type { EnemyItem, EnemyRow, EnemySkillItem, EnemySkillsRow, PlayLogItem, PlayLogReport, PlayLogRow } from "./playlog-report.ts";
-import { BATTLE_LOG_ENTRIES, ENEMY_SKILL_PREREQUISITE, type BattleLogEntryId } from "./save-format.ts";
+import { el, svgIcon, type Child } from "../../core/dom.ts";
+import type { EnemyItem, EnemyRow, EnemySkillItem, EnemySkillsRow, PlayLogItem, PlayLogReport, PlayLogRow } from "./report.ts";
+import { BATTLE_LOG_ENTRIES, ENEMY_SKILL_PREREQUISITE, type BattleLogEntryId } from "./catalogue.ts";
 
-/** A child of a built node: a node, or text ("" adds an empty text node, as Node.append does). */
-export type Child = Node | string;
-
-export interface ElOptions {
-  readonly className?: string;
-  readonly text?: string;
-  readonly attrs?: Readonly<Record<string, string>>;
-}
-
-const SVG_NS = "http://www.w3.org/2000/svg";
 const ICON_PATHS = {
   check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
   pending: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z",
@@ -19,28 +10,7 @@ const ICON_PATHS = {
   expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
 } as const;
 
-export function el<Tag extends keyof HTMLElementTagNameMap>(
-  tag: Tag, { className, text, attrs }: ElOptions = {}, children: readonly Child[] = [],
-): HTMLElementTagNameMap[Tag] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  Object.entries(attrs ?? {}).forEach(([name, value]) => { node.setAttribute(name, value); });
-  node.append(...children);
-  return node;
-}
-
-function icon(name: keyof typeof ICON_PATHS, className: string): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", className);
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", ICON_PATHS[name]);
-  path.setAttribute("fill", "currentColor");
-  svg.append(path);
-  return svg;
-}
+const icon = (name: keyof typeof ICON_PATHS, className: string): SVGSVGElement => svgIcon(ICON_PATHS[name], className);
 
 const srOnly = (text: string): HTMLSpanElement => el("span", { className: "sr-only", text });
 
@@ -327,10 +297,25 @@ function rowDetails(row: PlayLogRow): HTMLElement {
   return itemsDetails(row.items);
 }
 
+interface TabLink {
+  readonly href: string;
+  readonly text: string;
+}
+
+// Rows another tab covers in depth link to it (the app's hash routes).
+function rowLinks(row: PlayLogRow): TabLink[] {
+  if (row.id.startsWith("dresses-")) return [{ href: "#/dresses", text: "See the Outfits tab" }];
+  if (row.id === "chapter-14") return [{ href: "#/choices", text: "See the Choices tab" }];
+  return [];
+}
+
+const tabLink = ({ href, text }: TabLink): HTMLParagraphElement =>
+  el("p", { className: "mt-2 text-sm" }, [el("a", { className: "link link-primary", text, attrs: { href } })]);
+
 function playLogRow(row: PlayLogRow): HTMLDetailsElement {
   return el("details", { className: ROW_CLASS }, [
     rowSummary(row),
-    el("div", { className: "collapse-content @container" }, [rowDetails(row)]),
+    el("div", { className: "collapse-content @container" }, [rowDetails(row), ...rowLinks(row).map((link) => tabLink(link))]),
   ]);
 }
 
@@ -359,20 +344,12 @@ function intermissionNotice(): HTMLDivElement {
   ]);
 }
 
-/** The file the report was read from, as shown above it. */
-export interface FileInfo {
-  readonly name: string;
-  /** Its modification time, already formatted for the reader's locale. */
-  readonly modifiedText: string;
-}
-
-export function renderReport(report: PlayLogReport, file: FileInfo): Child[] {
+/** The Play Log; the file name, save time and chapter are the page shell's. */
+export function renderReport(report: PlayLogReport): Child[] {
   return [
-    el("h2", { className: "sr-only", text: `Play Log from ${file.name}`, attrs: { id: "results-heading" } }),
-    el("div", { className: "flex flex-wrap items-end justify-between gap-x-4 gap-y-1" }, [
-      el("p", { className: "text-sm text-base-content/70", text: `${file.name}, saved ${file.modifiedText}` }),
-      report.chapterLabel ? el("span", { className: "badge badge-secondary", text: report.chapterLabel }) : "",
-    ]),
     report.story === "intermission" ? intermissionNotice() : el("div", { className: "playlog-grid grid items-start gap-2 lg:grid-cols-2" }, playLogSections(report.rows)),
   ];
 }
+
+/** Shown before a save is loaded. */
+export const renderEmptyState = (): Child[] => [el("p", { className: "text-base-content/70", text: "Load a save to see its Play Log and what's still missing." })];

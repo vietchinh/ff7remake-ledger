@@ -1,33 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  buildDressReport,
-  SaveFormatError,
-  seenDressFlag,
-  selectedChoice,
-  upcomingOutcome,
-} from "../src/dress-report.ts";
-import { AERITH_RANK_FLAGS, SAVE_LAYOUT, TIFA_COSTUME_FLAGS } from "../src/save-format.ts";
+import { SAVE_LAYOUT } from "../../../src/core/save-format.ts";
+import { requireSlotSave, SaveFormatError, storyFlags } from "../../../src/core/save.ts";
+import { AERITH_RANK_FLAGS, TIFA_COSTUME_FLAGS } from "../../../src/features/dresses/catalogue.ts";
+import { buildDressReport, seenDressFlag, selectedChoice, upcomingOutcome } from "../../../src/features/dresses/report.ts";
+import { makeSlotSave } from "../../fixtures/slot-save.ts";
 
 const CLOUD = 0, TIFA = 1, AERITH = 2;
 
-interface FakeSave {
-  readonly chapter?: number;
-  readonly flags?: readonly number[];
-}
-
-function setStoryFlag(bytes: Uint8Array, flag: number): void {
-  const offset = SAVE_LAYOUT.storyFlagsOffset + (flag >> 3);
-  bytes[offset] = (bytes[offset] ?? 0) | (1 << (flag & 7));
-}
-
-function makeSave({ chapter = 9, flags = [] }: FakeSave = {}): Uint8Array {
-  const bytes = new Uint8Array(SAVE_LAYOUT.size);
-  bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
-  bytes[SAVE_LAYOUT.areaOffset] = chapter - 1;
-  for (const flag of flags) setStoryFlag(bytes, flag);
-  return bytes;
-}
+const makeSave = (flags: readonly number[] = []): Uint8Array => makeSlotSave({ flags, areaByte: 8 });
+const flagsOf = (bytes: Uint8Array) => storyFlags(requireSlotSave(bytes));
 
 test("dress flags interleave characters across slots (stfSeeChangeCloth_00.._08 = bits 150..158)", () => {
   assert.equal(seenDressFlag(CLOUD, 0), 150);
@@ -43,12 +25,9 @@ test("rejects files that are not slot saves", () => {
 });
 
 test("reports owned dresses per character (matches the user's 2/3 save)", () => {
-  const save = makeSave({
-    flags: [seenDressFlag(CLOUD, 1), seenDressFlag(CLOUD, 2), seenDressFlag(TIFA, 0), seenDressFlag(TIFA, 2),
-      seenDressFlag(AERITH, 1), seenDressFlag(AERITH, 2)],
-  });
+  const save = makeSave([seenDressFlag(CLOUD, 1), seenDressFlag(CLOUD, 2), seenDressFlag(TIFA, 0), seenDressFlag(TIFA, 2),
+    seenDressFlag(AERITH, 1), seenDressFlag(AERITH, 2)]);
   const report = buildDressReport(save);
-  assert.equal(report.chapter, 9);
   assert.equal(report.ownedTotal, 6);
   assert.deepEqual(report.characters.map((c) => c.owned), [
     [false, true, true], [true, false, true], [false, true, true],
@@ -56,14 +35,14 @@ test("reports owned dresses per character (matches the user's 2/3 save)", () => 
 });
 
 test("current choices map to dress slots: Tifa Costume2 -> slot 1, Aerith rank C -> slot 0", () => {
-  const save = makeSave({ flags: [TIFA_COSTUME_FLAGS[1], AERITH_RANK_FLAGS[0]] });
-  assert.equal(selectedChoice(save, TIFA_COSTUME_FLAGS), 1);
-  assert.equal(selectedChoice(save, AERITH_RANK_FLAGS), 0);
+  const isSet = flagsOf(makeSave([TIFA_COSTUME_FLAGS[1], AERITH_RANK_FLAGS[0]]));
+  assert.equal(selectedChoice(isSet, TIFA_COSTUME_FLAGS), 1);
+  assert.equal(selectedChoice(isSet, AERITH_RANK_FLAGS), 0);
 });
 
 test("no choice made yet, or contradictory flags, means undecided", () => {
-  assert.equal(selectedChoice(makeSave(), TIFA_COSTUME_FLAGS), null);
-  assert.equal(selectedChoice(makeSave({ flags: TIFA_COSTUME_FLAGS.slice(0, 2) }), TIFA_COSTUME_FLAGS), null);
+  assert.equal(selectedChoice(flagsOf(makeSave()), TIFA_COSTUME_FLAGS), null);
+  assert.equal(selectedChoice(flagsOf(makeSave(TIFA_COSTUME_FLAGS.slice(0, 2))), TIFA_COSTUME_FLAGS), null);
 });
 
 test("upcoming outcome compares the chosen slot with owned dresses", () => {
@@ -73,20 +52,19 @@ test("upcoming outcome compares the chosen slot with owned dresses", () => {
 });
 
 test("Cloud's outcome is decided in-chapter; Tifa/Aerith follow their choice flags", () => {
-  const save = makeSave({ flags: [seenDressFlag(TIFA, 2), TIFA_COSTUME_FLAGS[2], AERITH_RANK_FLAGS[1]] });
+  const save = makeSave([seenDressFlag(TIFA, 2), TIFA_COSTUME_FLAGS[2], AERITH_RANK_FLAGS[1]]);
   assert.deepEqual(buildDressReport(save).characters.map((c) => c.upcoming), ["in-chapter", "owned", "new"]);
 });
 
 test("a save with all nine flags owns every dress", () => {
   const all = Array.from({ length: 9 }, (_, index) => 150 + index);
-  const report = buildDressReport(makeSave({ flags: all }));
+  const report = buildDressReport(makeSave(all));
   assert.equal(report.ownedTotal, 9);
   assert.ok(report.characters.every((c) => c.owned.every(Boolean)));
 });
 
-test("chapter: a Chapter Select replay is read from the chapter-started flag, not the area byte", () => {
-  // A real Chapter 14 replay save had byte 8 (the Chapter 8/9/14 area) and flag 800 + 13.
-  assert.equal(buildDressReport(makeSave({ chapter: 9, flags: [813] })).chapter, 14);
-  assert.equal(buildDressReport(makeSave({ chapter: 9 })).chapter, 9);
-  assert.equal(buildDressReport(makeSave({ chapter: 5 })).chapter, 5);
+test("rejects slot saves whose format version isn't 7 (the shared reader; the dress tracker used to accept them)", () => {
+  const save = makeSave();
+  new DataView(save.buffer).setUint32(SAVE_LAYOUT.versionOffset, 8, true);
+  assert.throws(() => buildDressReport(save), SaveFormatError);
 });

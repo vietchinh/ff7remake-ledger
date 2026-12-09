@@ -6,22 +6,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { buildPlayLogReport, type PlayLogReport } from "../src/playlog-report.ts";
-import { carve, parseFixture, rebuild } from "./save-fixture.ts";
+import { chapterLabel, requireSlotSave } from "../../../src/core/save.ts";
+import { buildPlayLogReport, type PlayLogReport } from "../../../src/features/playlog/report.ts";
+import { carve, parseFixture, rebuild } from "../../fixtures/save-fixture.ts";
 
 const IN_GAME = [
   "19/20", "11/11", "6/15", "26/26", "111/115", "92/115", "3/4", "13/56", "31/31", "24/24",
   "3/3", "3/3", "3/3", "1/3", "1/18",
 ];
-const FIXTURE = parseFixture(readFileSync(new URL("fixtures/real-save.json", import.meta.url), "utf8"));
-const SAVE = new URL("../test-saves/ff7remake011-2026-12-07.sav", import.meta.url);
+const FIXTURE = parseFixture(readFileSync(new URL("../../fixtures/real-save.json", import.meta.url), "utf8"));
+const SAVE = new URL("../../../test-saves/ff7remake011-2026-12-07.sav", import.meta.url);
 const summaries = (report: PlayLogReport): string[] => report.rows.map((row) => `${String(row.done)}/${String(row.total)}`);
 
 test("real-save fixture matches the in-game Play Log", () => {
-  const report = buildPlayLogReport(rebuild(FIXTURE));
+  const save = rebuild(FIXTURE);
+  const report = buildPlayLogReport(save);
   assert.deepEqual(summaries(report), IN_GAME);
   assert.equal(report.story, "main");
-  assert.equal(report.chapterLabel, "Chapter 10");
+  assert.equal(chapterLabel(requireSlotSave(save)), "Chapter 10");
 });
 
 test("decoding works for a Uint8Array view with a non-zero (unaligned) byteOffset", () => {

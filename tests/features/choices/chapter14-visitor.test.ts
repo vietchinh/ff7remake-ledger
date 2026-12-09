@@ -1,14 +1,14 @@
 // The Chapter 14 visitor rule, as read from the game's data: one case per rule.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildChoiceReport, buildFullMap, chapter14Visitor, storyFlagReader, type ChoiceReport, type Explanation, type Yours } from "../src/choice-report.ts";
-import { planAll, visitorOf, type CheckedFirst, type JobsStep, type Plan, type Step, type VisitorState } from "../src/chapter14-planner.ts";
-import { CHAPTER_14_VISITOR, type Flag, type Visitor } from "../src/data/catalogue.ts";
-import { PROGRESS_FLAGS } from "../src/save-format.ts";
-import { asChoice, defined, findEntry, makeSave, started, visitedUpTo } from "./save-fixtures.ts";
+import { buildChoiceReport, buildFullMap, chapter14Visitor, type ChoiceReport, type Explanation, type Yours } from "../../../src/features/choices/report.ts";
+import { planAll, visitorOf, type CheckedFirst, type JobsStep, type Plan, type Step, type VisitorState } from "../../../src/features/choices/planner.ts";
+import { CHAPTER_14_VISITOR, type Flag, type Visitor } from "../../../src/features/choices/catalogue.ts";
+import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
+import { asChoice, defined, findEntry, flagsOf, makeSave, started, visitedUpTo } from "./save-fixtures.ts";
 
 const { tifaJobs, aerithJobs, checkedFirst } = CHAPTER_14_VISITOR;
-const visitor = (flags: readonly Flag[]): Yours => chapter14Visitor(storyFlagReader(makeSave(flags)));
+const visitor = (flags: readonly Flag[]): Yours => chapter14Visitor(flagsOf(makeSave(flags)));
 const jobs = (list: readonly Flag[], n: number): Flag[] => list.slice(0, n);
 
 test("both counts under 3 → Barret (even with a Chapter 10 pick)", () => {

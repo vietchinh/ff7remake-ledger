@@ -2,18 +2,17 @@
 // rules, same marks; plus the Chapter 14 visitor rule in both layouts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildChoiceReport, buildFullMap, type ChoiceReport } from "../src/choice-report.ts";
-import { PROGRESS_FLAGS } from "../src/save-format.ts";
-import { installDocumentShim, renderedText } from "./dom-shim.ts";
+import { buildChoiceReport, buildFullMap, type ChoiceReport } from "../../../src/features/choices/report.ts";
+import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
+import { installDocumentShim, renderedText } from "../../fixtures/dom-shim.ts";
 import { CH3_ALL_JOBS_CLEARED, makeSave, started, visitedUpTo } from "./save-fixtures.ts";
 
-import type { Layout } from "../src/view.ts";
+import type { Layout } from "../../../src/features/choices/view.ts";
 
 installDocumentShim();
-const { renderReport } = await import("../src/view.ts");
+const { renderReport } = await import("../../../src/features/choices/view.ts");
 
-const FILE = { name: "ff7remake000.sav", modifiedText: "today" };
-const text = (report: ChoiceReport, layout: Layout): string => renderedText(renderReport(report, FILE, { layout }));
+const text = (report: ChoiceReport, layout: Layout): string => renderedText(renderReport(report, { layout }));
 const marks = (t: string): number => t.split("(your answer)").length - 1;
 const LAYOUTS: readonly Layout[] = ["dropdowns", "timeline"];
 const NEVER = [/\bsix\b/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i];
@@ -53,7 +52,7 @@ test("the Chapter 14 rule and the save's counts appear with the night-visit choi
 });
 
 test("timeline full map without a save: everything listed, nothing marked", () => {
-  const t = renderedText(renderReport(buildFullMap(), null, { layout: "timeline" }));
+  const t = renderedText(renderReport(buildFullMap(), { layout: "timeline" }));
   assert.equal(marks(t), 0);
   assert.match(t, /Chapter 14/);
   assert.match(t, /Not reached/);
