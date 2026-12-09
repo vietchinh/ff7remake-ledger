@@ -35,9 +35,9 @@ sequenceDiagram
         Note over Main: reportToShow(loaded, showAll.checked)
         Main->>Report: buildChoiceReport(bytes, {showAll})
         Report->>Report: progress(isSet) → reached chapters, current, gameCleared
-        Report->>Plan: ruleIndexOf(state) [via chapter14Visitor]
+        Report->>Plan: matchingRule(state) [via chapter14Visitor]
         opt game cleared (Chapter Select open)
-            Report->>Plan: planAll({tifa, aerith, first})
+            Report->>Plan: planAll(yours)
             Plan-->>Report: Plan[3]
         end
         Report->>Report: gatedEntry(...) per entry, groupByCategory
@@ -81,11 +81,7 @@ flowchart TB
     start(["isSet, showAll, fromSave"]) --> prog["progress(isSet)<br/>gameCleared = bit 1010<br/>reached = chapters with their visited bit (850 + n − 1),<br/>or all 18 if gameCleared<br/>current = chapter with its started bit (800 + n − 1)"]
     prog --> expl["visitorExplanation(isSet, {fromSave, gameCleared})<br/>(once per report, see section 3)"]
     expl --> each["for each chapter in CHAPTERS"]
-    each --> chReached{"chapter in reached?"}
-    chReached -- no --> chAll{"showAll?"}
-    chAll -- no --> dropCh(["left out entirely"])
-    chAll -- yes --> entries
-    chReached -- yes --> entries["for each entry: gatedEntry(entry, isSet, {reached, showAll})"]
+    each --> entries["for each entry: gatedEntry(entry, isSet, {reached, showAll})"]
     entries --> eReached{"chapter reached?"}
     eReached -- no --> fallback
     eReached -- yes --> kind{"entry.kind"}
@@ -107,7 +103,7 @@ flowchart TB
     attach -- no --> group
     withExpl --> group["groupByCategory: catalogue order,<br/>empty categories dropped"]
     group --> empty{"chapter has any category?"}
-    empty -- no --> dropCh2(["chapter dropped"])
+    empty -- no --> dropCh(["chapter dropped<br/>(always, for an unreached chapter without showAll)"])
     empty -- yes --> keep(["ChapterReport"])
 ```
 
@@ -119,7 +115,7 @@ What the rules guarantee:
 
 ## 3. Chapter 14: the visitor rule and the replay planner (UML activity diagram)
 
-`visitorExplanation` in `choice-report.ts`, with `ruleIndexOf` and `planAll` from `chapter14-planner.ts`. The five rules are data in `CHAPTER_14_VISITOR.rules`, checked in order; the first that matches decides.
+`visitorExplanation` in `choice-report.ts`, with `matchingRule` and `planAll` from `chapter14-planner.ts`. The five rules are data in `CHAPTER_14_VISITOR.rules`, checked in order; the first that matches decides.
 
 ```mermaid
 flowchart TB

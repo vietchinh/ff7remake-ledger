@@ -27,7 +27,6 @@ classDiagram
         -loaded : bytes + FileInfo, or null
         -pageElement(id, type) T
         -selectedLayout() Layout
-        -formatDate(timestamp) string
         -reportToShow(save, showAll) ReportAndFile or null
         -render(focus) void
         -showReport(nodes, focus) void
@@ -55,6 +54,7 @@ classDiagram
         -timelineChoice(entry) / timelineTasks(label, tasks) Node
         -choiceParts(entry, answers) Node[]
         -answerList(answers, multiple) / fork(entry) Node
+        -branch(answer, multiple) Node
         -explainNode(explain, reached) Node[]
         -yoursLine(yours, reached, chapterSelect) Node
         -routeLine(yours) Node[]
@@ -78,7 +78,6 @@ classDiagram
         -reportFromFlags(isSet, showAll, fromSave) ChoiceReport
         -gatedEntry(entry, isSet, reached, showAll) EntryView or null
         -notReachedEntry(entry) EntryView
-        -EVALUATORS : choice, task (typed by kind)
         -evaluateChoice / evaluateTask(entry, isSet)
         -chosenAnswers(entry, isSet)
         -firstChecked(isSet) CheckedFirst
@@ -88,9 +87,9 @@ classDiagram
 
     class planner_ts["chapter14-planner.ts"] {
         <<pure functions>>
-        +ruleIndexOf(state) number
+        +matchingRule(state) MatchedRule
         +visitorOf(state) Visitor
-        -matchingRule(state) MatchedRule
+        +JOB_COUNT = 6
         +planFor(target, current) Plan
         +planAll(current) Plan[3]
         -statesAfter(state, replay) State[]
@@ -123,7 +122,8 @@ classDiagram
     index_html ..> app_css : stylesheet
     main_ts ..> choice_report_ts : buildChoiceReport, buildFullMap, requireSlotSave, SaveFormatError
     main_ts ..> view_ts : renderReport
-    choice_report_ts ..> planner_ts : planAll, ruleIndexOf, visitorOf
+    choice_report_ts ..> planner_ts : planAll, matchingRule
+    view_ts ..> planner_ts : JOB_COUNT
     choice_report_ts ..> catalogue_ts : CATEGORIES, CHAPTERS, CHAPTER_14_VISITOR
     choice_report_ts ..> save_format_ts : SAVE_LAYOUT, PROGRESS_FLAGS
     planner_ts ..> catalogue_ts : CHAPTER_14_VISITOR.rules
@@ -154,7 +154,7 @@ This keeps the parts that matter testable. The tests build fake saves in memory 
 
 `npm run check` runs typecheck, lint and test; CI runs it before the build.
 
-The catalogue entries and report entries are discriminated unions on `kind` (`ChoiceEntry | TaskEntry`, `ChoiceView | TaskView`), and the `EVALUATORS` lookup is a mapped type over `kind`, so each evaluator only ever receives its own kind of entry.
+The catalogue entries and report entries are discriminated unions on `kind` (`ChoiceEntry | TaskEntry`, `ChoiceView | TaskView`), and `evaluateEntry` narrows on `kind`, so each evaluator only ever receives its own kind of entry.
 
 ## HTML skeleton (`index.html`)
 

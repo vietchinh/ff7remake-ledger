@@ -17,12 +17,11 @@ import {
   type Chapter,
   type ChoiceEntry,
   type Entry,
-  type EntryKind,
   type Flag,
   type TaskEntry,
   type Visitor,
 } from "./data/catalogue.ts";
-import { planAll, ruleIndexOf, visitorOf, type CheckedFirst, type Plan, type VisitorState } from "./chapter14-planner.ts";
+import { matchingRule, planAll, type CheckedFirst, type Plan, type VisitorState } from "./chapter14-planner.ts";
 
 /** Whether a story flag is set in the save being read. */
 export type FlagTest = (flag: Flag) => boolean;
@@ -201,21 +200,9 @@ function evaluateTask(entry: TaskEntry, isSet: FlagTest): TaskView | null {
     : null;
 }
 
-// One evaluator per entry kind; the mapped type ties each kind's entry to its view.
-interface EntryOfKind { readonly choice: ChoiceEntry; readonly task: TaskEntry }
-interface ViewOfKind { readonly choice: ChoiceView; readonly task: TaskView }
-type Evaluators = { readonly [K in EntryKind]: (entry: EntryOfKind[K], isSet: FlagTest) => ViewOfKind[K] | null };
-
-const EVALUATORS: Evaluators = { choice: evaluateChoice, task: evaluateTask };
-
-function evaluateOfKind<K extends EntryKind>(entry: EntryOfKind[K] & { readonly kind: K }, isSet: FlagTest): ViewOfKind[K] | null {
-  const evaluate: Evaluators[K] = EVALUATORS[entry.kind];
-  return evaluate(entry, isSet);
-}
-
 /** The entry as the player has seen it, or null if not reached. */
 export function evaluateEntry(entry: Entry, isSet: FlagTest): EntryView | null {
-  return evaluateOfKind(entry, isSet);
+  return entry.kind === "choice" ? evaluateChoice(entry, isSet) : evaluateTask(entry, isSet);
 }
 
 const firstChecked = (isSet: FlagTest): CheckedFirst => {
@@ -233,9 +220,9 @@ const firstChecked = (isSet: FlagTest): CheckedFirst => {
 export function chapter14Visitor(isSet: FlagTest): Yours {
   const { tifaJobs, aerithJobs, routeRecord } = CHAPTER_14_VISITOR;
   const state = { tifa: tifaJobs.filter(isSet).length, aerith: aerithJobs.filter(isSet).length, first: firstChecked(isSet) };
-  const rule = ruleIndexOf(state);
+  const { index, rule } = matchingRule(state);
   const route = routeRecord.find(({ flag }) => isSet(flag))?.visitor ?? null;
-  return { ...state, rule, visitor: visitorOf(state), route };
+  return { ...state, rule: index, visitor: rule.visitor, route };
 }
 
 const VISITOR_RULES: readonly RuleText[] = CHAPTER_14_VISITOR.rules.map(({ visitor, text }) => ({ visitor, text }));
@@ -250,9 +237,8 @@ interface ExplanationSource {
 // chapter14Visitor is the only explainer the catalogue names.
 function visitorExplanation(isSet: FlagTest, { fromSave, gameCleared }: ExplanationSource): Explanation {
   const yours = fromSave ? chapter14Visitor(isSet) : null;
-  const chapterSelect = Boolean(yours && gameCleared);
-  const plans = yours && chapterSelect ? planAll({ tifa: yours.tifa, aerith: yours.aerith, first: yours.first }) : null;
-  return { rules: VISITOR_RULES, yours, chapterSelect, plans };
+  const chapterSelect = yours !== null && gameCleared;
+  return { rules: VISITOR_RULES, yours, chapterSelect, plans: chapterSelect ? planAll(yours) : null };
 }
 
 // Spoiler view of an entry the save hasn't reached: every answer, none marked.
@@ -294,8 +280,8 @@ function reportFromFlags(isSet: FlagTest, { showAll = false, fromSave = true }: 
     const entries = chapter.entries.flatMap((entry) => entryReport(entry, gate));
     return { number: chapter.number, title: chapter.title, reached: gate.reached, categories: groupByCategory(entries) };
   };
+  // An unreached chapter without showAll gates every entry out, so it drops here (rule 1).
   const chapters = CHAPTERS
-    .filter((chapter) => showAll || reached.includes(chapter.number))
     .map(chapterReport)
     .filter((chapter) => chapter.categories.length > 0);
   // Many of the chapter being played's flags are only written into the save's

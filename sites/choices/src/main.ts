@@ -37,7 +37,6 @@ const selectedLayout = (): Layout => asLayout(ui.layoutRadios.find((radio) => ra
 let loaded: LoadedSave | null = null;
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-const formatDate = (time: number): string => dateFormat.format(time);
 
 /**
  * What to draw: the save (spoiler-safe or full), the full map without a save,
@@ -87,7 +86,7 @@ async function handleFile(file: File): Promise<void> {
   try {
     // Read into memory only; the file is never stored or sent anywhere.
     const bytes = requireSlotSave(new Uint8Array(await file.arrayBuffer())); // before replacing what's shown
-    loaded = { bytes, file: { name: file.name, modifiedText: formatDate(file.lastModified) } };
+    loaded = { bytes, file: { name: file.name, modifiedText: dateFormat.format(file.lastModified) } };
     ui.dropZone.classList.add("is-compact");
     render({ focus: true });
   } catch (error) {

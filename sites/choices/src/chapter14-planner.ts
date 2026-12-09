@@ -56,7 +56,7 @@ interface Varying {
   readonly otherValues: readonly number[];
 }
 
-interface MatchedRule {
+export interface MatchedRule {
   readonly index: number;
   readonly rule: VisitorRule;
 }
@@ -66,25 +66,26 @@ interface Way {
   readonly state: VisitorState;
 }
 
-const JOB_COUNT = 6;
+/** Odd jobs per person (Tifa in Chapter 3, Aerith in Chapter 8). */
+export const JOB_COUNT = 6;
 const COUNTS = Array.from({ length: JOB_COUNT + 1 }, (_, n) => n);
 const VISITORS: readonly Visitor[] = ["Tifa", "Aerith", "Barret"];
 
 // Replay sets, fewest chapters first.
 const REPLAY_SETS: readonly Replay[] = [[], [3], [8], [10], [3, 8], [3, 10], [8, 10], [3, 8, 10]];
 
-// The first rule that matches. The catalogue's last rule matches every state,
-// so a miss means the catalogue is broken, not the save.
-function matchingRule({ tifa, aerith, first }: VisitorState): MatchedRule {
+/**
+ * The rule that decides a save state (the first that matches) and its index in
+ * CHAPTER_14_VISITOR.rules. The catalogue's last rule matches every state, so a
+ * miss means the catalogue is broken, not the save.
+ */
+export function matchingRule({ tifa, aerith, first }: VisitorState): MatchedRule {
   const { rules } = CHAPTER_14_VISITOR;
   const index = rules.findIndex((rule) => rule.test({ tifa, aerith, aerithFirst: first === "aerith", tifaFirst: first === "tifa" }));
   const rule = rules[index];
   if (rule === undefined) throw new Error("The Chapter 14 visitor rules must end with a rule that matches every state.");
   return { index, rule };
 }
-
-/** Which of the game's rules decides a save state (the first that matches): an index into CHAPTER_14_VISITOR.rules. */
-export const ruleIndexOf = (state: VisitorState): number => matchingRule(state).index;
 
 /** Who visits for this state. */
 export const visitorOf = (state: VisitorState): Visitor => matchingRule(state).rule.visitor;
@@ -139,10 +140,12 @@ function stepsFor(replay: Replay, target: Visitor, state: VisitorState): Step[] 
 }
 
 // The easiest state these replays can reach that gives the target, or undefined.
-const leastEffort = (replay: Replay, target: Visitor, current: VisitorState): VisitorState | undefined =>
-  statesAfter(current, replay)
+function leastEffort(replay: Replay, target: Visitor, current: VisitorState): VisitorState | undefined {
+  const cost = effort(replay);
+  return statesAfter(current, replay)
     .filter((s) => visitorOf(s) === target)
-    .toSorted((a, b) => effort(replay)(a) - effort(replay)(b))[0];
+    .toSorted((a, b) => cost(a) - cost(b))[0];
+}
 
 // This replay set as a way to the target, if it is one.
 function waysWith(replay: Replay, target: Visitor, current: VisitorState): Way[] {

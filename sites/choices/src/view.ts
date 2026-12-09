@@ -1,6 +1,6 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
 import type { AnswerView, CategoryGroup, ChapterReport, ChoiceReport, ChoiceView, EntryView, Explanation, RuleText, TaskStatus, TaskView, Yours } from "./choice-report.ts";
-import type { Plan, Step } from "./chapter14-planner.ts";
+import { JOB_COUNT, type Plan, type Step } from "./chapter14-planner.ts";
 
 export interface ElementOptions {
   readonly className?: string;
@@ -28,12 +28,11 @@ interface Badge {
   readonly className: string;
 }
 
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, { className, text, attrs }: ElementOptions = {}, children: readonly Child[] = []): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, { className, text, attrs: attributes = {} }: ElementOptions = {}, children: readonly Child[] = []): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
-  const attributes = Object.entries(attrs ?? {});
-  for (const [name, value] of attributes) node.setAttribute(name, value);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
   node.append(...children);
   return node;
 }
@@ -112,9 +111,9 @@ function routeLine(yours: Yours): HTMLElement[] {
 
 // "at most 2", "at least 3", "exactly 6": how many odd jobs to clear in a replay.
 function jobRange({ min, max }: { readonly min: number; readonly max: number }): string {
-  if (min === max) return min === 0 ? "none" : (min === 6 ? "every one" : `exactly ${min}`);
+  if (min === max) return min === 0 ? "none" : (min === JOB_COUNT ? "every one" : `exactly ${min}`);
   if (min === 0) return `at most ${max}`;
-  return max === 6 ? `at least ${min}` : `${min} to ${max}`;
+  return max === JOB_COUNT ? `at least ${min}` : `${min} to ${max}`;
 }
 
 const stepText = (step: Step): string =>
@@ -222,15 +221,18 @@ function chapterCard(chapter: ChapterReport): HTMLElement {
 // ---- Timeline layout: one spine down the page, a node per chapter, and each
 // choice drawn as a fork whose taken branch is lit. Chapters fold on click.
 
-function fork(entry: ChoiceView): HTMLElement {
-  return el("div", { className: "fork relative flex w-fit max-w-full flex-wrap gap-x-2 gap-y-3 pt-3 @max-[30rem]:gap-y-2 @max-[30rem]:pt-0", attrs: { role: "list" } }, entry.answers.map(({ label, chosen }) =>
-    el("span", {
-      className: chosen
-        ? "branch is-taken badge badge-primary relative h-auto min-h-8 py-1 font-semibold"
-        : "branch badge badge-outline relative h-auto min-h-8 border-outline py-1 text-base-content/75",
-      attrs: { role: "listitem" },
-    }, chosen ? [label, yourMark(entry.multiple)] : [label])));
-}
+// One answer as a branch of the fork; the taken one is lit.
+const branch = ({ label, chosen }: AnswerView, multiple: boolean): HTMLElement =>
+  el("span", {
+    className: chosen
+      ? "branch is-taken badge badge-primary relative h-auto min-h-8 py-1 font-semibold"
+      : "branch badge badge-outline relative h-auto min-h-8 border-outline py-1 text-base-content/75",
+    attrs: { role: "listitem" },
+  }, chosen ? [label, yourMark(multiple)] : [label]);
+
+const fork = (entry: ChoiceView): HTMLElement =>
+  el("div", { className: "fork relative flex w-fit max-w-full flex-wrap gap-x-2 gap-y-3 pt-3 @max-[30rem]:gap-y-2 @max-[30rem]:pt-0", attrs: { role: "list" } },
+    entry.answers.map((answer) => branch(answer, entry.multiple)));
 
 // One card per step on the spine; a step the save hasn't reached is only outlined.
 const stepClass = (reached: boolean): string =>

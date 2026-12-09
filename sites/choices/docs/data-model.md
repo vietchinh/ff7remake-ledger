@@ -104,7 +104,7 @@ classDiagram
     ChoiceEntry ..> VisitorRuleSet : explain
 ```
 
-`VisitorRule.test` receives `{tifa, aerith, aerithFirst, tifaFirst}`; `ruleIndexOf` builds that from a `State` (below).
+`VisitorRule.test` receives `{tifa, aerith, aerithFirst, tifaFirst}`; `matchingRule` builds that from a `State` (below).
 
 ## Report (UML class diagram)
 
