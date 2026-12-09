@@ -1,5 +1,9 @@
 # FF7R Play Log
 
+**Live page:** https://vietchinh.github.io/ff7r-playlog/
+
+**Also:** [Dress Tracker](https://github.com/vietchinh/ff7r-dress-tracker) · [Choices](https://github.com/vietchinh/ff7r-choices)
+
 Recreates the in-game **Play Log** of FINAL FANTASY VII REMAKE INTERGRADE (PC) from a save file, and shows what you're still missing. Everything runs in your browser and the save is never uploaded.
 
 All 15 rows of the main game's Play Log are shown, in the game's order, with the same `done/total` the game shows. Each row was checked against the values the in-game Play Log rendered for a real save (2026-12-08). The INTERmission rows (Fort Condor, Happy Turtle flyers) are not decoded yet: a save whose chapter byte (`0x28`) is past the main game's chapters (20 or more, the Chapter table's INTERmission rows) gets an "INTERmission saves aren't supported yet" notice instead of rows. Saves whose format version (uint32 at `0x20`) isn't 7 are rejected, as the game ignores their progress.
