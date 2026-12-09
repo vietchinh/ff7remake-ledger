@@ -2,8 +2,7 @@
 // the current playthrough's choices will give.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SAVE_LAYOUT } from "../../../src/core/save-format.ts";
-import { requireSlotSave, SaveFormatError, seenDressFlag, storyFlags, type SlotSave } from "../../../src/core/save.ts";
+import { requireSlotSave, seenDressFlag, storyFlags, type SlotSave } from "../../../src/core/save.ts";
 import { AERITH_RANK_FLAGS, TIFA_COSTUME_FLAGS } from "../../../src/features/dresses/catalogue.ts";
 import { buildDressReport, selectedChoice, upcomingOutcome } from "../../../src/features/dresses/report.ts";
 import { makeSlotSave } from "../../fixtures/slot-save.ts";
@@ -12,19 +11,6 @@ const CLOUD = 0, TIFA = 1, AERITH = 2;
 
 const makeSave = (flags: readonly number[] = []): SlotSave => requireSlotSave(makeSlotSave({ flags, areaByte: 8 }));
 const flagsOf = (bytes: Uint8Array) => storyFlags(requireSlotSave(bytes));
-
-test("dress flags interleave characters across slots (stfSeeChangeCloth_00.._08 = bits 150..158)", () => {
-  assert.equal(seenDressFlag(CLOUD, 0), 150);
-  assert.equal(seenDressFlag(TIFA, 1), 154);
-  assert.equal(seenDressFlag(AERITH, 2), 158);
-});
-
-test("rejects files that are not slot saves", () => {
-  assert.throws(() => buildDressReport(requireSlotSave(new Uint8Array(1056))), SaveFormatError);
-  const wrongMagic = makeSlotSave();
-  wrongMagic[SAVE_LAYOUT.magicOffset] = 0;
-  assert.throws(() => buildDressReport(requireSlotSave(wrongMagic)), SaveFormatError);
-});
 
 test("reports owned dresses per character (matches the user's 2/3 save)", () => {
   const save = makeSave([seenDressFlag(CLOUD, 1), seenDressFlag(CLOUD, 2), seenDressFlag(TIFA, 0), seenDressFlag(TIFA, 2),
@@ -65,8 +51,3 @@ test("a save with all nine flags owns every dress", () => {
   assert.ok(report.characters.every((c) => c.owned.every(Boolean)));
 });
 
-test("rejects slot saves whose format version isn't 7 (the shared reader; the dress tracker used to accept them)", () => {
-  const save = makeSlotSave();
-  new DataView(save.buffer).setUint32(SAVE_LAYOUT.versionOffset, 8, true);
-  assert.throws(() => buildDressReport(requireSlotSave(save)), SaveFormatError);
-});

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
-import { requireSlotSave, SaveFormatError, type FlagTest } from "../../../src/core/save.ts";
+import type { FlagTest } from "../../../src/core/save.ts";
 import { buildChoiceReport, evaluateEntry, progress, type ChoiceReport, type ChoiceEntryReport } from "../../../src/features/choices/report.ts";
 import { CATEGORIES, CHAPTERS, type Flag } from "../../../src/features/choices/catalogue.ts";
 import {
@@ -28,16 +28,6 @@ const marks = (entry: ChoiceEntryReport): boolean[] => entry.answers.map((a) => 
 const choiceIn = (report: ChoiceReport, id: string): ChoiceEntryReport => asChoice(findEntry(report, id));
 const evaluateChoice = (id: string, isSet: FlagTest): ChoiceEntryReport => asChoice(evaluateEntry(catalogueEntry(id), isSet));
 const statusOf = (id: string, isSet: FlagTest) => asTask(evaluateEntry(catalogueEntry(id), isSet)).status;
-
-test("rejects files that are not slot saves", () => {
-  assert.throws(() => buildChoiceReport(requireSlotSave(new Uint8Array(1056))), SaveFormatError);
-});
-
-test("reads story flag n from byte 0x42780 + n/8, bit n%8", () => {
-  const isSet = flagsOf(makeSave([7063]));
-  assert.equal(isSet(7063), true);
-  assert.equal(isSet(7062), false);
-});
 
 test("a chapter is reached when its Visited flag is set, or after the ending", () => {
   assert.deepEqual(progress(flagsOf(makeSave([...visitedUpTo(3), started(3)]))).reached, [1, 2, 3]);

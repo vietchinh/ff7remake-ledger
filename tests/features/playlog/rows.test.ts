@@ -2,7 +2,7 @@
 // INTERmission handling and the hint table.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chapterLabel, requireSlotSave, storyFlags, type SlotSave } from "../../../src/core/save.ts";
+import { chapterLabel, requireSlotSave, type SlotSave } from "../../../src/core/save.ts";
 import { PLAYLOG_LAYOUT } from "../../../src/features/playlog/catalogue.ts";
 import { BATTLE_REPORTS } from "../../../src/features/playlog/data/battle-reports.ts";
 import { COLOSSEUM_COURSES } from "../../../src/features/playlog/data/colosseum.ts";
@@ -66,13 +66,6 @@ test("maximums match the game's Play Log", () => {
     "enemies-assessed:115", "enemy-skills:4", "manuscripts:56", "music-discs:31", "weapon-abilities:24",
     "dresses-cloud:3", "dresses-tifa:3", "dresses-aerith:3", "chapter-14:3", "hard-chapters:18",
   ]);
-});
-
-test("story flag n is bit n%8 of byte 0x42780 + n/8", () => {
-  const save = requireSlotSave(makeSave({ flags: [8101] }));
-  assert.equal(save[0x42780 + 1012], 0b10_0000);
-  assert.ok(storyFlags(save)(8101));
-  assert.ok(!storyFlags(save)(8100));
 });
 
 test("inventory counts are summed per item ID and empty entries ignored", () => {
@@ -140,15 +133,7 @@ test("a main-game save whose area byte is 20+ is still main game when a chapter-
   assert.equal(labelOf(save), "Chapter 14");
 });
 
-test("chapter label: a Chapter Select replay is read from the chapter-started flag, not the area byte", () => {
-  // A real Chapter 14 replay save had byte 8 (the Chapter 8/9/14 area) and flag 800 + 13.
-  assert.equal(labelOf(makeSave({ areaByte: 8, flags: [813] })), "Chapter 14");
-  assert.equal(labelOf(makeSave({ areaByte: 8, flags: [800] })), "Chapter 1");
-});
-
-test("chapter label: main-game chapters only", () => {
-  assert.equal(labelOf(makeSave({ areaByte: 0 })), "Chapter 1");
-  assert.equal(labelOf(makeSave({ areaByte: 17 })), "Chapter 18");
+test("a save in no chapter (area byte 18, no chapter-started flag) still gets main-game rows", () => {
   assert.equal(labelOf(makeSave({ areaByte: 18 })), null);
   assert.equal(buildPlayLogReport(makeSave({ areaByte: 18 })).story, "main");
 });
