@@ -10,11 +10,11 @@ import { buildPlayLogReport, inventoryCounts, isStoryFlagSet } from "../src/play
 import { SAVE_LAYOUT } from "../src/save-format.js";
 
 // A blank slot save with the given story flags set and inventory entries ([id, count]).
-function makeSave({ flags = [], items = [], chapterByte = 9 } = {}) {
+function makeSave({ flags = [], items = [], areaByte = 9 } = {}) {
   const bytes = new Uint8Array(SAVE_LAYOUT.size);
   bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
   bytes[SAVE_LAYOUT.versionOffset] = SAVE_LAYOUT.version;
-  bytes[SAVE_LAYOUT.chapterOffset] = chapterByte;
+  bytes[SAVE_LAYOUT.areaOffset] = areaByte;
   flags.forEach((flag) => { bytes[SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)] |= 1 << (flag & 7); });
   const view = new DataView(bytes.buffer);
   items.forEach(([id, count], i) => {
@@ -104,18 +104,30 @@ test("manuscripts: done is the summed quantity, like the game's count (not disti
   assert.deepEqual(row.items.filter((i) => i.done).map((i) => [i.id, i.count]), [[316, 2], [317, 2]]);
 });
 
-test("INTERmission saves (chapter byte >= 20) get a notice instead of main-game rows", () => {
-  [20, 21, 22].forEach((chapterByte) => {
-    const report = buildPlayLogReport(makeSave({ chapterByte, flags: range(8101, 8119) }));
+test("INTERmission saves (area byte >= 20) get a notice instead of main-game rows", () => {
+  [20, 21, 22].forEach((areaByte) => {
+    const report = buildPlayLogReport(makeSave({ areaByte, flags: range(8101, 8119) }));
     assert.deepEqual(report, { story: "intermission", chapterLabel: "INTERmission", rows: [] });
   });
 });
 
+test("a main-game save whose area byte is 20+ is still main game when a chapter-started flag is set", () => {
+  const report = buildPlayLogReport(makeSave({ areaByte: 20, flags: [813] }));
+  assert.equal(report.story, "main");
+  assert.equal(report.chapterLabel, "Chapter 14");
+});
+
+test("chapter label: a Chapter Select replay is read from the chapter-started flag, not the area byte", () => {
+  // A real Chapter 14 replay save had byte 8 (the Chapter 8/9/14 area) and flag 800 + 13.
+  assert.equal(buildPlayLogReport(makeSave({ areaByte: 8, flags: [813] })).chapterLabel, "Chapter 14");
+  assert.equal(buildPlayLogReport(makeSave({ areaByte: 8, flags: [800] })).chapterLabel, "Chapter 1");
+});
+
 test("chapter label: main-game chapters only", () => {
-  assert.equal(buildPlayLogReport(makeSave({ chapterByte: 0 })).chapterLabel, "Chapter 1");
-  assert.equal(buildPlayLogReport(makeSave({ chapterByte: 17 })).chapterLabel, "Chapter 18");
-  assert.equal(buildPlayLogReport(makeSave({ chapterByte: 18 })).chapterLabel, null);
-  assert.equal(buildPlayLogReport(makeSave({ chapterByte: 18 })).story, "main");
+  assert.equal(buildPlayLogReport(makeSave({ areaByte: 0 })).chapterLabel, "Chapter 1");
+  assert.equal(buildPlayLogReport(makeSave({ areaByte: 17 })).chapterLabel, "Chapter 18");
+  assert.equal(buildPlayLogReport(makeSave({ areaByte: 18 })).chapterLabel, null);
+  assert.equal(buildPlayLogReport(makeSave({ areaByte: 18 })).story, "main");
 });
 
 test("music discs: jukebox number split from the title", () => {

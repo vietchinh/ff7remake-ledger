@@ -25,7 +25,7 @@ sequenceDiagram
     alt wrong size, no "RESD" magic, or version ≠ 7
         Report-->>Main: throw SaveFormatError
         Main->>Results: showError(message) → #error visible, #results hidden
-    else INTERmission save (chapter byte ≥ 20)
+    else INTERmission save (no chapter-started flag, area byte ≥ 20)
         Report-->>Main: {story: "intermission", rows: []}
         Main->>View: renderReport(report, {name, modifiedText})
         View-->>Main: Node[] with intermissionNotice()
@@ -56,9 +56,9 @@ flowchart TB
     size -- no --> err(["throw SaveFormatError"])
     size -- yes --> version{"uint32At(bytes, 0x20) === 7?"}
     version -- no --> err
-    version -- yes --> inter{"bytes[0x28] ≥ 20?<br/>(isIntermissionSave)"}
+    version -- yes --> inter{"no chapter-started flag 800–817<br/>and bytes[0x28] ≥ 20?<br/>(isIntermissionSave)"}
     inter -- yes --> ireport(["{story: 'intermission', chapterLabel: 'INTERmission', rows: []}"])
-    inter -- no --> label["chapterLabel: 'Chapter ' + (bytes[0x28] + 1),<br/>or null past Chapter 18"]
+    inter -- no --> label["chapterLabel: 'Chapter ' + currentChapter(bytes):<br/>chapter-started flag 800–817, else bytes[0x28] + 1;<br/>null past Chapter 18"]
     label --> fork{{"for each of the 15 rows"}}
     fork --> flags["story-flag rows (flagRow)<br/>battle reports, Colosseum, simulator,<br/>odd jobs, weapons, 3 × dresses,<br/>Chapter 14, hard chapters<br/>done = isStoryFlagSet(bytes, item.flag)"]
     fork --> inv["inventory rows (heldItems)<br/>manuscripts, music discs<br/>count = inventoryCounts(bytes).get(id)<br/>done = count > 0"]

@@ -6,7 +6,7 @@
 |---|---|---|
 | `0x10` | 4 | Magic `RESD`. Together with the file size, this tells a slot save from `ff7remakecommon.sav` / `ff7remakedevice.sav` |
 | `0x20` | 4 | Save format version. Only 7 is accepted: the game's own flag reader returns "not set" for every flag of any other version |
-| `0x28` | 1 | Current chapter, 0-based (`0` = Chapter 1, `17` = Chapter 18). `20` and above are not main-game chapters; the site treats them as INTERmission saves |
+| `0x28` | 1 | Not a reliable chapter: it tracks where the save was made. It equals chapter − 1 in most places, but 31 saves showed Chapters 8, 9 and a replayed 14 all at `8` and Chapters 16–18 all at `16`. The chapter being played is read from story flags 800–817 instead (chapter *n* = 799 + *n*, set only for the current chapter, Chapter Select replays included); this byte is only the fallback. `20` and above are not main-game chapters; the site treats them as INTERmission saves |
 | `0x34dd0` | 0x800 × 0x18 | Inventory. Per entry: item ID (uint32) at `+0x8`, count (uint32) at `+0xc`. The same ID can appear in several entries; counts are summed |
 | `0x425f0` | up to 100 × 4 | Learned enemy-skill IDs (uint32), ending at the first 0 |
 | `0x42780` | ~2 KB | Story-flag bitfield. Flag *n* is byte `0x42780 + n/8`, bit `n % 8` |
@@ -26,6 +26,7 @@ The flag numbers come from the catalogues in `src/data/` and `src/save-format.js
 | 010–012 | Cloud's / Tifa's / Aerith's Dresses Obtained | 150–158: flag `150 + 3 × slot + column`, column 0 Cloud, 1 Tifa, 2 Aerith | 3 + 3 + 3 |
 | 013 | Chapter 14 Resolutions Witnessed | 6244 Tifa, 6245 Barret, 6246 Aerith | 3 |
 | 014 | Chapters Cleared on Hard Difficulty | 102–119, chapter *n* = 101 + *n* | 18 |
+| – | (chapter label) Chapter being played | 800–817, chapter *n* = 799 + *n*; only the current chapter's flag is set, Chapter Select replays included | – |
 
 ## Inventory rows
 

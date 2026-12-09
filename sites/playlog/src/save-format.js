@@ -11,12 +11,21 @@ export const SAVE_LAYOUT = Object.freeze({
   // (it compares the save's version, GameInstance+0x890, against 7).
   versionOffset: 0x20,
   version: 7,
-  chapterOffset: 0x28, // 0-based chapter number (Chapter table id - 1)
-  // Chapter bytes from here on are not main-game chapters: the Chapter table's
-  // INTERmission rows Chapt_0021 / Chapt_0022 have ids 22 / 23 (bytes 21 / 22),
-  // and ids 20 / 21 are the Chapt_All / Chapt_None placeholders. Inferred from
-  // the table; no INTERmission save has been seen yet.
-  firstIntermissionChapterByte: 20,
+  // Byte 0x28 follows where the save was made rather than the chapter: it
+  // matches chapter - 1 in most places, but 31 saves showed Chapters 8, 9
+  // and a replayed 14 all at 8, Chapters 16-18 all at 16, and Chapter Select
+  // never changing it on its own. So the chapter being played is read from the
+  // "chapter started" story flags below; this byte is only the fallback.
+  areaOffset: 0x28,
+  // Story flags 800-817: one per chapter (chapter n = 800 + n - 1), set only
+  // for the chapter currently being played, replays included.
+  chapterStartedFirstFlag: 800,
+  // Area bytes from here on would be past the main game: the Chapter table's
+  // INTERmission rows have ids 22 / 23 (bytes 21 / 22), and ids 20 / 21 are
+  // placeholders. Inferred from the table only; no INTERmission save has been
+  // seen yet, and the byte follows the save area, so it's used together with
+  // "no main-game chapter-started flag".
+  firstIntermissionAreaByte: 20,
   learnedSkillsOffset: 0x425f0, // up to 100 x uint32 skill IDs, 0-terminated
   learnedSkillsCapacity: 100,
   enemyRecordsOffset: 0x42f94, // one 8-byte record per enemy book index

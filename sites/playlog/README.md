@@ -6,7 +6,7 @@
 
 Recreates the in-game **Play Log** of FINAL FANTASY VII REMAKE INTERGRADE (PC) from a save file, and shows what you're still missing. Everything runs in your browser and the save is never uploaded.
 
-All 15 rows of the main game's Play Log are shown, in the game's order, with the same `done/total` the game shows. Each row was checked against the values the in-game Play Log rendered for a real save (2026-12-08). The INTERmission rows (Fort Condor, Happy Turtle flyers) are not decoded yet: a save whose chapter byte (`0x28`) is past the main game's chapters (20 or more, the Chapter table's INTERmission rows) gets an "INTERmission saves aren't supported yet" notice instead of rows. Saves whose format version (uint32 at `0x20`) isn't 7 are rejected, as the game ignores their progress.
+All 15 rows of the main game's Play Log are shown, in the game's order, with the same `done/total` the game shows. Each row was checked against the values the in-game Play Log rendered for a real save (2026-12-08). The INTERmission rows (Fort Condor, Happy Turtle flyers) are not decoded yet: a save with no main-game "chapter started" flag (800–817) whose area byte (`0x28`) is 20 or more (the Chapter table's INTERmission rows; unverified, no INTERmission save has been seen) gets an "INTERmission saves aren't supported yet" notice instead of rows. Saves whose format version (uint32 at `0x20`) isn't 7 are rejected, as the game ignores their progress.
 
 ## How the rows are read
 Story flag *n* is bit `n % 8` of byte `0x42780 + n/8`. The inventory starts at `0x34dd0`: 0x800 entries of 0x18 bytes, item ID (uint32) at +8 and count (uint32) at +0xc.

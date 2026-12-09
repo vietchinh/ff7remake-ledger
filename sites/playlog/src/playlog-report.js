@@ -40,15 +40,35 @@ export function requireSlotSave(bytes) {
   return bytes;
 }
 
-/** Likely an INTERmission (Yuffie episode) save: its chapter byte is past the main game's chapters. */
+/**
+ * Likely an INTERmission (Yuffie episode) save: no main-game chapter is being
+ * played (every main-game save seen has one chapter-started flag set) and the
+ * area byte is past the main game's.
+ */
 export function isIntermissionSave(bytes) {
-  return bytes[SAVE_LAYOUT.chapterOffset] >= SAVE_LAYOUT.firstIntermissionChapterByte;
+  return mainGameChapterStarted(bytes) === undefined && bytes[SAVE_LAYOUT.areaOffset] >= SAVE_LAYOUT.firstIntermissionAreaByte;
 }
 
-/** "Chapter 10", or null when the chapter byte is not a main-game chapter. */
+const CHAPTER_NUMBERS = Object.keys(CHAPTER_TITLES).map(Number);
+
+/**
+ * The chapter being played: its "chapter started" flag (right during Chapter
+ * Select replays too), else the area byte; null when neither is a
+ * main-game chapter.
+ */
+const mainGameChapterStarted = (bytes) =>
+  CHAPTER_NUMBERS.find((n) => isStoryFlagSet(bytes, SAVE_LAYOUT.chapterStartedFirstFlag + n - 1));
+
+export function currentChapter(bytes) {
+  const started = mainGameChapterStarted(bytes);
+  const fromByte = bytes[SAVE_LAYOUT.areaOffset] + 1;
+  return started ?? (CHAPTER_TITLES[fromByte] ? fromByte : null);
+}
+
+/** "Chapter 10", or null when the save is not in a main-game chapter. */
 export function chapterLabel(bytes) {
-  const chapter = bytes[SAVE_LAYOUT.chapterOffset] + 1;
-  return CHAPTER_TITLES[chapter] ? `Chapter ${chapter}` : null;
+  const chapter = currentChapter(bytes);
+  return chapter ? `Chapter ${chapter}` : null;
 }
 
 /** The learned enemy-skill IDs: uint32 little-endian, ending at the first 0. */

@@ -15,8 +15,8 @@ classDiagram
         magicOffset = 0x10
         versionOffset = 0x20
         version = 7
-        chapterOffset = 0x28
-        firstIntermissionChapterByte = 20
+        areaOffset = 0x28
+        firstIntermissionAreaByte = 20
         inventoryOffset = 0x34dd0
         inventoryCapacity = 0x800
         inventoryEntrySize = 0x18
