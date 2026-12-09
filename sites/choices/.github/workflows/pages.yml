@@ -31,11 +31,12 @@ jobs:
           git log --oneline -1
       - uses: actions/setup-node@v4
         with:
-          node-version: lts/*
-      - name: Install build tools (Tailwind CSS + daisyUI)
+          # 24 runs the TypeScript tests and scripts directly (type stripping needs >= 22.18).
+          node-version: 24
+      - name: Install build tools (TypeScript, ESLint, Tailwind CSS + daisyUI)
         run: npm ci
-      - name: Unit tests
-        run: npm test
+      - name: Typecheck, lint and unit tests
+        run: npm run check
       - name: Build site into dist/
         run: npm run build
       - uses: actions/configure-pages@v5
