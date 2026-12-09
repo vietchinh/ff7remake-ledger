@@ -2,17 +2,20 @@
 // rules, same marks; plus the Chapter 14 visitor rule in both layouts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildChoiceReport, buildFullMap } from "../src/choice-report.js";
-import { PROGRESS_FLAGS } from "../src/save-format.js";
-import { installDocumentShim, renderedText } from "./dom-shim.js";
-import { CH3_ALL_JOBS_CLEARED, makeSave, started, visitedUpTo } from "./save-fixtures.js";
+import { buildChoiceReport, buildFullMap, type ChoiceReport } from "../src/choice-report.ts";
+import { PROGRESS_FLAGS } from "../src/save-format.ts";
+import { installDocumentShim, renderedText } from "./dom-shim.ts";
+import { CH3_ALL_JOBS_CLEARED, makeSave, started, visitedUpTo } from "./save-fixtures.ts";
+
+import type { Layout } from "../src/view.ts";
 
 installDocumentShim();
-const { renderReport } = await import("../src/view.js");
+const { renderReport } = await import("../src/view.ts");
 
 const FILE = { name: "ff7remake000.sav", modifiedText: "today" };
-const text = (report, layout) => renderedText(renderReport(report, FILE, { layout }));
-const marks = (t) => t.split("(your answer)").length - 1;
+const text = (report: ChoiceReport, layout: Layout): string => renderedText(renderReport(report, FILE, { layout }));
+const marks = (t: string): number => t.split("(your answer)").length - 1;
+const LAYOUTS: readonly Layout[] = ["dropdowns", "timeline"];
 const NEVER = [/\bsix\b/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i];
 
 const EARLY = makeSave([...visitedUpTo(4), started(4), 7002, 7003, 7004, 7005, 7021, 7022, ...CH3_ALL_JOBS_CLEARED, 7063]);
@@ -25,7 +28,7 @@ test("timeline shows the same chapters, entries and marks as the dropdowns", () 
     const timeline = text(report, "timeline");
     assert.equal(marks(timeline), marks(dropdowns));
     assert.equal(timeline.split("(yes)").length, dropdowns.split("(yes)").length);
-    for (const chapter of report.chapters) assert.match(timeline, new RegExp(`Chapter ${chapter.number}(?!\\d)`));
+    for (const chapter of report.chapters) assert.match(timeline, new RegExp(String.raw`Chapter ${chapter.number}(?!\d)`));
     assert.match(timeline, /On the Prowl/);
   }
 });
@@ -34,18 +37,18 @@ test("timeline keeps the spoiler rules: an early save shows only Chapter 3, no h
   const timeline = text(buildChoiceReport(EARLY), "timeline");
   assert.doesNotMatch(timeline, /Chapter (8|9|14)(?!\d)/);
   assert.doesNotMatch(timeline, /How to see each version/);
-  NEVER.forEach((pattern) => assert.doesNotMatch(timeline, pattern));
+  for (const pattern of NEVER) assert.doesNotMatch(timeline, pattern);
 });
 
 test("the Chapter 14 rule and the save's counts appear with the night-visit choice, in both layouts", () => {
-  for (const layout of ["dropdowns", "timeline"]) {
+  for (const layout of LAYOUTS) {
     const t = text(buildChoiceReport(CLEARED), layout);
     assert.match(t, /How the game decides/);
     assert.match(t, /If you play Chapter 14 now: Tifa \(Tifa's odd jobs cleared in Chapter 3: 6 · Aerith's odd jobs cleared in Chapter 8: 0 · checked on first in Chapter 10: nobody yet\)/);
     assert.match(t, /Plan a different visitor/);
     assert.match(t, /Anything else → Tifa \(applies to your save\)/);
     assert.equal(t.split("(applies to your save)").length - 1, 1);
-    NEVER.forEach((pattern) => assert.doesNotMatch(t, pattern));
+    for (const pattern of NEVER) assert.doesNotMatch(t, pattern);
   }
 });
 
@@ -59,7 +62,7 @@ test("timeline full map without a save: everything listed, nothing marked", () =
 test("after replays: now, the route record, the planner and the replay notes, in plain words", () => {
   // The route record still says Aerith; Chapter 8 was replayed with 2 jobs, Chapter 10 being played again.
   const save = makeSave([PROGRESS_FLAGS.gameCleared, ...visitedUpTo(10), started(10), ...CH3_ALL_JOBS_CLEARED, 7203, 7208, 5926, 6241, 6246]);
-  for (const layout of ["dropdowns", "timeline"]) {
+  for (const layout of LAYOUTS) {
     const t = text(buildChoiceReport(save), layout);
     assert.match(t, /If you play Chapter 14 now: Tifa/);
     assert.match(t, /The game's own route record still says Aerith\. It's refreshed as you play on/);
@@ -67,7 +70,7 @@ test("after replays: now, the route record, the planner and the replay notes, in
     assert.match(t, /Aerith: Replay Chapter 3 and clear at most 2 of Tifa's odd jobs, then replay Chapter 8 and clear at least 3 of Aerith's odd jobs, then play Chapter 14\. Or replay Chapter 8 and clear every one of Aerith's odd jobs, then replay Chapter 10 and check on Aerith first in the sewers, then play Chapter 14\./);
     assert.match(t, /Each chapter shows the last time you played it, so chapters can come from different playthroughs\./);
     assert.match(t, /You're playing Chapter 10\. Starting a chapter again resets parts of its record/);
-    NEVER.forEach((pattern) => assert.doesNotMatch(t, pattern));
+    for (const pattern of NEVER) assert.doesNotMatch(t, pattern);
   }
 });
 

@@ -1,0 +1,60 @@
+// Synthetic saves for tests: a zeroed slot save with chosen story flags set,
+// and small typed lookups into the catalogue and the report.
+import assert from "node:assert/strict";
+import { PROGRESS_FLAGS, SAVE_LAYOUT } from "../src/save-format.ts";
+import { CHAPTERS, type Entry, type Flag } from "../src/data/catalogue.ts";
+import type { ChoiceReport, ChoiceView, EntryView, TaskView } from "../src/choice-report.ts";
+
+export const visited = (n: number): Flag => PROGRESS_FLAGS.chapterVisitedFirst + n - 1;
+export const started = (n: number): Flag => PROGRESS_FLAGS.chapterStartedFirst + n - 1;
+export const visitedUpTo = (n: number): Flag[] => Array.from({ length: n }, (_, index) => visited(index + 1));
+
+export function makeSave(flags: readonly Flag[] = []): Uint8Array {
+  const bytes = new Uint8Array(SAVE_LAYOUT.size);
+  bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
+  for (const flag of flags) {
+    const index = SAVE_LAYOUT.storyFlagsOffset + (flag >> 3);
+    bytes[index] = (bytes[index] ?? 0) | (1 << (flag & 7));
+  }
+  return bytes;
+}
+
+const entryFlags = (entry: Entry): Flag[] =>
+  entry.kind === "choice"
+    ? [
+        ...entry.answers.flatMap((answer) => [...answer.flags, ...(answer.fallbackFlags ?? [])]),
+        ...(entry.reachedWhen ?? []),
+        ...(entry.requires ?? []),
+      ]
+    : [...entry.offeredWhen, ...entry.doneWhen, ...entry.missedWhen];
+
+// Every flag the catalogue reads: the most a save could ever reveal.
+export const ALL_CATALOGUE_FLAGS: readonly Flag[] = CHAPTERS.flatMap((chapter) => chapter.entries.flatMap(entryFlags));
+
+// Chapter 3: all six odd jobs cleared (the precondition of Tifa's scene).
+export const CH3_ALL_JOBS_CLEARED: readonly Flag[] = [7019, 7020, 7021, 7022, 7023, 7024];
+
+/** The value, or a failed assertion naming what was missing. */
+export function defined<T>(value: T | null | undefined, what: string): T {
+  assert.ok(value !== undefined && value !== null, `${what} is missing`);
+  return value;
+}
+
+export const allEntries = (report: ChoiceReport): EntryView[] =>
+  report.chapters.flatMap((chapter) => chapter.categories.flatMap((group) => group.entries));
+
+export const findEntry = (report: ChoiceReport, id: string): EntryView | undefined =>
+  allEntries(report).find((entry) => entry.id === id);
+
+export function asChoice(entry: EntryView | null | undefined): ChoiceView {
+  if (entry?.kind !== "choice") assert.fail(`expected a choice, got ${JSON.stringify(entry)}`);
+  return entry;
+}
+
+export function asTask(entry: EntryView | null | undefined): TaskView {
+  if (entry?.kind !== "task") assert.fail(`expected a task, got ${JSON.stringify(entry)}`);
+  return entry;
+}
+
+export const catalogueEntry = (id: string): Entry =>
+  defined(CHAPTERS.flatMap((chapter) => chapter.entries).find((entry) => entry.id === id), id);

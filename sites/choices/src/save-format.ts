@@ -2,7 +2,20 @@
 // the chapter-progress flags live. Found by reading the game's StoryFlag table
 // from memory and comparing 34 saves; see docs/save-format.md.
 
-export const SAVE_LAYOUT = Object.freeze({
+export interface SaveLayout {
+  readonly size: number;
+  readonly magic: string;
+  readonly magicOffset: number;
+  readonly storyFlagsOffset: number;
+}
+
+export interface ProgressFlags {
+  readonly chapterVisitedFirst: number;
+  readonly chapterStartedFirst: number;
+  readonly gameCleared: number;
+}
+
+export const SAVE_LAYOUT: SaveLayout = Object.freeze({
   size: 9_434_752,
   magic: "RESD",
   magicOffset: 0x10,
@@ -11,7 +24,7 @@ export const SAVE_LAYOUT = Object.freeze({
 
 export const CHAPTER_COUNT = 18;
 
-export const PROGRESS_FLAGS = Object.freeze({
+export const PROGRESS_FLAGS: ProgressFlags = Object.freeze({
   // One flag per chapter (chapter n = first + n - 1). Set when the chapter
   // starts; Chapter Select rewinds them to the replayed chapter's timeline.
   chapterVisitedFirst: 850,

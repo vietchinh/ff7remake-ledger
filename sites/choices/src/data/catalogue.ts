@@ -24,22 +24,115 @@
 // Chapter-scoped flags are written into the save when a chapter is cleared,
 // so they describe the latest finished run of that chapter.
 
-export const CATEGORIES = Object.freeze([
+/** A story-flag bit number: flag n is byte n/8, bit n%8 of the story bitfield. */
+export type Flag = number;
+
+export type CategoryId = "story" | "sideQuests" | "minigames" | "relationships";
+
+export interface Category {
+  readonly id: CategoryId;
+  readonly label: string;
+}
+
+export interface Answer {
+  readonly label: string;
+  readonly flags: readonly Flag[];
+  /** Counted only when no answer's own `flags` are set. */
+  readonly fallbackFlags?: readonly Flag[];
+  readonly fallbackNote?: string;
+}
+
+interface EntryBase {
+  readonly id: string;
+  readonly category: CategoryId;
+  readonly title: string;
+}
+
+export interface ChoiceEntry extends EntryBase {
+  readonly kind: "choice";
+  readonly note?: string;
+  readonly answers: readonly Answer[];
+  /** Default: any answer flag (including fallbacks). */
+  readonly reachedWhen?: readonly Flag[];
+  /** The scene's own preconditions: every flag must be set. */
+  readonly requires?: readonly Flag[];
+  /** Several answers can be marked at once. */
+  readonly multiple?: boolean;
+  /** The one explainer the catalogue names. */
+  readonly explain?: "chapter14Visitor";
+}
+
+export interface TaskEntry extends EntryBase {
+  readonly kind: "task";
+  readonly note: string | undefined;
+  readonly offeredWhen: readonly Flag[];
+  readonly doneWhen: readonly Flag[];
+  readonly missedWhen: readonly Flag[];
+}
+
+export type Entry = ChoiceEntry | TaskEntry;
+export type EntryKind = Entry["kind"];
+
+export interface Chapter {
+  readonly number: number;
+  readonly title: string;
+  readonly entries: readonly Entry[];
+}
+
+export type Visitor = "Tifa" | "Aerith" | "Barret";
+
+/** What a Chapter 14 visitor rule looks at. */
+export interface RuleCounts {
+  readonly tifa: number;
+  readonly aerith: number;
+  readonly aerithFirst: boolean;
+  readonly tifaFirst: boolean;
+}
+
+export interface VisitorRule {
+  readonly visitor: Visitor;
+  readonly text: string;
+  readonly test: (counts: RuleCounts) => boolean;
+}
+
+export interface RouteRecord {
+  readonly visitor: Visitor;
+  readonly flag: Flag;
+}
+
+export interface VisitorRuleSet {
+  readonly tifaJobs: readonly Flag[];
+  readonly aerithJobs: readonly Flag[];
+  readonly checkedFirst: { readonly aerith: Flag; readonly tifa: Flag };
+  readonly routeRecord: readonly RouteRecord[];
+  /** Checked in order; the last one matches every state. */
+  readonly rules: readonly VisitorRule[];
+}
+
+export const CATEGORIES: readonly Category[] = Object.freeze([
   { id: "story", label: "Story choices" },
   { id: "sideQuests", label: "Odd jobs" },
   { id: "minigames", label: "Minigames and challenges" },
   { id: "relationships", label: "Relationships" },
 ]);
 
-const task = (id, title, { offeredWhen, doneWhen, missedWhen = [], category = "sideQuests" }, note) =>
-  Object.freeze({ kind: "task", id, category, title, note, offeredWhen, doneWhen, missedWhen });
+interface TaskFlags {
+  readonly offeredWhen: readonly Flag[];
+  readonly doneWhen: readonly Flag[];
+  readonly missedWhen?: readonly Flag[];
+  readonly category?: CategoryId;
+}
+
+// Tasks carry no note today; the key stays so every entry has the same shape.
+const task = (id: string, title: string, { offeredWhen, doneWhen, missedWhen = [], category = "sideQuests" }: TaskFlags): TaskEntry =>
+  Object.freeze({ kind: "task", id, category, title, note: undefined, offeredWhen, doneWhen, missedWhen });
 
 // Each pull-up level counts as its own entry, shown only once won, so a level
 // the player never unlocked is never named.
-const pullUpLevel = (level, flag) =>
+const pullUpLevel = (level: string, flag: Flag): TaskEntry =>
   task(`ch14-pullups-${level.toLowerCase()}`, `Pull-up contest won on ${level}`, { offeredWhen: [flag], doneWhen: [flag], category: "minigames" });
 
-export const CHAPTERS = Object.freeze([
+export const CHAPTERS: readonly Chapter[] = Object.freeze([
   {
     number: 1,
     title: "The Destruction of Mako Reactor 1",
@@ -210,7 +303,7 @@ export const CHAPTERS = Object.freeze([
 // are no hidden points: the game counts cleared odd jobs and checks these
 // rules in order; the first that matches decides. Checked against every one
 // of the author's saves (outcome flags 6241-6243).
-export const CHAPTER_14_VISITOR = Object.freeze({
+export const CHAPTER_14_VISITOR: VisitorRuleSet = Object.freeze<VisitorRuleSet>({
   tifaJobs: [7019, 7020, 7021, 7022, 7023, 7024], // Chapter 3 odd jobs cleared
   aerithJobs: [7203, 7208, 7213, 7218, 7223, 7228], // Chapter 8 odd jobs cleared
   checkedFirst: { aerith: 5925, tifa: 5926 }, // Chapter 10 sewers: who Cloud checked on first (same flags as ch10-checked-first)
