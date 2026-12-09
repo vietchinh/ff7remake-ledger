@@ -150,6 +150,7 @@ This keeps the parts that matter testable. The tests build fake saves in memory 
 | `npm run lint` | ESLint (`eslint.config.js`), zero warnings | typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, unicorn `recommended`, `@eslint/js` recommended, plus `eqeqeq`, `complexity` ≤ 10, `max-depth` 3, `max-params` 3, exhaustive `switch`, type-only imports, no floating promises. Every rule turned off says why in the config. |
 | `npm test` | `node --test tests/` | Runs the `.ts` tests directly (Node ≥ 22.18 strips the types; no build step). |
 | `npm run build` | Tailwind CLI, `tsc -p tsconfig.build.json`, `scripts/build.ts` | `src/**/*.ts` → `dist/src/**/*.js` (imports are written with `.ts` and rewritten to `.js`). The build config has no Node types, so browser code can't use a Node API. |
+| (in `npm run build`) | esbuild, html-minifier-terser (`scripts/build.ts`) | Minifies each emitted module on its own (no bundling: same file names, imports and CSP) and `index.html`. The readable source is the repository. |
 
 `npm run check` runs typecheck, lint and test; CI runs it before the build.
 
@@ -184,7 +185,7 @@ flowchart TB
     subgraph ci["GitHub Actions · pages.yml"]
         clone["git clone"] --> npmci["npm ci"]
         npmci --> test["npm run check<br/>tsc --noEmit · eslint · node --test"]
-        test --> build["npm run build<br/>tailwindcss → dist/app.css<br/>tsc -p tsconfig.build.json → dist/src/*.js<br/>scripts/build.ts → dist/index.html"]
+        test --> build["npm run build<br/>tailwindcss → dist/app.css<br/>tsc -p tsconfig.build.json → dist/src/*.js<br/>scripts/build.ts → minify dist/src/**/*.js (esbuild)<br/>and dist/index.html (html-minifier-terser)"]
         build --> upload["upload-pages-artifact<br/>(dist/)"]
         upload --> deploy["deploy-pages"]
     end

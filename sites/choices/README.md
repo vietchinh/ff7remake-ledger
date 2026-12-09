@@ -55,7 +55,7 @@ npm ci             # TypeScript, ESLint, Tailwind CSS 4 + daisyUI 5 (all build-t
 npm run check      # typecheck (tsc --noEmit) + lint (ESLint, zero warnings) + unit tests
 npm test           # unit tests with synthetic saves (spoiler hiding, marking), plus the rendered page text;
                    # runs the .ts files directly (Node 22.18+); FF7R_SAVE_DIR=<folder> npm test also checks your newest real save
-npm run build      # -> dist/ (what GitHub Pages serves): app.css, index.html and src/**/*.js compiled by tsc
+npm run build      # -> dist/ (what GitHub Pages serves): minified app.css, index.html and src/**/*.js (tsc, then esbuild per file)
 ```
 The code is TypeScript (strict, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`), using only syntax Node can strip, so tests and scripts need no build. `tsconfig.json` typechecks everything; `tsconfig.build.json` compiles `src/` to the plain ES modules the browser loads. ESLint (`eslint.config.js`) uses typescript-eslint's strict and stylistic type-checked presets and unicorn's recommended rules.
 
