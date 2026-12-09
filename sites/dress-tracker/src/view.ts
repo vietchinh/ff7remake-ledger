@@ -130,7 +130,7 @@ function characterCard(character: CharacterReport): HTMLElement {
 
 function summaryTip(missingCount: number): HTMLParagraphElement {
   return missingCount === 0
-    ? el("p", { className: "text-sm text-success", text: "All nine dresses obtained. Nothing left to collect in Wall Market." })
+    ? el("p", { className: "text-sm text-success", attrs: { role: "status" }, text: "All nine dresses obtained. Nothing left to collect in Wall Market." })
     : el("p", { className: "text-sm text-base-content/70",
         text: "Tip: set Chapter 3 and Chapter 8 first, then one Chapter 9 clear can give all three. A choice only counts once its chapter is cleared." });
 }
