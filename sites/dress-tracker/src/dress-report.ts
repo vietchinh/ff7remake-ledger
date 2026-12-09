@@ -36,8 +36,8 @@ function perSlot<T>(valueFor: (slot: DressSlot) => T): PerSlot<T> {
 /** @returns the same bytes, proven to be a slot save */
 export function requireSlotSave(bytes: Uint8Array): SlotSave {
   const { size, magic, magicOffset } = SAVE_LAYOUT;
-  const found = String.fromCharCode(...bytes.subarray(magicOffset, magicOffset + magic.length));
-  if (bytes.length !== size || found !== magic) {
+  const found = String.fromCodePoint(...bytes.subarray(magicOffset, magicOffset + magic.length));
+  if (found !== magic || bytes.length !== size) {
     throw new SaveFormatError(
       "This isn't an FF7 Remake Intergrade PC slot save. Choose an ff7remake0NN.sav file, " +
         "not ff7remakecommon.sav or ff7remakedevice.sav.",
@@ -87,7 +87,7 @@ function characterReport(save: SlotSave, character: Character): CharacterReport 
 /** The chapter being played: its "chapter started" flag (right during Chapter Select replays too), else the area byte. */
 export function currentChapter(save: SlotSave): number {
   const { chapterStartedFirstFlag, chapterCount, areaOffset } = SAVE_LAYOUT;
-  const chapters = Array.from({ length: chapterCount }, (_, i) => i + 1);
+  const chapters = Array.from({ length: chapterCount }, (_, index) => index + 1);
   // A slot save always holds areaOffset, so the ?? 0 never applies.
   const areaChapter = (save[areaOffset] ?? 0) + 1;
   return chapters.find((n) => isStoryFlagSet(save, chapterStartedFirstFlag + n - 1)) ?? areaChapter;

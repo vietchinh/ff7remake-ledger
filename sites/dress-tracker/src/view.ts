@@ -31,16 +31,17 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
-  Object.entries(attrs ?? {}).forEach(([name, value]) => { node.setAttribute(name, value); });
+  const attributes = Object.entries(attrs ?? {});
+  for (const [name, value] of attributes) node.setAttribute(name, value);
   node.append(...children);
   return node;
 }
 
-function icon(name: IconName, className: string): SVGSVGElement {
+function icon(name: IconName): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", className);
+  svg.setAttribute("class", "size-5");
   const path = document.createElementNS(SVG_NS, "path");
   path.setAttribute("d", ICON_PATHS[name]);
   path.setAttribute("fill", "currentColor");
@@ -65,23 +66,23 @@ export function dressName(dress: Dress): string {
   return `${dress.label} · ${dress.look}`;
 }
 
-function dressStatusIcon(owned: boolean): HTMLSpanElement {
-  return owned
-    ? el("span", { className: "grid size-8 place-items-center rounded-full bg-success text-success-content", attrs: { title: "Owned" } }, [icon("check", "size-5")])
-    : el("span", { className: "grid size-8 place-items-center rounded-full border-2 border-base-content/25 text-base-content/40", attrs: { title: "Missing" } }, [icon("pending", "size-5")]);
+function dressStatusIcon(isOwned: boolean): HTMLSpanElement {
+  return isOwned
+    ? el("span", { className: "grid size-8 place-items-center rounded-full bg-success text-success-content", attrs: { title: "Owned" } }, [icon("check")])
+    : el("span", { className: "grid size-8 place-items-center rounded-full border-2 border-base-content/25 text-base-content/40", attrs: { title: "Missing" } }, [icon("pending")]);
 }
 
 // Only missing dresses show how to get them; owned ones stay one line so the
 // whole report fits on a laptop screen without scrolling.
-function dressRow(dress: Dress, owned: boolean): HTMLLIElement {
+function dressRow(dress: Dress, isOwned: boolean): HTMLLIElement {
   return el("li", { className: "list-row items-center py-2" }, [
-    dressStatusIcon(owned),
+    dressStatusIcon(isOwned),
     el("div", { className: "min-w-0" }, [
       el("div", { className: "font-medium" }, [
         dress.label,
         el("span", { className: "font-normal text-base-content/60", text: ` · ${dress.look}` }),
       ]),
-      owned ? "" : el("div", { className: "text-xs text-base-content/70", text: dress.hint }),
+      isOwned ? "" : el("div", { className: "text-xs text-base-content/70", text: dress.hint }),
     ]),
   ]);
 }
@@ -128,11 +129,18 @@ function characterCard(character: CharacterReport): HTMLElement {
   ]);
 }
 
+const ALL_COLLECTED: ElementOptions = {
+  className: "text-sm text-success",
+  attrs: { role: "status" },
+  text: "All nine dresses obtained. Nothing left to collect in Wall Market.",
+};
+const COLLECTING_TIP: ElementOptions = {
+  className: "text-sm text-base-content/70",
+  text: "Tip: set Chapter 3 and Chapter 8 first, then one Chapter 9 clear can give all three. A choice only counts once its chapter is cleared.",
+};
+
 function summaryTip(missingCount: number): HTMLParagraphElement {
-  return missingCount === 0
-    ? el("p", { className: "text-sm text-success", attrs: { role: "status" }, text: "All nine dresses obtained. Nothing left to collect in Wall Market." })
-    : el("p", { className: "text-sm text-base-content/70",
-        text: "Tip: set Chapter 3 and Chapter 8 first, then one Chapter 9 clear can give all three. A choice only counts once its chapter is cleared." });
+  return el("p", missingCount === 0 ? ALL_COLLECTED : COLLECTING_TIP);
 }
 
 function summaryHeader(report: DressReport, file: FileInfo): HTMLDivElement {

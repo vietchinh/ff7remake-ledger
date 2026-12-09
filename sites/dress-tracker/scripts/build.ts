@@ -8,7 +8,8 @@ const isSourceOnly = (path: string): boolean => /\.(?:ts|map)$/.test(path);
 
 await mkdir(SITE_DIR, { recursive: true });
 await cp("index.html", `${SITE_DIR}/index.html`);
-const files = (await readdir(SITE_DIR, { recursive: true })).toSorted();
+const entries = await readdir(SITE_DIR, { recursive: true });
+const files = entries.toSorted((a, b) => a.localeCompare(b));
 const leaked = files.filter((path) => isSourceOnly(path));
 if (leaked.length > 0) throw new Error(`dist/ must only hold browser files, found: ${leaked.join(", ")}`);
 console.log(`dist/: ${files.join(", ")}`);

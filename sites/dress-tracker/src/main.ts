@@ -3,7 +3,7 @@ import { buildDressReport, SaveFormatError } from "./dress-report.ts";
 import { renderReport } from "./view.ts";
 
 function requireElement<T extends HTMLElement>(id: string, type: new () => T): T {
-  const node = document.getElementById(id);
+  const node = document.querySelector(`#${id}`);
   if (!(node instanceof type)) throw new TypeError(`index.html has no ${type.name} #${id}`);
   return node;
 }
@@ -59,10 +59,12 @@ function setDragging(isDragging: boolean): void {
 
 function wireDropZone(): void {
   ui.input.addEventListener("change", () => { handleFirstFile(ui.input.files); });
-  ["dragenter", "dragover"].forEach((type) =>
-    ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(true); }));
-  ["dragleave", "drop"].forEach((type) =>
-    ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(false); }));
+  for (const type of ["dragenter", "dragover"]) {
+    ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(true); });
+  }
+  for (const type of ["dragleave", "drop"]) {
+    ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(false); });
+  }
   ui.dropZone.addEventListener("drop", (event) => { handleFirstFile(event.dataTransfer?.files); });
 }
 

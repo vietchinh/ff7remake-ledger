@@ -26,7 +26,7 @@ function makeSave({ chapter = 9, flags = [] }: FakeSave = {}): Uint8Array {
   const bytes = new Uint8Array(SAVE_LAYOUT.size);
   bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
   bytes[SAVE_LAYOUT.areaOffset] = chapter - 1;
-  flags.forEach((flag) => { setStoryFlag(bytes, flag); });
+  for (const flag of flags) setStoryFlag(bytes, flag);
   return bytes;
 }
 
@@ -82,7 +82,7 @@ test("Cloud's outcome is decided in-chapter; Tifa/Aerith follow their choice fla
 });
 
 test("a save with all nine flags has nothing missing", () => {
-  const all = Array.from({ length: 9 }, (_, i) => 150 + i);
+  const all = Array.from({ length: 9 }, (_, index) => 150 + index);
   const report = buildDressReport(makeSave({ flags: all }));
   assert.equal(report.ownedTotal, 9);
   assert.deepEqual(missingDresses(report), []);
@@ -92,4 +92,5 @@ test("chapter: a Chapter Select replay is read from the chapter-started flag, no
   // A real Chapter 14 replay save had byte 8 (the Chapter 8/9/14 area) and flag 800 + 13.
   assert.equal(buildDressReport(makeSave({ chapter: 9, flags: [813] })).chapter, 14);
   assert.equal(buildDressReport(makeSave({ chapter: 9 })).chapter, 9);
+  assert.equal(buildDressReport(makeSave({ chapter: 5 })).chapter, 5);
 });
