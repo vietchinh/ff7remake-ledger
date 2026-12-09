@@ -1,5 +1,5 @@
 // Pure functions: save bytes in, plain report values out. No DOM, no I/O.
-import { isIntermissionSave, requireSlotSave, seenDressFlag, storyFlags, uint32At, type FlagTest, type SlotSave } from "../../core/save.ts";
+import { isIntermissionSave, seenDressFlag, storyFlags, uint32At, type FlagTest, type SlotSave } from "../../core/save.ts";
 import { BATTLE_REPORTS } from "./data/battle-reports.ts";
 import { COLOSSEUM_COURSES, type ColosseumCourse } from "./data/colosseum.ts";
 import { ENEMY_AREAS } from "./data/enemy-areas.ts";
@@ -235,12 +235,11 @@ function hardChaptersRow(isSet: FlagTest): FlagItemRow {
 }
 
 /**
- * The Play Log of the raw contents of an ff7remake0NN.sav file. INTERmission
- * saves get no rows: the game counts different things for them (its second
- * Play Log table), which are not decoded yet.
+ * The save's Play Log. INTERmission saves get no rows: the game counts
+ * different things for them (its second Play Log table), which are not
+ * decoded yet.
  */
-export function buildPlayLogReport(bytes: Uint8Array): PlayLogReport {
-  const save = requireSlotSave(bytes);
+export function buildPlayLogReport(save: SlotSave): PlayLogReport {
   if (isIntermissionSave(save)) {
     return { story: "intermission", rows: [] };
   }

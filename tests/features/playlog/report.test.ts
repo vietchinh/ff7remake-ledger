@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SAVE_LAYOUT } from "../../../src/core/save-format.ts";
-import { requireSlotSave, SaveFormatError } from "../../../src/core/save.ts";
+import { requireSlotSave, SaveFormatError, type SlotSave } from "../../../src/core/save.ts";
 import { ENEMY_RECORD_BITS, ENEMY_SKILLS, PLAYLOG_LAYOUT, type BattleLogEntryId } from "../../../src/features/playlog/catalogue.ts";
 import { ENEMY_BOOK } from "../../../src/features/playlog/data/enemy-book.ts";
 import { ENEMY_INTEL } from "../../../src/features/playlog/data/enemy-names-en.ts";
@@ -22,13 +22,13 @@ interface SaveContents {
 
 const recordOffset = (i: string): number => PLAYLOG_LAYOUT.enemyRecordsOffset + Number(i) * PLAYLOG_LAYOUT.enemyRecordSize;
 
-function makeSave({ learnedSkills = [], enemyFlags = {}, defeated = {} }: SaveContents = {}): Uint8Array {
+function makeSave({ learnedSkills = [], enemyFlags = {}, defeated = {} }: SaveContents = {}): SlotSave {
   const bytes = makeSlotSave();
   const view = new DataView(bytes.buffer);
   learnedSkills.forEach((id, i) => { view.setUint32(PLAYLOG_LAYOUT.learnedSkillsOffset + i * 4, id, true); });
   Object.entries(enemyFlags).forEach(([i, flags]) => { view.setUint32(recordOffset(i), flags, true); });
   Object.entries(defeated).forEach(([i, count]) => { view.setUint32(recordOffset(i) + 4, count, true); });
-  return bytes;
+  return requireSlotSave(bytes);
 }
 
 type RowOf<Row, Id> = Row extends { readonly id: infer RowId } ? (Id extends RowId ? Row : never) : never;
@@ -40,14 +40,14 @@ function rowById<Id extends PlayLogRow["id"]>(report: PlayLogReport, id: Id): Ro
 }
 
 test("rejects files that are not slot saves", () => {
-  assert.throws(() => buildPlayLogReport(new Uint8Array(1056)), SaveFormatError);
+  assert.throws(() => buildPlayLogReport(requireSlotSave(new Uint8Array(1056))), SaveFormatError);
 });
 
 test("rejects slot saves whose format version (uint32 at 0x20) isn't 7, like the game's flag reader", () => {
   [0, 6, 8, 0x107].forEach((version) => {
-    const save = makeSave();
+    const save = makeSlotSave();
     new DataView(save.buffer).setUint32(SAVE_LAYOUT.versionOffset, version, true);
-    assert.throws(() => buildPlayLogReport(save), (error) =>
+    assert.throws(() => buildPlayLogReport(requireSlotSave(save)), (error) =>
       error instanceof SaveFormatError && error.message.includes(`version ${String(version)}`) && error.message.includes("version 7"));
   });
   assert.doesNotThrow(() => buildPlayLogReport(makeSave()));

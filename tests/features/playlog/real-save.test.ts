@@ -19,27 +19,27 @@ const SAVE = new URL("../../../test-saves/ff7remake011-2026-12-07.sav", import.m
 const summaries = (report: PlayLogReport): string[] => report.rows.map((row) => `${String(row.done)}/${String(row.total)}`);
 
 test("real-save fixture matches the in-game Play Log", () => {
-  const save = rebuild(FIXTURE);
+  const save = requireSlotSave(rebuild(FIXTURE));
   const report = buildPlayLogReport(save);
   assert.deepEqual(summaries(report), IN_GAME);
   assert.equal(report.story, "main");
-  assert.equal(chapterLabel(requireSlotSave(save)), "Chapter 10");
+  assert.equal(chapterLabel(save), "Chapter 10");
 });
 
 test("decoding works for a Uint8Array view with a non-zero (unaligned) byteOffset", () => {
-  const save = rebuild(FIXTURE);
+  const save = requireSlotSave(rebuild(FIXTURE));
   const backing = new Uint8Array(save.length + 13);
   backing.set(save, 5);
   const view = backing.subarray(5, 5 + save.length);
   assert.equal(view.byteOffset, 5);
-  assert.deepEqual(buildPlayLogReport(view), buildPlayLogReport(save));
+  assert.deepEqual(buildPlayLogReport(requireSlotSave(view)), buildPlayLogReport(save));
 });
 
 test("full real save: matches the in-game Play Log and the fixture carved from it",
   { skip: !existsSync(SAVE) && "no test save" }, () => {
     const bytes = new Uint8Array(readFileSync(SAVE));
-    assert.deepEqual(summaries(buildPlayLogReport(bytes)), IN_GAME);
-    const carved = rebuild(carve(bytes));
-    assert.deepEqual(buildPlayLogReport(carved), buildPlayLogReport(bytes));
+    const report = buildPlayLogReport(requireSlotSave(bytes));
+    assert.deepEqual(summaries(report), IN_GAME);
+    assert.deepEqual(buildPlayLogReport(requireSlotSave(rebuild(carve(bytes)))), report);
     assert.deepEqual(carve(bytes), FIXTURE);
   });

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chapterLabel, requireSlotSave, storyFlags } from "../../../src/core/save.ts";
+import { chapterLabel, requireSlotSave, storyFlags, type SlotSave } from "../../../src/core/save.ts";
 import { PLAYLOG_LAYOUT } from "../../../src/features/playlog/catalogue.ts";
 import { BATTLE_REPORTS } from "../../../src/features/playlog/data/battle-reports.ts";
 import { COLOSSEUM_COURSES } from "../../../src/features/playlog/data/colosseum.ts";
@@ -20,7 +20,7 @@ interface SaveContents {
 }
 
 // A blank slot save with the given story flags set and inventory entries.
-function makeSave({ flags = [], items = [], areaByte = 9 }: SaveContents = {}): Uint8Array {
+function makeSave({ flags = [], items = [], areaByte = 9 }: SaveContents = {}): SlotSave {
   const bytes = makeSlotSave({ flags, areaByte });
   const view = new DataView(bytes.buffer);
   items.forEach(([id, count], i) => {
@@ -28,7 +28,7 @@ function makeSave({ flags = [], items = [], areaByte = 9 }: SaveContents = {}): 
     view.setUint32(entry + 8, id, true);
     view.setUint32(entry + 12, count, true);
   });
-  return bytes;
+  return requireSlotSave(bytes);
 }
 
 /** The chapter badge the page shell shows for this save. */

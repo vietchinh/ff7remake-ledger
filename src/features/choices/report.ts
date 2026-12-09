@@ -9,7 +9,7 @@
 // choice" switch) every catalogued chapter and entry is included, and what the
 // save hasn't reached is flagged `reached: false` with nothing marked.
 import { CHAPTER_NUMBERS, PROGRESS_FLAGS } from "../../core/save-format.ts";
-import { isGameCleared, requireSlotSave, startedChapter, storyFlags, type FlagTest } from "../../core/save.ts";
+import { isGameCleared, startedChapter, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
 import {
   CATEGORIES,
   CHAPTER_14_VISITOR,
@@ -262,9 +262,8 @@ function reportFromFlags(isSet: FlagTest, { showAll = false, fromSave = true }: 
   return { fromSave, showAll, gameCleared, inProgressChapter: current, chapters };
 }
 
-/** @param bytes the whole save file */
-export function buildChoiceReport(bytes: Uint8Array, options?: ReportOptions): ChoiceReport {
-  return reportFromFlags(storyFlags(requireSlotSave(bytes)), options);
+export function buildChoiceReport(save: SlotSave, options?: ReportOptions): ChoiceReport {
+  return reportFromFlags(storyFlags(save), options);
 }
 
 /** The whole map with nothing marked, for browsing without a save (spoilers). */

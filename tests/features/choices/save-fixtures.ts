@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
 import { CHAPTERS, type Entry, type Flag } from "../../../src/features/choices/catalogue.ts";
 import type { ChoiceReport, ChoiceView, EntryView, TaskView } from "../../../src/features/choices/report.ts";
-import { requireSlotSave, storyFlags, type FlagTest } from "../../../src/core/save.ts";
+import { requireSlotSave, storyFlags, type FlagTest, type SlotSave } from "../../../src/core/save.ts";
 import { makeSlotSave } from "../../fixtures/slot-save.ts";
 
 export const visited = (n: number): Flag => PROGRESS_FLAGS.chapterVisitedFirst + n - 1;
 export const started = (n: number): Flag => PROGRESS_FLAGS.chapterStartedFirst + n - 1;
 export const visitedUpTo = (n: number): Flag[] => Array.from({ length: n }, (_, index) => visited(index + 1));
 
-export const makeSave = (flags: readonly Flag[] = []): Uint8Array => makeSlotSave({ flags });
+export const makeSave = (flags: readonly Flag[] = []): SlotSave => requireSlotSave(makeSlotSave({ flags }));
 
 const entryFlags = (entry: Entry): Flag[] =>
   entry.kind === "choice"

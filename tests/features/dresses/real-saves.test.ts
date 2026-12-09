@@ -25,8 +25,9 @@ test("every real slot save gives a plausible report", { skip }, async () => {
   assert.ok(names.length > 0, "no ff7remakeNNN.sav files in FF7R_SAVE_DIR");
   for (const name of names) {
     const bytes = await readSave(name);
-    const report = buildDressReport(bytes);
-    const chapter = currentChapter(requireSlotSave(bytes)) ?? 0;
+    const save = requireSlotSave(bytes);
+    const report = buildDressReport(save);
+    const chapter = currentChapter(save) ?? 0;
     assert.ok(report.ownedTotal >= 0 && report.ownedTotal <= 9, `${name}: ownedTotal ${String(report.ownedTotal)}`);
     assert.ok(chapter >= 1 && chapter <= CHAPTER_COUNT, `${name}: chapter ${String(chapter)}`);
   }
@@ -36,6 +37,6 @@ test("the common and device saves are rejected", { skip }, async () => {
   const names = await saveNames(OTHER_SAVE);
   for (const name of names) {
     const bytes = await readSave(name);
-    assert.throws(() => buildDressReport(bytes), SaveFormatError, name);
+    assert.throws(() => buildDressReport(requireSlotSave(bytes)), SaveFormatError, name);
   }
 });

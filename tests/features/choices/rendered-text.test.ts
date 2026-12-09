@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { requireSlotSave } from "../../../src/core/save.ts";
 import { buildChoiceReport } from "../../../src/features/choices/report.ts";
 import { installDocumentShim, renderedText } from "../../fixtures/dom-shim.ts";
 import { CH3_ALL_JOBS_CLEARED, defined, makeSave, started, visitedUpTo } from "./save-fixtures.ts";
@@ -11,7 +12,7 @@ import { CH3_ALL_JOBS_CLEARED, defined, makeSave, started, visitedUpTo } from ".
 installDocumentShim();
 const { renderReport } = await import("../../../src/features/choices/view.ts");
 
-const pageText = (bytes: Uint8Array): string => renderedText(renderReport(buildChoiceReport(bytes)));
+const pageText = (bytes: Uint8Array): string => renderedText(renderReport(buildChoiceReport(requireSlotSave(bytes))));
 
 // Words that would hint at unseen content, anywhere on the page.
 const NEVER = [/\bsix\b/i, /\d+\s*(–|-|to)?\s*\d*\s*odd jobs/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i, /\ball \d+\b/i];

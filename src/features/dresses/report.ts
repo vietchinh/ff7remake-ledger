@@ -1,5 +1,5 @@
 // Pure functions: save bytes in, plain report values out. No DOM, no I/O.
-import { requireSlotSave, seenDressFlag, storyFlags, type FlagTest } from "../../core/save.ts";
+import { seenDressFlag, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
 import { CHARACTERS, DRESS_SLOTS } from "./catalogue.ts";
 import type { Character, DressSlot, PerSlot } from "./catalogue.ts";
 
@@ -45,9 +45,8 @@ function characterReport(isSet: FlagTest, character: Character): CharacterReport
   };
 }
 
-/** @param bytes raw contents of an ff7remake0NN.sav file */
-export function buildDressReport(bytes: Uint8Array): DressReport {
-  const isSet = storyFlags(requireSlotSave(bytes));
+export function buildDressReport(save: SlotSave): DressReport {
+  const isSet = storyFlags(save);
   const characters = CHARACTERS.map((character) => characterReport(isSet, character));
   return {
     characters,

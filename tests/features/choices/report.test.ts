@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
-import { SaveFormatError, type FlagTest } from "../../../src/core/save.ts";
+import { requireSlotSave, SaveFormatError, type FlagTest } from "../../../src/core/save.ts";
 import { buildChoiceReport, evaluateEntry, progress, type ChoiceReport, type ChoiceView } from "../../../src/features/choices/report.ts";
 import { CATEGORIES, CHAPTERS, type Flag } from "../../../src/features/choices/catalogue.ts";
 import {
@@ -28,7 +28,7 @@ const evaluateChoice = (id: string, isSet: FlagTest): ChoiceView => asChoice(eva
 const statusOf = (id: string, isSet: FlagTest) => asTask(evaluateEntry(catalogueEntry(id), isSet)).status;
 
 test("rejects files that are not slot saves", () => {
-  assert.throws(() => buildChoiceReport(new Uint8Array(1056)), SaveFormatError);
+  assert.throws(() => buildChoiceReport(requireSlotSave(new Uint8Array(1056))), SaveFormatError);
 });
 
 test("reads story flag n from byte 0x42780 + n/8, bit n%8", () => {
