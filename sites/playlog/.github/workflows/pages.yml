@@ -30,13 +30,17 @@ jobs:
           git fetch --depth 1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
           git log --oneline -1
+      # Current LTS (24+). Tests and scripts run as .ts through Node's type
+      # stripping, which needs Node >= 22.18 (package.json "engines").
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
-      - name: Install build tools (Tailwind CSS + daisyUI)
+      - name: Install build tools (TypeScript, ESLint, Tailwind CSS + daisyUI)
         run: npm ci
-      - name: Unit tests (real-save values via tests/fixtures/real-save.json; the full-save test is skipped)
-        run: npm test
+      # Typecheck, lint (zero warnings) and unit tests (real-save values via
+      # tests/fixtures/real-save.json; the full-save test is skipped).
+      - name: Check (typecheck, lint, unit tests)
+        run: npm run check
       - name: Build site into dist/
         run: npm run build
       - uses: actions/configure-pages@v5
