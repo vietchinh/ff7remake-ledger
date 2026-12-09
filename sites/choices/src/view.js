@@ -37,21 +37,71 @@ function answerList(answers, multiple) {
 const noteNode = (note) => (note ? [el("p", { className: "text-sm text-base-content/60", text: note })] : []);
 
 // Chapter 14 visitor: the save's counts and the game's exact rule, with the
-// rule that applies to this save highlighted.
-function yoursLine(yours, reached) {
+// rule that applies to this save highlighted. Once Chapter Select is open the
+// counts are what a replay of Chapter 14 would use, which can differ from who
+// came last time (replays of Chapters 3, 8 and 10 replace their records).
+function yoursLabel(chapterSelect, reached) {
+  if (chapterSelect) return "If you play Chapter 14 now: ";
+  return reached ? "Your save: " : "Your save so far: ";
+}
+
+function yoursLine(yours, { reached, chapterSelect }) {
   const first = yours.aerithFirst ? "Aerith" : yours.tifaFirst ? "Tifa" : "nobody yet";
   return el("p", { className: "rounded-lg bg-secondary px-3 py-1.5 text-sm text-secondary-content" }, [
-    el("span", { className: "font-medium", text: reached ? "Your save: " : "Your save so far: " }),
-    `Tifa's odd jobs cleared (Chapter 3): ${yours.tifa} · Aerith's odd jobs cleared (Chapter 8): ${yours.aerith} · checked on first in Chapter 10: ${first} → `,
+    el("span", { className: "font-medium", text: yoursLabel(chapterSelect, reached) }),
     el("strong", { text: yours.visitor }),
+    ` (Tifa's odd jobs cleared in Chapter 3: ${yours.tifa} · Aerith's odd jobs cleared in Chapter 8: ${yours.aerith} · checked on first in Chapter 10: ${first})`,
   ]);
+}
+
+function lastTimeLine(yours, chapterSelect) {
+  if (!chapterSelect || !yours.lastTime || yours.lastTime === yours.visitor) return [];
+  return [el("p", {
+    className: "mt-1 text-sm text-base-content/70",
+    text: `Last time you played Chapter 14, ${yours.lastTime} came. A replay of Chapter 3, 8 or 10 since then changed the counts.`,
+  })];
+}
+
+// "at most 2", "at least 3", "exactly 6": how many odd jobs to clear in a replay.
+function jobRange({ min, max }) {
+  if (min === max) return min === 0 ? "none" : min === 6 ? "every one" : `exactly ${min}`;
+  if (min === 0) return `at most ${max}`;
+  return max === 6 ? `at least ${min}` : `${min} to ${max}`;
+}
+
+const stepText = (step) =>
+  step.kind === "jobs"
+    ? `replay Chapter ${step.chapter} and clear ${jobRange(step)} of ${step.who}'s odd jobs`
+    : `replay Chapter ${step.chapter} and check on ${step.who} first in the sewers`;
+
+const optionText = (steps) => `${steps.map(stepText).join(", then ")}, then play Chapter 14.`;
+
+function planItem(plan) {
+  const [firstOption, ...others] = plan.options;
+  return el("li", {}, [
+    el("span", { className: "font-medium text-base-content", text: `${plan.visitor}: ` }),
+    optionText(firstOption).replace(/^r/, "R"),
+    ...others.map((steps) => ` Or ${optionText(steps)}`),
+  ]);
+}
+
+function plannerNode(plans) {
+  if (!plans) return [];
+  return [el("details", { className: inlineDisclosure("planner") }, [
+    el("summary", { className: `${INLINE_TITLE} min-h-11 text-sm font-medium text-primary`, text: "Plan a different visitor" }),
+    el("div", { className: "collapse-content flex flex-col gap-1 px-0" }, [
+      el("ul", { className: "flex list-disc flex-col gap-1 ps-5 text-sm text-base-content/70" }, plans.filter((plan) => !plan.already).map(planItem)),
+      el("p", { className: "text-xs text-base-content/60", text: "Use Chapter Select. A replay replaces that chapter's record: only the odd jobs cleared in the replay count, and its other answers are recorded again too." }),
+    ]),
+  ])];
 }
 
 function explainNode(explain, reached) {
   if (!explain) return [];
   const matched = explain.yours?.rule ?? -1;
   return [el("div", { className: "flex flex-col" }, [
-    ...(explain.yours ? [yoursLine(explain.yours, reached)] : []),
+    ...(explain.yours ? [yoursLine(explain.yours, { reached, chapterSelect: explain.chapterSelect }), ...lastTimeLine(explain.yours, explain.chapterSelect)] : []),
+    ...plannerNode(explain.plans),
     el("details", { className: inlineDisclosure("guide mt-1") }, [
       el("summary", { className: `${INLINE_TITLE} min-h-11 text-sm font-medium text-primary`, text: "How the game decides" }),
       el("div", { className: "collapse-content flex flex-col gap-1 px-0" }, [
@@ -197,16 +247,21 @@ function summaryLine(file) {
   ]);
 }
 
-function inProgressNote(chapter) {
+// A chapter being played (first time or a replay) is only fully recorded once
+// it's finished; starting a replay also resets parts of its old record.
+function inProgressNote(chapter, gameCleared) {
   return el("p", {
     className: "text-sm text-base-content/70",
-    text: `You're in Chapter ${chapter}. Parts of your progress in it may only reach the save once you finish the chapter.`,
+    text: gameCleared
+      ? `You're playing Chapter ${chapter}. Starting a chapter again resets parts of its record, so until you finish it, it can show less than you've done.`
+      : `You're in Chapter ${chapter}. Parts of your progress in it may only reach the save once you finish the chapter.`,
   });
 }
 
-// After the ending, chapters can be replayed; the save keeps one answer each.
+// After the ending, a replay replaces that chapter's record and leaves the
+// others alone, so chapters can come from different playthroughs.
 const replayNote = () =>
-  el("p", { className: "text-sm text-base-content/70", text: "If you've replayed a chapter, each answer shown is the latest one recorded in the save." });
+  el("p", { className: "text-sm text-base-content/70", text: "Each chapter shows the last time you played it, so chapters can come from different playthroughs." });
 
 const fullMapNote = (fromSave) =>
   el("p", {
@@ -227,7 +282,7 @@ export function renderReport(report, file, { layout = "dropdowns" } = {}) {
   const body = report.chapters.length > 0 ? [LAYOUTS[layout](report.chapters)] : [emptyNote()];
   const notes = [
     ...(report.showAll ? [fullMapNote(report.fromSave)] : []),
-    ...(report.inProgressChapter ? [inProgressNote(report.inProgressChapter)] : []),
+    ...(report.inProgressChapter ? [inProgressNote(report.inProgressChapter, report.gameCleared)] : []),
     ...(report.gameCleared && report.chapters.length > 0 ? [replayNote()] : []),
   ];
   return [...(file ? [summaryLine(file)] : []), ...notes, ...body];

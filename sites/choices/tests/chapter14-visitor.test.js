@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildChoiceReport, buildFullMap, chapter14Visitor, storyFlagReader } from "../src/choice-report.js";
+import { planAll, visitorOf } from "../src/chapter14-planner.js";
 import { CHAPTER_14_VISITOR } from "../src/data/catalogue.js";
 import { PROGRESS_FLAGS } from "../src/save-format.js";
 import { makeSave, started, visitedUpTo } from "./save-fixtures.js";
@@ -45,4 +46,48 @@ test("chapters ahead (spoiler switch): the Chapter 14 entry shows the counts so 
   const ahead = nightVisit(buildChoiceReport(early, { showAll: true }));
   assert.equal(ahead.reached, false);
   assert.deepEqual([ahead.explain.yours.tifa, ahead.explain.yours.aerith, ahead.explain.yours.visitor], [5, 1, "Tifa"]);
+});
+
+// Chapter Select: replays of Chapters 3, 8 and 10 replace their records, and
+// Chapter 14 then uses whatever the save holds.
+test("planner: the visitor the save gives now needs no replay", () => {
+  const [now] = planAll({ tifa: 6, aerith: 2, first: "tifa" });
+  assert.deepEqual([now.visitor, now.already, now.options], ["Tifa", true, []]);
+});
+
+test("planner: fewest replays, every alternative, ranges that work together", () => {
+  const plans = Object.fromEntries(planAll({ tifa: 6, aerith: 2, first: "tifa" }).map((p) => [p.visitor, p]));
+  assert.deepEqual(plans.Barret.options, [[{ chapter: 3, kind: "jobs", who: "Tifa", min: 0, max: 2 }]]);
+  // Aerith needs two replays: fewer Tifa jobs and more Aerith jobs, or a tie broken in Chapter 10.
+  assert.deepEqual(plans.Aerith.options, [
+    [{ chapter: 3, kind: "jobs", who: "Tifa", min: 0, max: 2 }, { chapter: 8, kind: "jobs", who: "Aerith", min: 3, max: 6 }],
+    [{ chapter: 8, kind: "jobs", who: "Aerith", min: 6, max: 6 }, { chapter: 10, kind: "checkFirst", who: "Aerith" }],
+  ]);
+  const tie = Object.fromEntries(planAll({ tifa: 6, aerith: 6, first: "tifa" }).map((p) => [p.visitor, p]));
+  assert.deepEqual(tie.Aerith.options, [
+    [{ chapter: 3, kind: "jobs", who: "Tifa", min: 0, max: 5 }],
+    [{ chapter: 10, kind: "checkFirst", who: "Aerith" }],
+  ]);
+});
+
+test("planner: every suggested range really gives that visitor", () => {
+  const states = [0, 2, 3, 6].flatMap((tifa) => [0, 2, 3, 6].flatMap((aerith) => [null, "aerith", "tifa"].map((first) => ({ tifa, aerith, first }))));
+  const range = (step) => (step ? Array.from({ length: step.max - step.min + 1 }, (_, i) => step.min + i) : null);
+  states.forEach((state) => planAll(state).forEach((plan) => plan.options.forEach((steps) => {
+    const tifas = range(steps.find((s) => s.chapter === 3)) ?? [state.tifa];
+    const aeriths = range(steps.find((s) => s.chapter === 8)) ?? [state.aerith];
+    const first = steps.find((s) => s.chapter === 10)?.who.toLowerCase() ?? state.first;
+    tifas.forEach((tifa) => aeriths.forEach((aerith) => assert.equal(visitorOf({ tifa, aerith, first }), plan.visitor, JSON.stringify({ state, plan, tifa, aerith }))));
+  })));
+});
+
+test("last time vs now: the result flag of the last Chapter 14 is kept apart from the counts", () => {
+  const replayed = makeSave([PROGRESS_FLAGS.gameCleared, 6243, 6244, ...tifaJobs, ...jobs(aerithJobs, 2)]);
+  assert.deepEqual([visitor([6243, 6244, ...tifaJobs]).lastTime, visitor([]).lastTime], ["Tifa", null]);
+  const entry = nightVisit(buildChoiceReport(replayed));
+  assert.equal(entry.explain.chapterSelect, true);
+  assert.equal(entry.explain.plans.length, 3);
+  // Before the ending there is no Chapter Select, so no plans.
+  const firstRun = nightVisit(buildChoiceReport(makeSave([...visitedUpTo(14), started(14), 6243, 6244, ...tifaJobs])));
+  assert.deepEqual([firstRun.explain.chapterSelect, firstRun.explain.plans], [false, null]);
 });

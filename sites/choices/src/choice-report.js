@@ -10,6 +10,7 @@
 // save hasn't reached is flagged `reached: false` with nothing marked.
 import { CHAPTER_COUNT, PROGRESS_FLAGS, SAVE_LAYOUT } from "./save-format.js";
 import { CATEGORIES, CHAPTER_14_VISITOR, CHAPTERS } from "./data/catalogue.js";
+import { planAll } from "./chapter14-planner.js";
 
 export class SaveFormatError extends Error {}
 
@@ -93,7 +94,7 @@ export function evaluateEntry(entry, isSet) {
  * checked on first in Chapter 10, and which rule (index) matches.
  */
 export function chapter14Visitor(isSet) {
-  const { tifaJobs, aerithJobs, checkedFirst, rules } = CHAPTER_14_VISITOR;
+  const { tifaJobs, aerithJobs, checkedFirst, lastResult, rules } = CHAPTER_14_VISITOR;
   const counts = {
     tifa: tifaJobs.filter(isSet).length,
     aerith: aerithJobs.filter(isSet).length,
@@ -101,16 +102,28 @@ export function chapter14Visitor(isSet) {
     tifaFirst: isSet(checkedFirst.tifa),
   };
   const rule = rules.findIndex((r) => r.test(counts));
-  return { ...counts, rule, visitor: rules[rule].visitor };
+  const lastTime = lastResult.find(({ flag }) => isSet(flag))?.visitor ?? null;
+  return { ...counts, rule, visitor: rules[rule].visitor, lastTime };
+}
+
+// After the ending, Chapter Select can replay Chapters 3, 8 and 10 to change
+// the counts: a plan for each visitor.
+function chapter14Plans(yours) {
+  const first = yours.aerithFirst ? "aerith" : yours.tifaFirst ? "tifa" : null;
+  return planAll({ tifa: yours.tifa, aerith: yours.aerith, first });
 }
 
 const EXPLAINERS = { chapter14Visitor };
+const PLANNERS = { chapter14Visitor: chapter14Plans };
 
-// The rule always; the save's own numbers only when there is a save.
-function explanation(entry, isSet, fromSave) {
+// The rule always; the save's own numbers only when there is a save, and the
+// replay plans only once Chapter Select is open (the game has been cleared).
+function explanation(entry, isSet, { fromSave, gameCleared }) {
   if (!entry.explain) return {};
   const rules = CHAPTER_14_VISITOR.rules.map(({ visitor, text }) => ({ visitor, text }));
-  return { explain: { rules, yours: fromSave ? EXPLAINERS[entry.explain](isSet) : null } };
+  const yours = fromSave ? EXPLAINERS[entry.explain](isSet) : null;
+  const plans = yours && gameCleared ? PLANNERS[entry.explain](yours) : null;
+  return { explain: { rules, yours, chapterSelect: Boolean(yours && gameCleared), plans } };
 }
 
 // Spoiler view of an entry the save hasn't reached: every answer, none marked.
@@ -127,11 +140,11 @@ function groupByCategory(entries) {
     .filter((group) => group.entries.length > 0);
 }
 
-function chapterReport(chapter, isSet, { reached, showAll, fromSave }) {
+function chapterReport(chapter, isSet, { reached, showAll, fromSave, gameCleared }) {
   const shown = (entry) => (reached ? evaluateEntry(entry, isSet) : null) ?? (showAll ? notReachedEntry(entry) : null);
   const evaluate = (entry) => {
     const report = shown(entry);
-    return report && { ...report, ...explanation(entry, isSet, fromSave) };
+    return report && { ...report, ...explanation(entry, isSet, { fromSave, gameCleared }) };
   };
   const visible = chapter.entries.map(evaluate).filter(Boolean);
   return { number: chapter.number, title: chapter.title, reached, categories: groupByCategory(visible) };
@@ -141,7 +154,7 @@ function reportFromFlags(isSet, { showAll = false, fromSave = true } = {}) {
   const { gameCleared, reached, current } = progress(isSet);
   const chapters = CHAPTERS
     .filter((chapter) => showAll || reached.includes(chapter.number))
-    .map((chapter) => chapterReport(chapter, isSet, { reached: reached.includes(chapter.number), showAll, fromSave }))
+    .map((chapter) => chapterReport(chapter, isSet, { reached: reached.includes(chapter.number), showAll, fromSave, gameCleared }))
     .filter((chapter) => chapter.categories.length > 0);
   // Many of the chapter being played's flags are only written into the save's
   // story flags when the chapter is cleared, so the view mentions the delay.

@@ -33,7 +33,8 @@ The game keeps its story progress as a bitfield of "story flags" at save offset 
 
 - A chapter counts as reached when its per-chapter "visited" flag is set, or once the game has been finished (Chapter Select is only available then).
 - Flags that belong to one chapter are written into the save when you finish that chapter, so some choices from the chapter you're playing show up only after you clear it, and the page says so. A few flags (such as the Chapter 14 night scene) are written straight away.
-- After a Chapter Select replay, the save holds the latest answer recorded for each choice, and that's what the page shows.
+- After a Chapter Select replay, the save holds the latest answer recorded for each choice, and that's what the page shows. A replay replaces only that chapter's record (seen across the author's saves: Chapter 8 odd jobs went 6 → 5 → 2 over three replays, the Chapter 7 Airbuster answer flipped back and forth), so chapters can come from different playthroughs. Starting a replay also resets parts of that chapter's record until it's finished.
+- Chapter 14 after the ending: the page shows who would visit *if you played Chapter 14 now* (the rule applied to the save's current counts), who came last time (the rule's result flags 6241 Aerith / 6242 Barret / 6243 Tifa, replaced on each Chapter 14 play), and a planner: for each other visitor, the fewest Chapter Select replays of Chapters 3, 8 and 10 that get them, with how many odd jobs to clear.
 - Odd-job titles for Chapter 8, and Rat Problem / Nuisance in the Factory in Chapter 3, were read from the game's own text. The other Chapter 3 and Chapter 14 jobs were matched by unique details in their flags (the keycard, the cats, Chadley, the chocobos, the pull-up contest, the jukebox, the medicine ingredients) and checked against the guides below.
 
 Only bit numbers and our own descriptions are published. Internal flag names are not.

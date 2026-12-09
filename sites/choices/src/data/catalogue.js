@@ -214,6 +214,10 @@ export const CHAPTER_14_VISITOR = Object.freeze({
   tifaJobs: [7019, 7020, 7021, 7022, 7023, 7024], // Chapter 3 odd jobs cleared
   aerithJobs: [7203, 7208, 7213, 7218, 7223, 7228], // Chapter 8 odd jobs cleared
   checkedFirst: { aerith: 5925, tifa: 5926 }, // Chapter 10 sewers: who Cloud checked on first (same flags as ch10-checked-first)
+  // Who came the last time Chapter 14 was played: the rule's result, set when
+  // the night's branch is taken and replaced when Chapter 14 is replayed.
+  // (6244-6246 instead mark every visitor ever seen.)
+  lastResult: [{ visitor: "Aerith", flag: 6241 }, { visitor: "Barret", flag: 6242 }, { visitor: "Tifa", flag: 6243 }],
   rules: [
     { visitor: "Barret", text: "Tifa's and Aerith's counts are both under 3", test: (c) => c.tifa < 3 && c.aerith < 3 },
     { visitor: "Aerith", text: "Both counts are equal, and Cloud checked on Aerith first in the Chapter 10 sewers", test: (c) => c.tifa === c.aerith && c.aerithFirst },
