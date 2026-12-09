@@ -52,7 +52,7 @@ Inside `buildDressReport`. Every step is a pure function of `bytes`.
 flowchart TB
     start(["bytes: Uint8Array"]) --> size{"length === 9 434 752<br/>and bytes[0x10..0x13] === 'RESD'?"}
     size -- no --> err(["throw SaveFormatError"])
-    size -- yes --> chapter["chapter = bytes[0x28] + 1"]
+    size -- yes --> chapter["chapter = currentChapter(bytes):<br/>chapter-started flag 800–817, else bytes[0x28] + 1"]
     chapter --> each["for each character in CHARACTERS<br/>(Cloud column 0, Tifa 1, Aerith 2)"]
     each --> owned["owned[slot] = isStoryFlagSet(150 + 3·slot + column)<br/>for slot 0, 1, 2"]
     owned --> hasChoice{"character has choiceFlags?"}

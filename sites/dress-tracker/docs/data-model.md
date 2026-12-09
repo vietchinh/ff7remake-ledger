@@ -13,7 +13,7 @@ classDiagram
         size = 9434752
         magic = "RESD"
         magicOffset = 0x10
-        chapterOffset = 0x28
+        areaOffset = 0x28
         storyFlagsOffset = 0x42780
     }
 

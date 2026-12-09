@@ -6,7 +6,16 @@ export const SAVE_LAYOUT = Object.freeze({
   size: 9_434_752,
   magic: "RESD",
   magicOffset: 0x10,
-  chapterOffset: 0x28, // 0-based chapter number
+  // Byte 0x28 follows where the save was made rather than the chapter: it
+  // matches chapter - 1 in most places, but 31 saves showed Chapters 8, 9
+  // and a replayed 14 all at 8, Chapters 16-18 all at 16, and Chapter Select
+  // never changing it on its own. So the chapter being played is read from the
+  // "chapter started" story flags below; this byte is only the fallback.
+  areaOffset: 0x28,
+  // Story flags 800-817: one per chapter (chapter n = 800 + n - 1), set only
+  // for the chapter currently being played, replays included.
+  chapterStartedFirstFlag: 800,
+  chapterCount: 18,
   storyFlagsOffset: 0x42780, // story flag n = byte offset + n/8, bit n%8
 });
 

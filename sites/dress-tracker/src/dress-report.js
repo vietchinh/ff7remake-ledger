@@ -52,12 +52,19 @@ function characterReport(bytes, character) {
   };
 }
 
+/** The chapter being played: its "chapter started" flag (right during Chapter Select replays too), else the area byte. */
+export function currentChapter(bytes) {
+  const { chapterStartedFirstFlag, chapterCount, areaOffset } = SAVE_LAYOUT;
+  const chapters = Array.from({ length: chapterCount }, (_, i) => i + 1);
+  return chapters.find((n) => isStoryFlagSet(bytes, chapterStartedFirstFlag + n - 1)) ?? bytes[areaOffset] + 1;
+}
+
 /** @param {Uint8Array} bytes raw contents of an ff7remake0NN.sav file */
 export function buildDressReport(bytes) {
   const save = requireSlotSave(bytes);
   const characters = CHARACTERS.map((character) => characterReport(save, character));
   return {
-    chapter: save[SAVE_LAYOUT.chapterOffset] + 1,
+    chapter: currentChapter(save),
     characters,
     ownedTotal: characters.reduce((sum, c) => sum + c.ownedCount, 0),
   };

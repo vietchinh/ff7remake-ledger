@@ -15,7 +15,7 @@ const CLOUD = 0, TIFA = 1, AERITH = 2;
 function makeSave({ chapter = 9, flags = [] } = {}) {
   const bytes = new Uint8Array(SAVE_LAYOUT.size);
   bytes.set(new TextEncoder().encode(SAVE_LAYOUT.magic), SAVE_LAYOUT.magicOffset);
-  bytes[SAVE_LAYOUT.chapterOffset] = chapter - 1;
+  bytes[SAVE_LAYOUT.areaOffset] = chapter - 1;
   flags.forEach((flag) => { bytes[SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)] |= 1 << (flag & 7); });
   return bytes;
 }
@@ -79,4 +79,10 @@ test("a save with all nine flags has nothing missing", () => {
   const report = buildDressReport(makeSave({ flags: all }));
   assert.equal(report.ownedTotal, 9);
   assert.deepEqual(missingDresses(report), []);
+});
+
+test("chapter: a Chapter Select replay is read from the chapter-started flag, not the area byte", () => {
+  // A real Chapter 14 replay save had byte 8 (the Chapter 8/9/14 area) and flag 800 + 13.
+  assert.equal(buildDressReport(makeSave({ chapter: 9, flags: [813] })).chapter, 14);
+  assert.equal(buildDressReport(makeSave({ chapter: 9 })).chapter, 9);
 });

@@ -5,7 +5,7 @@
 | Offset | Size | Meaning |
 |---|---|---|
 | `0x10` | 4 | Magic `RESD` (repeated 4×) |
-| `0x28` | 1 | Current chapter, 0-based |
+| `0x28` | 1 | Not a reliable chapter: it tracks where the save was made. It equals chapter − 1 in most places, but 31 saves showed Chapters 8, 9 and a replayed 14 all at `8` and Chapters 16–18 all at `16`. The chapter being played is read from story flags 800–817 instead (chapter *n* = 799 + *n*, set only for the current chapter, Chapter Select replays included); this byte is only the fallback. |
 | `0x42780` | ~2 KB | Story-flag bitfield. Flag *n* is byte `0x42780 + n/8`, bit `n % 8` |
 | `+0x77d330` | — | A second copy of the whole layout: the chapter-select snapshot, updated when a chapter is cleared. The tool reads the live copy, which is what the in-game Play Log shows. |
 
