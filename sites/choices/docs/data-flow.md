@@ -12,11 +12,11 @@ sequenceDiagram
     actor User
     participant DZ as Drop zone<br/>(drop-zone, save-input)
     participant Ctl as Display options<br/>(layout radios, show-all)
-    participant Main as main.js
+    participant Main as main.ts
     participant File as File API<br/>(browser)
-    participant Report as choice-report.js
-    participant Plan as chapter14-planner.js
-    participant View as view.js
+    participant Report as choice-report.ts
+    participant Plan as chapter14-planner.ts
+    participant View as view.ts
     participant Results as Results section
 
     User->>DZ: drop file / choose file
@@ -119,7 +119,7 @@ What the rules guarantee:
 
 ## 3. Chapter 14: the visitor rule and the replay planner (UML activity diagram)
 
-`visitorExplanation` in `choice-report.js`, with `ruleIndexOf` and `planAll` from `chapter14-planner.js`. The five rules are data in `CHAPTER_14_VISITOR.rules`, checked in order; the first that matches decides.
+`visitorExplanation` in `choice-report.ts`, with `ruleIndexOf` and `planAll` from `chapter14-planner.ts`. The five rules are data in `CHAPTER_14_VISITOR.rules`, checked in order; the first that matches decides.
 
 ```mermaid
 flowchart TB
@@ -157,7 +157,7 @@ flowchart TB
 
 ## 4. Report to HTML (render tree)
 
-`renderReport` returns the summary line, the notes, and one body in the chosen layout. Each box is one small function in `view.js`.
+`renderReport` returns the summary line, the notes, and one body in the chosen layout. Each box is one small function in `view.ts`.
 
 ```mermaid
 flowchart TB
@@ -179,4 +179,4 @@ flowchart TB
     rr -.-> empty["emptyNote (no chapters to show)"]
 ```
 
-Both layouts get the same report, so the same spoiler rules and marks; `tests/timeline.test.js` checks that.
+Both layouts get the same report, so the same spoiler rules and marks; `tests/timeline.test.ts` checks that.

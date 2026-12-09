@@ -4,7 +4,7 @@
 
 ## Modules (UML component diagram)
 
-Six ES modules, loaded by the browser directly (`<script type="module" src="src/main.js">`), no bundler. `+` is exported, `-` is private to the module. Mermaid can't show braces in members, so options objects are written flat: `gatedEntry(entry, isSet, reached, showAll)` is `gatedEntry(entry, isSet, { reached, showAll })`, and `renderReport(report, file, layout)` is `renderReport(report, file, { layout })`.
+Six TypeScript modules in `src/`. `tsc` compiles each to a plain ES module in `dist/src/` (`main.ts` → `main.js`), which the browser loads directly (`<script type="module" src="src/main.js">`); there is no bundler. `+` is exported, `-` is private to the module. Mermaid can't show braces in members, so options objects are written flat: `gatedEntry(entry, isSet, reached, showAll)` is `gatedEntry(entry, isSet, { reached, showAll })`, and `renderReport(report, file, layout)` is `renderReport(report, file, { layout })`.
 
 ```mermaid
 classDiagram
@@ -21,11 +21,12 @@ classDiagram
         CSP: script-src 'self', connect-src 'none'
     }
 
-    class main_js["main.js"] {
+    class main_ts["main.ts"] {
         <<entry point · side effects>>
         -ui : page element refs
         -loaded : bytes + FileInfo, or null
-        -selectedLayout() string
+        -pageElement(id, type) T
+        -selectedLayout() Layout
         -formatDate(timestamp) string
         -reportToShow(save, showAll) ReportAndFile or null
         -render(focus) void
@@ -34,20 +35,24 @@ classDiagram
         -showError(message) void
         -withTransition(update) void
         -handleFile(file) Promise~void~
+        -errorMessage(error) string
+        -openFile(file) void
         -setDragging(isDragging) void
         -wireDropZone() void
     }
 
-    class view_js["view.js"] {
+    class view_ts["view.ts"] {
         <<report → DOM nodes>>
-        +renderReport(report, file, layout) Node[]
+        +renderReport(report, file, layout) HTMLElement[]
         +el(tag, options, children) HTMLElement
         -LAYOUTS : dropdowns, timeline
         -chapterCard(chapter) Node
         -categoryBlock(group) Node
+        -listItem(entry) Node
         -choiceItem(entry) / taskItem(entry) Node
         -timelineChapter(chapter, index, chapters) Node
-        -timelineChoice(entry) / timelineTasks(group) Node
+        -timelineGroup(group) Node[]
+        -timelineChoice(entry) / timelineTasks(label, tasks) Node
         -choiceParts(entry, answers) Node[]
         -answerList(answers, multiple) / fork(entry) Node
         -explainNode(explain, reached) Node[]
@@ -60,12 +65,12 @@ classDiagram
         -fullMapNote / inProgressNote / replayNote / emptyNote
     }
 
-    class choice_report_js["choice-report.js"] {
+    class choice_report_ts["choice-report.ts"] {
         <<pure functions>>
         +buildChoiceReport(bytes, showAll) ChoiceReport
         +buildFullMap() ChoiceReport
-        +requireSlotSave(bytes) Uint8Array
-        +storyFlagReader(bytes) IsSet
+        +requireSlotSave(bytes) SlotSave
+        +storyFlagReader(bytes) FlagTest
         +progress(isSet) Progress
         +evaluateEntry(entry, isSet) EntryView or null
         +chapter14Visitor(isSet) Yours
@@ -73,32 +78,36 @@ classDiagram
         -reportFromFlags(isSet, showAll, fromSave) ChoiceReport
         -gatedEntry(entry, isSet, reached, showAll) EntryView or null
         -notReachedEntry(entry) EntryView
+        -EVALUATORS : choice, task (typed by kind)
         -evaluateChoice / evaluateTask(entry, isSet)
         -chosenAnswers(entry, isSet)
+        -firstChecked(isSet) CheckedFirst
         -visitorExplanation(isSet, fromSave, gameCleared) Explanation
         -groupByCategory(entries) CategoryGroup[]
     }
 
-    class planner_js["chapter14-planner.js"] {
+    class planner_ts["chapter14-planner.ts"] {
         <<pure functions>>
         +ruleIndexOf(state) number
-        +visitorOf(state) string
+        +visitorOf(state) Visitor
+        -matchingRule(state) MatchedRule
         +planFor(target, current) Plan
         +planAll(current) Plan[3]
         -statesAfter(state, replay) State[]
         -leastEffort(replay, target, current) State
         -stepsFor(replay, target, state) Step[]
-        -countRange(key, target, state, otherKey, otherValues) Range
+        -countRange(target, state, varying) Range
+        -widestRange(from, works) Range
     }
 
-    class catalogue_js["data/catalogue.js"] {
+    class catalogue_ts["data/catalogue.ts"] {
         <<frozen data>>
         +CATEGORIES
         +CHAPTERS
         +CHAPTER_14_VISITOR
     }
 
-    class save_format_js["save-format.js"] {
+    class save_format_ts["save-format.ts"] {
         <<frozen data>>
         +SAVE_LAYOUT
         +CHAPTER_COUNT = 18
@@ -110,28 +119,41 @@ classDiagram
         Material 3 colour roles as themes
     }
 
-    index_html ..> main_js : loads module
+    index_html ..> main_ts : loads module
     index_html ..> app_css : stylesheet
-    main_js ..> choice_report_js : buildChoiceReport, buildFullMap, requireSlotSave, SaveFormatError
-    main_js ..> view_js : renderReport
-    choice_report_js ..> planner_js : planAll, ruleIndexOf
-    choice_report_js ..> catalogue_js : CATEGORIES, CHAPTERS, CHAPTER_14_VISITOR
-    choice_report_js ..> save_format_js : SAVE_LAYOUT, PROGRESS_FLAGS
-    planner_js ..> catalogue_js : CHAPTER_14_VISITOR.rules
+    main_ts ..> choice_report_ts : buildChoiceReport, buildFullMap, requireSlotSave, SaveFormatError
+    main_ts ..> view_ts : renderReport
+    choice_report_ts ..> planner_ts : planAll, ruleIndexOf, visitorOf
+    choice_report_ts ..> catalogue_ts : CATEGORIES, CHAPTERS, CHAPTER_14_VISITOR
+    choice_report_ts ..> save_format_ts : SAVE_LAYOUT, PROGRESS_FLAGS
+    planner_ts ..> catalogue_ts : CHAPTER_14_VISITOR.rules
 ```
 
-`IsSet` is the `(flag: number) => boolean` function `storyFlagReader` returns. Every report function takes it instead of the bytes, so tests can pass a plain predicate such as `(f) => f === 7225`.
+`FlagTest` is the `(flag: number) => boolean` function `storyFlagReader` returns. Every report function takes it instead of the bytes, so tests can pass a plain predicate such as `(f) => f === 7225`.
 
 ### Layering rules
 
 | Module | May | Must not |
 |---|---|---|
-| `save-format.js`, `data/catalogue.js` | export frozen constants (the catalogue's rule tests are tiny pure functions) | import from other modules, read bytes, or touch the page |
-| `choice-report.js`, `chapter14-planner.js` | read bytes or flags and return new plain values | touch `document`, `window`, time, or the file API |
-| `view.js` | create detached nodes with `document.createElement` | read or change the live page, or parse bytes |
-| `main.js` | handle events, read files, put nodes into the page, format dates | contain spoiler, save-format or rendering rules |
+| `save-format.ts`, `data/catalogue.ts` | export frozen constants (the catalogue's rule tests are tiny pure functions) | import from other modules, read bytes, or touch the page |
+| `choice-report.ts`, `chapter14-planner.ts` | read bytes or flags and return new plain values | touch `document`, `window`, time, or the file API |
+| `view.ts` | create detached nodes with `document.createElement` | read or change the live page, or parse bytes |
+| `main.ts` | handle events, read files, put nodes into the page, format dates | contain spoiler, save-format or rendering rules |
 
-This keeps the parts that matter testable. The tests build fake saves in memory (`tests/save-fixtures.js`) and render through a tiny `document` shim (`tests/dom-shim.js`), so the spoiler rules are checked on the words a player would read, without a browser or mocks.
+This keeps the parts that matter testable. The tests build fake saves in memory (`tests/save-fixtures.ts`) and render through a tiny `document` shim (`tests/dom-shim.ts`), so the spoiler rules are checked on the words a player would read, without a browser or mocks.
+
+### Toolchain
+
+| Step | Tool | What it enforces |
+|---|---|---|
+| `npm run typecheck` | `tsc --noEmit` with `tsconfig.json` | `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature` and friends, over `src/`, `tests/` and `scripts/`. `erasableSyntaxOnly` (no enums, namespaces or parameter properties) keeps every file runnable by Node's type stripping. |
+| `npm run lint` | ESLint (`eslint.config.js`), zero warnings | typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, unicorn `recommended`, `@eslint/js` recommended, plus `eqeqeq`, `complexity` ≤ 10, `max-depth` 3, `max-params` 3, exhaustive `switch`, type-only imports, no floating promises. Every rule turned off says why in the config. |
+| `npm test` | `node --test tests/` | Runs the `.ts` tests directly (Node ≥ 22.18 strips the types; no build step). |
+| `npm run build` | Tailwind CLI, `tsc -p tsconfig.build.json`, `scripts/build.ts` | `src/**/*.ts` → `dist/src/**/*.js` (imports are written with `.ts` and rewritten to `.js`). The build config has no Node types, so browser code can't use a Node API. |
+
+`npm run check` runs typecheck, lint and test; CI runs it before the build.
+
+The catalogue entries and report entries are discriminated unions on `kind` (`ChoiceEntry | TaskEntry`, `ChoiceView | TaskView`), and the `EVALUATORS` lookup is a mapped type over `kind`, so each evaluator only ever receives its own kind of entry.
 
 ## HTML skeleton (`index.html`)
 
@@ -144,25 +166,25 @@ flowchart TB
     main --> drop["label drop-zone<br/>(contains input save-input)<br/>tall → is-compact row once a save is loaded"]
     main --> error["div error (alert)<br/>hidden until a bad file"]
     main --> controls["Display options<br/>View: List / Timeline (radio group)<br/>'Show chapters ahead of you too' switch"]
-    main --> results["section results<br/>hidden · filled by main.js"]
+    main --> results["section results<br/>hidden · filled by main.ts"]
     main --> footer["footer<br/>'Where is my save file?' + other FF7R tools + licence"]
     results -.-> generated["summaryLine + notes<br/>List: chapterCard × n<br/>Timeline: timelineChapter × n"]
 ```
 
 ## Build and deploy (UML deployment view)
 
-The browser never loads Tailwind or daisyUI. They run once at build time and produce a single static `app.css`, so the page needs no CDN and the CSP can stay at `'self'`. The catalogue ships as an ES module because the CSP also blocks `fetch`.
+The browser never loads Tailwind, daisyUI or TypeScript. They run once at build time and produce a single static `app.css` and plain `.js` modules, so the page needs no CDN and the CSP can stay at `'self'`. The catalogue ships as an ES module because the CSP also blocks `fetch`. `dist/` contains no `.ts` files; `scripts/build.ts` checks that.
 
 ```mermaid
 flowchart TB
     subgraph repo["GitHub repo (SHA-256)"]
-        src["src/*.js, src/data/*.js<br/>src/app.css<br/>index.html"]
-        tests["tests/*.test.js"]
+        src["src/*.ts, src/data/*.ts<br/>src/app.css<br/>index.html"]
+        tests["tests/*.test.ts"]
     end
     subgraph ci["GitHub Actions · pages.yml"]
         clone["git clone"] --> npmci["npm ci"]
-        npmci --> test["npm test<br/>node --test"]
-        test --> build["npm run build<br/>tailwindcss → dist/app.css<br/>scripts/build.js → dist/"]
+        npmci --> test["npm run check<br/>tsc --noEmit · eslint · node --test"]
+        test --> build["npm run build<br/>tailwindcss → dist/app.css<br/>tsc -p tsconfig.build.json → dist/src/*.js<br/>scripts/build.ts → dist/index.html"]
         build --> upload["upload-pages-artifact<br/>(dist/)"]
         upload --> deploy["deploy-pages"]
     end

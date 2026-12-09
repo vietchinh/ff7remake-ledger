@@ -1,4 +1,4 @@
-# Save format (what `choice-report.js` reads)
+# Save format (what `choice-report.ts` reads)
 
 > **Spoiler warning:** this document covers events from the whole game.
 
@@ -37,7 +37,7 @@ This was checked against 34 saves from two playthroughs: a chapter's flag count 
 - Chapter 3: the "sporty" answer was watched being set in the running game.
 
 ## Bits the catalogue reads
-Every bit below is in the story-flag bitfield. The catalogue (`src/data/catalogue.js`) holds only these numbers and our own wording; the game's internal names stay in private research notes.
+Every bit below is in the story-flag bitfield. The catalogue (`src/data/catalogue.ts`) holds only these numbers and our own wording; the game's internal names stay in private research notes.
 
 ### Choices
 | Chapter | Question | Answer bits | Shown when |
@@ -95,4 +95,4 @@ There are no hidden points: the flowers, the drink and the Wall Market answers d
 | 6244 / 6245 / 6246 | Tifa / Barret / Aerith visit seen, in any playthrough. Never cleared |
 
 ### Chapter Select replays
-After the ending (bit 1010), Chapter Select can replay any chapter. Replaying Chapter 3 or 8 replaces that chapter's odd-job bits with the replay's, and replaying Chapter 10 records who was checked on first again. Chapter 14 then uses whatever the save holds when it starts. Seen across the author's saves: Chapter 8 odd jobs went 6 → 5 → 2 over three replays. This is what the replay planner (`src/chapter14-planner.js`) works from.
+After the ending (bit 1010), Chapter Select can replay any chapter. Replaying Chapter 3 or 8 replaces that chapter's odd-job bits with the replay's, and replaying Chapter 10 records who was checked on first again. Chapter 14 then uses whatever the save holds when it starts. Seen across the author's saves: Chapter 8 odd jobs went 6 → 5 → 2 over three replays. This is what the replay planner (`src/chapter14-planner.ts`) works from.

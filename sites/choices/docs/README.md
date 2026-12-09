@@ -17,18 +17,18 @@ The diagrams are [Mermaid](https://mermaid.js.org/), which GitHub renders inline
 
 ```mermaid
 flowchart LR
-    file[/".sav file<br/>(9 434 752 bytes)"/] --> main["main.js<br/>read file, events"]
-    main -- "Uint8Array, showAll" --> report["choice-report.js<br/>bytes → ChoiceReport<br/>(spoiler rules)"]
-    catalogue[("data/catalogue.js<br/>choices, tasks,<br/>Chapter 14 rule")] -.-> report
-    format[("save-format.js<br/>layout + progress bits")] -.-> report
-    planner["chapter14-planner.js<br/>rule + replay plans"] -.-> report
-    report -- "ChoiceReport" --> view["view.js<br/>report → DOM nodes<br/>(List or Timeline)"]
+    file[/".sav file<br/>(9 434 752 bytes)"/] --> main["main.ts<br/>read file, events"]
+    main -- "Uint8Array, showAll" --> report["choice-report.ts<br/>bytes → ChoiceReport<br/>(spoiler rules)"]
+    catalogue[("data/catalogue.ts<br/>choices, tasks,<br/>Chapter 14 rule")] -.-> report
+    format[("save-format.ts<br/>layout + progress bits")] -.-> report
+    planner["chapter14-planner.ts<br/>rule + replay plans"] -.-> report
+    report -- "ChoiceReport" --> view["view.ts<br/>report → DOM nodes<br/>(List or Timeline)"]
     view -- "Node[]" --> main
     main --> page["results section in index.html"]
 ```
 
-1. **`main.js`** is the only module that touches the page, events or the file. It reads the file into memory, checks it is a slot save, and keeps the bytes so the two switches can redraw without reading the file again.
-2. **`choice-report.js`** is pure. It reads the story flags, decides which chapters and entries the save has reached (the spoiler rules), and returns a plain object. With the "chapters ahead" switch on it also lists unreached entries, unmarked.
-3. **`chapter14-planner.js`** is pure. It applies the game's Chapter 14 visitor rule to a state and, after the ending, plans the fewest Chapter Select replays for each visitor.
-4. **`view.js`** turns the report into detached DOM nodes, in the List or Timeline layout, and never touches the live page.
-5. **`main.js`** puts those nodes into the results section.
+1. **`main.ts`** is the only module that touches the page, events or the file. It reads the file into memory, checks it is a slot save, and keeps the bytes so the two switches can redraw without reading the file again.
+2. **`choice-report.ts`** is pure. It reads the story flags, decides which chapters and entries the save has reached (the spoiler rules), and returns a plain object. With the "chapters ahead" switch on it also lists unreached entries, unmarked.
+3. **`chapter14-planner.ts`** is pure. It applies the game's Chapter 14 visitor rule to a state and, after the ending, plans the fewest Chapter Select replays for each visitor.
+4. **`view.ts`** turns the report into detached DOM nodes, in the List or Timeline layout, and never touches the live page.
+5. **`main.ts`** puts those nodes into the results section.

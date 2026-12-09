@@ -4,16 +4,18 @@
 
 All values passed between modules are plain objects. The catalogue and save layout are frozen; the report is built fresh on every render and never changed afterwards. The only class with behaviour is `SaveFormatError`.
 
+Each class below is an exported TypeScript type with the same name (all fields `readonly`), in the module named in its stereotype: catalogue types in `data/catalogue.ts`, report types in `choice-report.ts`, `Plan` and `Step` in `chapter14-planner.ts`, `FileInfo` in `view.ts`. `State` is `VisitorState` in code. `Entry` and `EntryView` are unions discriminated on `kind`, and `Step` on its `kind` (`jobs` or `checkFirst`).
+
 ## Catalogue (UML class diagram)
 
-What `src/data/catalogue.js` and `src/save-format.js` hold. Entries carry only bit numbers and our own wording.
+What `src/data/catalogue.ts` and `src/save-format.ts` hold. Entries carry only bit numbers and our own wording.
 
 ```mermaid
 classDiagram
     direction TB
 
     class SaveLayout {
-        <<save-format.js · SAVE_LAYOUT>>
+        <<save-format.ts · SAVE_LAYOUT>>
         size = 9434752
         magic = "RESD"
         magicOffset = 0x10
@@ -21,7 +23,7 @@ classDiagram
     }
 
     class ProgressFlags {
-        <<save-format.js · PROGRESS_FLAGS>>
+        <<save-format.ts · PROGRESS_FLAGS>>
         chapterVisitedFirst = 850
         chapterStartedFirst = 800
         gameCleared = 1010
@@ -113,7 +115,7 @@ classDiagram
     direction TB
 
     class ChoiceReport {
-        <<choice-report.js · buildChoiceReport() / buildFullMap()>>
+        <<choice-report.ts · buildChoiceReport() / buildFullMap()>>
         fromSave : boolean
         showAll : boolean
         gameCleared : boolean
@@ -170,7 +172,7 @@ classDiagram
     }
 
     class State {
-        <<chapter14-planner.js>>
+        <<chapter14-planner.ts>>
         tifa : 0..6
         aerith : 0..6
         first : "aerith" · "tifa" · null
@@ -206,7 +208,7 @@ classDiagram
     }
 
     class FileInfo {
-        <<main.js → view.js>>
+        <<main.ts → view.ts>>
         name : string
         modifiedText : string
     }
@@ -236,11 +238,11 @@ Notes:
 - `reached: false` only appears with the "chapters ahead" switch on (or the full map). Such an entry lists every answer with `chosen: false`; a task gets `status: "notReached"`.
 - Every entry with `explain` in one report shares the same `Explanation` value, computed once per report.
 - `Step.min` / `max` are set for `kind: "jobs"` only. `who` is whose odd jobs to clear, or whom to check on first.
-- `FileInfo` is built in `main.js`, the only place that formats dates, so `view.js` stays independent of the clock and locale.
+- `FileInfo` is built in `main.ts`, the only place that formats dates, so `view.ts` stays independent of the clock and locale.
 
 ## Example (UML object diagram)
 
-The report for a synthetic save used in `tests/timeline.test.js`: the game finished, Chapter 10 being replayed, all six Chapter 3 odd jobs cleared, two Chapter 8 odd jobs cleared, Tifa checked on first, the route record still on Aerith.
+The report for a synthetic save used in `tests/timeline.test.ts`: the game finished, Chapter 10 being replayed, all six Chapter 3 odd jobs cleared, two Chapter 8 odd jobs cleared, Tifa checked on first, the route record still on Aerith.
 
 ```mermaid
 classDiagram

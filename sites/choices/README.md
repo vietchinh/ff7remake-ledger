@@ -51,18 +51,21 @@ The save is read into memory with `File.arrayBuffer()` and never stored or sent 
 
 ## Development
 ```
-npm ci          # Tailwind CSS 4 + daisyUI 5 (build-time only)
-npm test        # unit tests with synthetic saves (spoiler hiding, marking), plus the rendered page text (Node 22+);
-                # FF7R_SAVE_DIR=<folder> npm test also checks your newest real save
-npm run build   # -> dist/ (what GitHub Pages serves)
+npm ci             # TypeScript, ESLint, Tailwind CSS 4 + daisyUI 5 (all build-time only)
+npm run check      # typecheck (tsc --noEmit) + lint (ESLint, zero warnings) + unit tests
+npm test           # unit tests with synthetic saves (spoiler hiding, marking), plus the rendered page text;
+                   # runs the .ts files directly (Node 22.18+); FF7R_SAVE_DIR=<folder> npm test also checks your newest real save
+npm run build      # -> dist/ (what GitHub Pages serves): app.css, index.html and src/**/*.js compiled by tsc
 ```
-Code layout: `src/save-format.js` (save layout and progress flags), `src/data/catalogue.js` (the choice catalogue, as data), `src/choice-report.js` (pure: bytes to report, including the spoiler rules), `src/chapter14-planner.js` (pure: the Chapter 14 visitor rule and the replay planner), `src/view.js` (report to DOM nodes), `src/main.js` (events and file reading only), `src/app.css` (Material 3 colour roles as daisyUI themes).
+The code is TypeScript (strict, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`), using only syntax Node can strip, so tests and scripts need no build. `tsconfig.json` typechecks everything; `tsconfig.build.json` compiles `src/` to the plain ES modules the browser loads. ESLint (`eslint.config.js`) uses typescript-eslint's strict and stylistic type-checked presets and unicorn's recommended rules.
+
+Code layout: `src/save-format.ts` (save layout and progress flags), `src/data/catalogue.ts` (the choice catalogue, as data), `src/choice-report.ts` (pure: bytes to report, including the spoiler rules), `src/chapter14-planner.ts` (pure: the Chapter 14 visitor rule and the replay planner), `src/view.ts` (report to DOM nodes), `src/main.ts` (events and file reading only), `src/app.css` (Material 3 colour roles as daisyUI themes).
 
 Developer documentation with UML diagrams (modules, load and render sequence, the spoiler gate, the Chapter 14 rule and planner, the data model, save format) is in [docs/](docs/README.md): [architecture](docs/architecture.md), [data flow](docs/data-flow.md), [data model](docs/data-model.md), [save format](docs/save-format.md).
 
 ### Deploying
 1. Create an empty GitHub repository named `ff7r-choices` (SHA-256 object format, to match this local repo).
 2. In the repository settings: **Pages → Build and deployment → Source: GitHub Actions**.
-3. `git remote add origin <url>` and `git push -u origin main`. The workflow in `.github/workflows/pages.yml` tests, builds and deploys.
+3. `git remote add origin <url>` and `git push -u origin main`. The workflow in `.github/workflows/pages.yml` typechecks, lints, tests, builds and deploys.
 
 Licensed under GPL-3.0. Unofficial fan tool, not affiliated with Square Enix.
