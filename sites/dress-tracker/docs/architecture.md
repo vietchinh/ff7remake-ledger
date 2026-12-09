@@ -103,7 +103,7 @@ This keeps the parts that matter testable. `tests/dress-report.test.ts` builds f
 | TypeScript (`tsconfig.json`) | `npm run typecheck`: checks `src/`, `tests/` and `scripts/` together with `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and the other strict flags. `erasableSyntaxOnly` keeps to syntax Node can strip (no enums, namespaces or parameter properties). |
 | TypeScript (`tsconfig.build.json`) | `npm run build`: emits only `src/` to `dist/src/*.js`, without Node's types, so `src/` can't use a Node API. Relative imports are written with `.ts` and rewritten to `.js`. No source maps. |
 | esbuild + html-minifier-terser (`scripts/build.ts`) | `npm run build`: minifies each emitted module on its own (no bundling, so file names, imports and the CSP stay the same) and minifies `index.html`. The readable source is the repository. |
-| Node (>= 22.18; CI uses 24) | Runs `tests/*.test.ts` (`node --test tests/`) and `scripts/build.ts` straight from TypeScript with its built-in type stripping. |
+| Node (>= 22.18; CI uses 24) | Runs `tests/*.test.ts` (`node --test "tests/**/*.test.ts"`) and `scripts/build.ts` straight from TypeScript with its built-in type stripping. |
 | ESLint (`eslint.config.js`) | `npm run lint`, zero warnings allowed: typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, unicorn `recommended`, `@eslint/js` recommended, and extra rules (eqeqeq, no-console, complexity 10, max-depth 3, max-params 3, exhaustive switches, type-only imports). Each rule turned off has its reason next to it in the config. |
 
 `npm run check` runs typecheck, lint and tests; CI runs it before every build.
