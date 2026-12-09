@@ -1,6 +1,6 @@
 // Pure functions over a slot save's bytes: validation, story flags and where
 // the save is in the story. Every feature reads the save through these.
-import { CHAPTER_COUNT, PROGRESS_FLAGS, SAVE_LAYOUT } from "./save-format.ts";
+import { CHAPTER_COUNT, CHAPTER_NUMBERS, PROGRESS_FLAGS, SAVE_LAYOUT, SEEN_DRESS_FIRST_FLAG } from "./save-format.ts";
 
 /** A file that is not a readable slot save; its message is shown as is. */
 export class SaveFormatError extends Error {}
@@ -42,15 +42,15 @@ export function requireSlotSave(bytes: Uint8Array): SlotSave {
   return bytes as SlotSave;
 }
 
-/** Story flag n is bit n%8 of byte storyFlagsOffset + n/8 (the game's permanent flag bitfield). */
-export function isStoryFlagSet(save: SlotSave, flag: number): boolean {
-  return ((byteAt(save, SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)) >> (flag & 7)) & 1) === 1;
-}
+/**
+ * The save's story flags as a predicate: flag n is bit n%8 of byte
+ * storyFlagsOffset + n/8 (the game's permanent flag bitfield).
+ */
+export const storyFlags = (save: SlotSave): FlagTest => (flag) =>
+  ((byteAt(save, SAVE_LAYOUT.storyFlagsOffset + (flag >> 3)) >> (flag & 7)) & 1) === 1;
 
-/** The save's story flags as a predicate, for code that also runs without a save. */
-export const storyFlags = (save: SlotSave): FlagTest => (flag) => isStoryFlagSet(save, flag);
-
-const CHAPTER_NUMBERS = Array.from({ length: CHAPTER_COUNT }, (_, index) => index + 1);
+/** The "seen this dress" flag of a character column (0-2) and dress slot (0-2). */
+export const seenDressFlag = (column: number, slot: number): number => SEEN_DRESS_FIRST_FLAG + 3 * slot + column;
 
 /** The chapter whose "chapter started" flag is set (right during Chapter Select replays too), or null. */
 export const startedChapter = (isSet: FlagTest): number | null =>

@@ -1,16 +1,7 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
-import { el, svgIcon, type Child } from "../../core/dom.ts";
-import type { EnemyItem, EnemyRow, EnemySkillItem, EnemySkillsRow, PlayLogItem, PlayLogReport, PlayLogRow } from "./report.ts";
+import { el, icon, type Child } from "../../core/dom.ts";
+import { pad3, type EnemyItem, type EnemyRow, type EnemySkillItem, type EnemySkillsRow, type PlayLogItem, type PlayLogReport, type PlayLogRow } from "./report.ts";
 import { BATTLE_LOG_ENTRIES, ENEMY_SKILL_PREREQUISITE, type BattleLogEntryId } from "./catalogue.ts";
-
-const ICON_PATHS = {
-  check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
-  pending: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z",
-  info: "M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z",
-  expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
-} as const;
-
-const icon = (name: keyof typeof ICON_PATHS, className: string): SVGSVGElement => svgIcon(ICON_PATHS[name], className);
 
 const srOnly = (text: string): HTMLSpanElement => el("span", { className: "sr-only", text });
 
@@ -106,7 +97,7 @@ function areaChips(areas: readonly string[]): HTMLSpanElement {
   ]);
 }
 
-const paddedNumber = (number: number | null): string => (number ? String(number).padStart(3, "0") : "");
+const paddedNumber = (number: number | null): string => (number ? pad3(number) : "");
 const NUMBER_CLASS = "w-7 shrink-0 text-end text-xs tabular-nums text-base-content/70";
 
 // Long lists read top-to-bottom in columns (not zig-zag across a grid) so the

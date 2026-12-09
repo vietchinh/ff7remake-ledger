@@ -102,11 +102,9 @@ export const CHAPTER_TITLES: Readonly<Record<number, string>> = Object.freeze({
   17: "Deliverance from Chaos", 18: "Destiny's Crossroads",
 });
 
-// Dresses: stfSeeChangeCloth_00.._08 (flags 150-158), one per dress, interleaved
-// by character column (Cloud 0, Tifa 1, Aerith 2) across three dress slots.
-// Looks and requirements are the ones the FF7R Dress Tracker cross-checked
-// (IGN, Final Fantasy Wiki, Game8, Fextralife, PowerPyx).
-export const SEEN_DRESS_FIRST_FLAG = 150;
+// Dresses: one row per character; each dress's flag is seenDressFlag(column,
+// slot) in core/save.ts. Looks and requirements are the ones the FF7R Dress
+// Tracker cross-checked (IGN, Final Fantasy Wiki, Game8, Fextralife, PowerPyx).
 export interface Dress {
   readonly look: string;
   readonly hint: string;

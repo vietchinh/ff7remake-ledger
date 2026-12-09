@@ -1,15 +1,8 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
-import { el, svgIcon, type ElementOptions } from "../../core/dom.ts";
+import { el, icon, type ElementOptions } from "../../core/dom.ts";
 import type { CharacterReport, DressReport, Upcoming } from "./report.ts";
 import { DRESS_SLOTS } from "./catalogue.ts";
 import type { Dress } from "./catalogue.ts";
-
-const ICON_PATHS = {
-  check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
-  pending: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z",
-} as const;
-
-const icon = (name: keyof typeof ICON_PATHS): SVGSVGElement => svgIcon(ICON_PATHS[name], "size-5");
 
 function progressRing(owned: number, total: number): HTMLDivElement {
   const ring = el("div", {
@@ -30,8 +23,8 @@ function dressName(dress: Dress): string {
 
 function dressStatusIcon(isOwned: boolean): HTMLSpanElement {
   return isOwned
-    ? el("span", { className: "grid size-8 place-items-center rounded-full bg-success text-success-content", attrs: { title: "Owned" } }, [icon("check")])
-    : el("span", { className: "grid size-8 place-items-center rounded-full border-2 border-base-content/25 text-base-content/40", attrs: { title: "Missing" } }, [icon("pending")]);
+    ? el("span", { className: "grid size-8 place-items-center rounded-full bg-success text-success-content", attrs: { title: "Owned" } }, [icon("check", "size-5")])
+    : el("span", { className: "grid size-8 place-items-center rounded-full border-2 border-base-content/25 text-base-content/40", attrs: { title: "Missing" } }, [icon("pending", "size-5")]);
 }
 
 // Only missing dresses show how to get them; owned ones stay one line so the

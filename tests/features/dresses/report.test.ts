@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SAVE_LAYOUT } from "../../../src/core/save-format.ts";
-import { requireSlotSave, SaveFormatError, storyFlags } from "../../../src/core/save.ts";
+import { requireSlotSave, SaveFormatError, seenDressFlag, storyFlags } from "../../../src/core/save.ts";
 import { AERITH_RANK_FLAGS, TIFA_COSTUME_FLAGS } from "../../../src/features/dresses/catalogue.ts";
-import { buildDressReport, seenDressFlag, selectedChoice, upcomingOutcome } from "../../../src/features/dresses/report.ts";
+import { buildDressReport, selectedChoice, upcomingOutcome } from "../../../src/features/dresses/report.ts";
 import { makeSlotSave } from "../../fixtures/slot-save.ts";
 
 const CLOUD = 0, TIFA = 1, AERITH = 2;

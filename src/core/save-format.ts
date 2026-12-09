@@ -27,6 +27,12 @@ export const SAVE_LAYOUT = Object.freeze({
 });
 
 export const CHAPTER_COUNT = 18;
+export const CHAPTER_NUMBERS: readonly number[] = Object.freeze(Array.from({ length: CHAPTER_COUNT }, (_, index) => index + 1));
+
+// stfSeeChangeCloth_00.._08: one permanent flag per Wall Market dress,
+// interleaved by character column (Cloud 0, Tifa 1, Aerith 2) across three
+// dress slots. The Play Log and the Outfits tab both read them.
+export const SEEN_DRESS_FIRST_FLAG = 150;
 
 export const PROGRESS_FLAGS = Object.freeze({
   // One flag per chapter (chapter n = first + n - 1). Set when the chapter

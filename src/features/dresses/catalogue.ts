@@ -25,10 +25,6 @@ export interface Character {
   readonly dresses: PerSlot<Dress>;
 }
 
-// stfSeeChangeCloth_00.._08: one permanent flag per dress, interleaved by
-// character column (Cloud 0, Tifa 1, Aerith 2) across three dress slots.
-export const SEEN_DRESS_FIRST_FLAG = 150;
-
 // Choices that decide which dress the current playthrough will give.
 // Index in each array = dress slot it leads to.
 export const TIFA_COSTUME_FLAGS: PerSlot<number> = Object.freeze([7062, 7063, 7064] as const); // stf030_SLUM7_Tifa_Costume1..3

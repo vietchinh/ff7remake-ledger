@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chapterLabel, isStoryFlagSet, requireSlotSave } from "../../../src/core/save.ts";
+import { chapterLabel, requireSlotSave, storyFlags } from "../../../src/core/save.ts";
 import { PLAYLOG_LAYOUT } from "../../../src/features/playlog/catalogue.ts";
 import { BATTLE_REPORTS } from "../../../src/features/playlog/data/battle-reports.ts";
 import { COLOSSEUM_COURSES } from "../../../src/features/playlog/data/colosseum.ts";
@@ -69,8 +69,8 @@ test("maximums match the game's Play Log", () => {
 test("story flag n is bit n%8 of byte 0x42780 + n/8", () => {
   const save = requireSlotSave(makeSave({ flags: [8101] }));
   assert.equal(save[0x42780 + 1012], 0b10_0000);
-  assert.ok(isStoryFlagSet(save, 8101));
-  assert.ok(!isStoryFlagSet(save, 8100));
+  assert.ok(storyFlags(save)(8101));
+  assert.ok(!storyFlags(save)(8100));
 });
 
 test("inventory counts are summed per item ID and empty entries ignored", () => {

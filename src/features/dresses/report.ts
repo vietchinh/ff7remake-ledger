@@ -1,6 +1,6 @@
 // Pure functions: save bytes in, plain report values out. No DOM, no I/O.
-import { requireSlotSave, storyFlags, type FlagTest } from "../../core/save.ts";
-import { CHARACTERS, DRESS_SLOTS, SEEN_DRESS_FIRST_FLAG } from "./catalogue.ts";
+import { requireSlotSave, seenDressFlag, storyFlags, type FlagTest } from "../../core/save.ts";
+import { CHARACTERS, DRESS_SLOTS } from "./catalogue.ts";
 import type { Character, DressSlot, PerSlot } from "./catalogue.ts";
 
 /** What this playthrough's current choice will give; "in-chapter" when no earlier choice decides it. */
@@ -20,10 +20,6 @@ export interface DressReport {
 
 function perSlot<T>(valueFor: (slot: DressSlot) => T): PerSlot<T> {
   return [valueFor(0), valueFor(1), valueFor(2)];
-}
-
-export function seenDressFlag(column: number, slot: DressSlot): number {
-  return SEEN_DRESS_FIRST_FLAG + 3 * slot + column;
 }
 
 /** Slot of the single set flag, or null when none (or, defensively, several) are set. */

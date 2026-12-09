@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS, SAVE_LAYOUT } from "../../src/core/save-format.ts";
 import {
-  chapterLabel, currentChapter, isGameCleared, isStoryFlagSet, readErrorMessage, requireSlotSave, SaveFormatError,
+  chapterLabel, currentChapter, isGameCleared, readErrorMessage, requireSlotSave, SaveFormatError,
   startedChapter, storyFlags,
 } from "../../src/core/save.ts";
 import { makeSlotSave } from "../fixtures/slot-save.ts";
@@ -28,9 +28,9 @@ test("story flag n is bit n%8 of byte 0x42780 + n/8, on a view with any byteOffs
   backing.set(save, 3);
   const view = requireSlotSave(backing.subarray(3));
   assert.equal(save[0x42780 + 18], 0b0100_0000);
-  assert.ok(isStoryFlagSet(view, 150) && isStoryFlagSet(view, 7063));
-  assert.ok(!isStoryFlagSet(view, 151));
-  assert.ok(storyFlags(view)(7063));
+  const isSet = storyFlags(view);
+  assert.ok(isSet(150) && isSet(7063));
+  assert.ok(!isSet(151));
 });
 
 test("chapter: a Chapter Select replay is read from the chapter-started flag, not the area byte", () => {

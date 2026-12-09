@@ -8,7 +8,7 @@
 // The one exception is opt-in: with { showAll: true } (the page's "Show every
 // choice" switch) every catalogued chapter and entry is included, and what the
 // save hasn't reached is flagged `reached: false` with nothing marked.
-import { CHAPTER_COUNT, PROGRESS_FLAGS } from "../../core/save-format.ts";
+import { CHAPTER_NUMBERS, PROGRESS_FLAGS } from "../../core/save-format.ts";
 import { isGameCleared, requireSlotSave, startedChapter, storyFlags, type FlagTest } from "../../core/save.ts";
 import {
   CATEGORIES,
@@ -116,15 +116,13 @@ interface Gate {
   readonly showAll: boolean;
 }
 
-const chapterNumbers = Array.from({ length: CHAPTER_COUNT }, (_, index) => index + 1);
-
 // Visited flags follow the current timeline (Chapter Select rewinds them), but
 // Chapter Select only exists after the ending, so a cleared game has reached
 // every chapter.
 export function progress(isSet: FlagTest): Progress {
   const gameCleared = isGameCleared(isSet);
   const visited = (n: number): boolean => isSet(PROGRESS_FLAGS.chapterVisitedFirst + n - 1);
-  const reached = chapterNumbers.filter((n) => gameCleared || visited(n));
+  const reached = CHAPTER_NUMBERS.filter((n) => gameCleared || visited(n));
   return { gameCleared, reached, current: startedChapter(isSet) };
 }
 

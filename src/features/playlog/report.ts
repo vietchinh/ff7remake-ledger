@@ -1,5 +1,5 @@
 // Pure functions: save bytes in, plain report values out. No DOM, no I/O.
-import { isIntermissionSave, isStoryFlagSet, requireSlotSave, uint32At, type SlotSave } from "../../core/save.ts";
+import { isIntermissionSave, requireSlotSave, seenDressFlag, storyFlags, uint32At, type FlagTest, type SlotSave } from "../../core/save.ts";
 import { BATTLE_REPORTS } from "./data/battle-reports.ts";
 import { COLOSSEUM_COURSES, type ColosseumCourse } from "./data/colosseum.ts";
 import { ENEMY_AREAS } from "./data/enemy-areas.ts";
@@ -13,7 +13,7 @@ import { WEAPONS } from "./data/weapons.ts";
 import { enemyIntelEntry } from "./enemy-names.ts";
 import {
   BATTLE_LOG_ENTRIES, CHAPTER_14_RESOLUTIONS, CHAPTER_TITLES, DRESSES, ENEMY_RECORD_BITS, ENEMY_SKILLS,
-  PLAYLOG_LAYOUT, SEEN_DRESS_FIRST_FLAG,
+  PLAYLOG_LAYOUT,
   type BattleLogEntryId, type DressCharacter, type EnemySkill,
 } from "./catalogue.ts";
 
@@ -154,7 +154,8 @@ function enemyBookRow(save: SlotSave, heading: RowHeading<EnemyRow["id"]> & { re
   return playLogRow(heading, items.toSorted(byIntelNumber));
 }
 
-const pad3 = (n: number | string): string => String(n).padStart(3, "0");
+/** A list number as the game prints it: "007". */
+export const pad3 = (n: number | string): string => String(n).padStart(3, "0");
 
 const withHint = <Item extends { readonly name: string; readonly hint?: string }>(item: Item): Omit<Item, "hint"> & { readonly hint: string | undefined } =>
   ({ ...item, hint: item.hint ?? ITEM_HINTS[item.name] });
@@ -162,24 +163,24 @@ const withHint = <Item extends { readonly name: string; readonly hint?: string }
 /** What a flag row is built from: an item without its done state, and with an optional hint of its own. */
 type FlagSource = Omit<FlagItem, "done" | "hint"> & { readonly hint?: string };
 
-function flagRow(save: SlotSave, heading: RowHeading<FlagItemRow["id"]>, items: readonly FlagSource[]): FlagItemRow {
-  return playLogRow(heading, items.map((item) => withHint({ ...item, done: isStoryFlagSet(save, item.flag) })));
+function flagRow(isSet: FlagTest, heading: RowHeading<FlagItemRow["id"]>, items: readonly FlagSource[]): FlagItemRow {
+  return playLogRow(heading, items.map((item) => withHint({ ...item, done: isSet(item.flag) })));
 }
 
-function battleReportsRow(save: SlotSave): FlagItemRow {
-  return flagRow(save, { id: "battle-reports", label: "Battle Intel Reports Completed" },
+function battleReportsRow(isSet: FlagTest): FlagItemRow {
+  return flagRow(isSet, { id: "battle-reports", label: "Battle Intel Reports Completed" },
     BATTLE_REPORTS.map(([number, flag, name, condition]) => ({ number: pad3(number), flag, name, hint: condition })));
 }
 
 // One table feeds two rows: venue 0 is Corneo's Colosseum, venue 1 Chadley's
 // Shinra Combat Simulator. INTERmission-only courses are not counted in the main game.
-function colosseumRow(save: SlotSave, heading: RowHeading<"colosseum" | "combat-simulator"> & { readonly venue: ColosseumCourse[1] }): FlagItemRow {
+function colosseumRow(isSet: FlagTest, heading: RowHeading<"colosseum" | "combat-simulator"> & { readonly venue: ColosseumCourse[1] }): FlagItemRow {
   const courses = COLOSSEUM_COURSES.filter(([, courseVenue, intermissionOnly]) => courseVenue === heading.venue && !intermissionOnly);
-  return flagRow(save, heading, courses.map(([flag, , , name]) => ({ flag, name })));
+  return flagRow(isSet, heading, courses.map(([flag, , , name]) => ({ flag, name })));
 }
 
-function oddJobsRow(save: SlotSave): FlagItemRow {
-  return flagRow(save, { id: "odd-jobs", label: "Odd Jobs Completed" },
+function oddJobsRow(isSet: FlagTest): FlagItemRow {
+  return flagRow(isSet, { id: "odd-jobs", label: "Odd Jobs Completed" },
     ODD_JOBS.map(([chapter, flag, name]) => ({ flag, name, note: `Chapter ${String(chapter)}` })));
 }
 
@@ -214,22 +215,22 @@ function musicDiscsRow(counts: ReadonlyMap<number, number>): HeldItemRow {
   return playLogRow({ id: "music-discs", label: "Music Discs Collected" }, heldItems(counts, MUSIC_DISCS.map((disc) => musicDisc(disc))));
 }
 
-function weaponAbilitiesRow(save: SlotSave): FlagItemRow {
-  return flagRow(save, { id: "weapon-abilities", label: "Weapon Abilities Learned" },
+function weaponAbilitiesRow(isSet: FlagTest): FlagItemRow {
+  return flagRow(isSet, { id: "weapon-abilities", label: "Weapon Abilities Learned" },
     WEAPONS.map(([character, flag, name, learn]) => ({
       flag, name, note: character, mastery: learn === "---" ? null : learn,
     })));
 }
 
-function dressRow(save: SlotSave, character: DressCharacter): FlagItemRow {
-  return flagRow(save, { id: `dresses-${character.id}`, label: character.label },
+function dressRow(isSet: FlagTest, character: DressCharacter): FlagItemRow {
+  return flagRow(isSet, { id: `dresses-${character.id}`, label: character.label },
     character.dresses.map((dress, slot) => ({
-      flag: SEEN_DRESS_FIRST_FLAG + 3 * slot + character.column, name: `Dress ${String(slot + 1)} · ${dress.look}`, hint: dress.hint,
+      flag: seenDressFlag(character.column, slot), name: `Dress ${String(slot + 1)} · ${dress.look}`, hint: dress.hint,
     })));
 }
 
-function hardChaptersRow(save: SlotSave): FlagItemRow {
-  return flagRow(save, { id: "hard-chapters", label: "Chapters Cleared on Hard Difficulty" },
+function hardChaptersRow(isSet: FlagTest): FlagItemRow {
+  return flagRow(isSet, { id: "hard-chapters", label: "Chapters Cleared on Hard Difficulty" },
     HARD_CHAPTERS.map(([chapter, flag]) => ({ flag, number: pad3(chapter), name: `Chapter ${String(chapter)}: ${String(CHAPTER_TITLES[chapter])}` })));
 }
 
@@ -244,23 +245,24 @@ export function buildPlayLogReport(bytes: Uint8Array): PlayLogReport {
     return { story: "intermission", rows: [] };
   }
   const counts = inventoryCounts(save);
+  const isSet = storyFlags(save);
   // Rows in the order of the in-game Play Log (menu_mainmenu_playlog_item_000..014).
   return {
     story: "main",
     rows: [
-      battleReportsRow(save),
-      colosseumRow(save, { id: "colosseum", label: "Colosseum Challenges Completed", venue: 0 }),
-      colosseumRow(save, { id: "combat-simulator", label: "Shinra Combat Simulation Battles Completed", venue: 1 }),
-      oddJobsRow(save),
+      battleReportsRow(isSet),
+      colosseumRow(isSet, { id: "colosseum", label: "Colosseum Challenges Completed", venue: 0 }),
+      colosseumRow(isSet, { id: "combat-simulator", label: "Shinra Combat Simulation Battles Completed", venue: 1 }),
+      oddJobsRow(isSet),
       enemyBookRow(save, { id: "enemy-intel", label: "Enemy Intel Collected", bit: ENEMY_RECORD_BITS.intelCollected }),
       enemyBookRow(save, { id: "enemies-assessed", label: "Enemies Assessed", bit: ENEMY_RECORD_BITS.assessed }),
       enemySkillsRow(save),
       manuscriptsRow(counts),
       musicDiscsRow(counts),
-      weaponAbilitiesRow(save),
-      ...DRESSES.map((character) => dressRow(save, character)),
-      flagRow(save, { id: "chapter-14", label: "Chapter 14 Resolutions Witnessed" }, CHAPTER_14_RESOLUTIONS),
-      hardChaptersRow(save),
+      weaponAbilitiesRow(isSet),
+      ...DRESSES.map((character) => dressRow(isSet, character)),
+      flagRow(isSet, { id: "chapter-14", label: "Chapter 14 Resolutions Witnessed" }, CHAPTER_14_RESOLUTIONS),
+      hardChaptersRow(isSet),
     ],
   };
 }
