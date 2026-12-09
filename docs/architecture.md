@@ -26,31 +26,39 @@ classDiagram
         <<entry point · side effects>>
         -ui : page element refs
         -loaded : SlotSave + FileInfo + chapter, or null
-        -render(focus) void
+        -render(focus) void : summary, tabs, content
         -handleFile(file) Promise~void~
         -wireDropZone() void
     }
 
     class tabs_ts["app/tabs.ts"] {
         <<pure · detached nodes>>
-        +TABS, Tab
+        -TAB_CONTENT : route → content function
+        +Tab
         +tabFromHash(hash) Tab
         +saveSummary(file, chapter) Node[]
         +renderTab(tab, save, settings) Node[]
     }
 
+    class file_info["app/file-info.ts"] {
+        <<pure>>
+        +FileInfo, SAVED_TIME_FORMAT
+        +describeFile(file, dateFormat) FileInfo
+    }
+
     class core["core/"] {
         <<pure>>
-        save-format.ts : SAVE_LAYOUT, CHAPTER_COUNT, PROGRESS_FLAGS
-        save.ts : requireSlotSave, isStoryFlagSet, storyFlags
+        save-format.ts : SAVE_LAYOUT, CHAPTER_COUNT, CHAPTER_NUMBERS
+        save-format.ts : PROGRESS_FLAGS, SEEN_DRESS_FIRST_FLAG
+        save.ts : requireSlotSave, SlotSave, storyFlags, uint32At
+        save.ts : seenDressFlag(column, slot)
         save.ts : startedChapter, currentChapter, chapterLabel
         save.ts : isIntermissionSave, isGameCleared, SaveFormatError
-        dom.ts : el, svgIcon
-        file-info.ts : FileInfo, describeFile
+        dom.ts : el, icon(name, className)
     }
 
     class playlog["features/playlog/"] {
-        report.ts : buildPlayLogReport(bytes)
+        report.ts : buildPlayLogReport(save)
         view.ts : renderReport(report), renderEmptyState()
         catalogue.ts : PLAYLOG_LAYOUT, small catalogues
         enemy-names.ts : enemyIntelEntry(key)
@@ -58,14 +66,14 @@ classDiagram
     }
 
     class choices["features/choices/"] {
-        report.ts : buildChoiceReport(bytes, showAll), buildFullMap()
+        report.ts : buildChoiceReport(save, showAll), buildFullMap()
         planner.ts : matchingRule, planAll
         view.ts : renderReport(report, layout), renderEmptyState()
         catalogue.ts : CATEGORIES, CHAPTERS, CHAPTER_14_VISITOR
     }
 
     class dresses["features/dresses/"] {
-        report.ts : buildDressReport(bytes)
+        report.ts : buildDressReport(save)
         view.ts : renderReport(report), renderEmptyState()
         catalogue.ts : CHARACTERS, dress and choice flags
     }
@@ -78,7 +86,8 @@ classDiagram
     index_html ..> main_ts : loads module
     index_html ..> app_css : stylesheet
     main_ts ..> tabs_ts : renderTab, saveSummary, tabFromHash
-    main_ts ..> core : requireSlotSave, chapterLabel, describeFile
+    main_ts ..> file_info : describeFile
+    main_ts ..> core : requireSlotSave, chapterLabel
     tabs_ts ..> playlog
     tabs_ts ..> choices
     tabs_ts ..> dresses
@@ -87,18 +96,18 @@ classDiagram
     dresses ..> core
 ```
 
-The features never import each other or `app/`. The Play Log links to the other tabs with plain `href`s (`#/outfits`, `#/choices`), which `tabFromHash` turns into a tab.
+The features never import each other or `app/`; what two features read (the dress flags) lives in `core/`. The Play Log links to the other tabs with plain `href`s (`#/outfits`, `#/choices`), which `tabFromHash` turns into a tab. Adding a tab means one entry in `TAB_CONTENT` and one link in `index.html`'s nav (the labels stay in the HTML, so the nav works before the script runs).
 
 ### Layering rules
 
 | Module | May | Must not |
 |---|---|---|
 | `core/save-format.ts`, each feature's `catalogue.ts` and `data/` | export frozen constants (the Choices rule tests are tiny pure functions) | read bytes or touch the page |
-| `core/save.ts`, each feature's `report.ts`, `choices/planner.ts` | read bytes or flags and return new plain values | touch `document`, `window`, time, or the file API |
+| `core/save.ts`, each feature's `report.ts`, `choices/planner.ts`, `app/file-info.ts` | read bytes, flags or file metadata and return new plain values | touch `document`, `window`, time, or the file API |
 | `core/dom.ts`, each feature's `view.ts`, `app/tabs.ts` | create detached nodes with `document.createElement` | read or change the live page, or parse bytes |
 | `app/main.ts` | handle events, read files, follow the hash, put nodes into the page, format dates | contain spoiler, save-format or rendering rules |
 
-Each report function validates the bytes it is given (`requireSlotSave`), so it can be called and tested on its own. `main.ts` validates once when a file is loaded, before it replaces what is shown, and keeps the proven `SlotSave` in memory for every tab.
+`main.ts` validates a file once, when it is loaded (`requireSlotSave`), before it replaces what is shown, and keeps the proven `SlotSave` in memory for every tab. The report functions take that `SlotSave` (the branded type is the proof), so they never re-check the bytes and never throw a format error.
 
 The tests build synthetic saves in memory (`tests/fixtures/slot-save.ts`), use a carved real save (`tests/fixtures/real-save.json`) and render through a tiny `document` shim (`tests/fixtures/dom-shim.ts`), so the spoiler rules are checked on the words a player would read, without a browser or mocks.
 

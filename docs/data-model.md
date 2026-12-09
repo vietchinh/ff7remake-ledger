@@ -45,7 +45,7 @@ classDiagram
     }
 
     class FileInfo {
-        <<core/file-info.ts · describeFile()>>
+        <<app/file-info.ts · describeFile()>>
         name : string
         modifiedText : string
     }

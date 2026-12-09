@@ -38,9 +38,9 @@ FF7R_SAVE_DIR=/path/to/saves npm test   # also checks the real saves in that fol
 
 Code layout:
 
-- `src/core/`: the shared save reader (`save-format.ts`, `save.ts`), the `el()` DOM helper (`dom.ts`) and the saved-time format (`file-info.ts`).
-- `src/features/playlog/`, `src/features/choices/`, `src/features/dresses/`: one folder per tab, each with a pure `report.ts` (bytes to report), a `view.ts` (report to DOM nodes) and its catalogue.
-- `src/app/`: `tabs.ts` (which tab, and what it shows) and `main.ts`, the only module with side effects.
+- `src/core/`: what the features share: the save reader (`save-format.ts`, `save.ts`) and the `el()` / `icon()` DOM helpers (`dom.ts`).
+- `src/features/playlog/`, `src/features/choices/`, `src/features/dresses/` (the Outfits tab): one folder per tab, each with a pure `report.ts` (validated save to report), a `view.ts` (report to DOM nodes) and its catalogue.
+- `src/app/`: `tabs.ts` (the route table: which tab, and what it shows), `file-info.ts` (the saved-time format) and `main.ts`, the only module with side effects.
 - `src/app.css`: the Material 3 colour roles as daisyUI themes (mako-light / mako-dark), and the few rules daisyUI has no component for.
 - `tests/core/`, `tests/features/<name>/`, `tests/app/`; shared fixtures in `tests/fixtures/` (synthetic saves, a DOM shim, and `real-save.json`: only the byte ranges the Play Log reads, carved from a real save with `node scripts/carve-save-fixture.ts <save>`). A full save placed in `test-saves/` (git-ignored) is compared with that fixture.
 

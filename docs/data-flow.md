@@ -31,17 +31,17 @@ sequenceDiagram
         Core-->>Main: the same bytes, as SlotSave
         Main->>Core: chapterLabel(save)
         Main->>Main: loaded = {save, file: describeFile(file, dateFormat), chapter}
-        Main->>Page: saveSummary(file, chapter) → save-summary
         Main->>Main: render({focus: true})
+        Main->>Page: saveSummary(file, chapter) → save-summary
         Main->>Tabs: renderTab(tabFromHash(location.hash), save, settings)
-        Tabs->>Feature: build…Report(save) then renderReport(report)
+        Tabs->>Feature: TAB_CONTENT[tab]: build…Report(save) then renderReport(report)
         Feature-->>Tabs: Node[] (detached)
         Tabs-->>Main: Node[]
         Main->>Page: results.replaceChildren(nodes), focus()
     end
 
     User->>Ctl: click a tab (or a Play Log link to #/outfits or #/choices)
-    Ctl->>Main: "hashchange" → render()
+    Ctl->>Main: "hashchange" → render() (summary, tab marks, content)
     Main->>Tabs: renderTab(tab, loaded?.save ?? null, settings)
     Note over Tabs: no save yet: the tab's empty state,<br/>or the Choices full map when the switch is on
 
@@ -52,17 +52,16 @@ sequenceDiagram
 
 The bytes live only in `loaded`, in memory. The CSP (`connect-src 'none'`) means they can't be sent anywhere.
 
-## 2. Play Log: bytes to report (UML activity diagram)
+## 2. Play Log: save to report (UML activity diagram)
 
-Inside `buildPlayLogReport`. Every step is a pure function of the bytes and the frozen catalogues.
+Inside `buildPlayLogReport`. Every step is a pure function of the `SlotSave` (already checked by `requireSlotSave` in `main.ts`) and the frozen catalogues.
 
 ```mermaid
 flowchart TB
-    start(["bytes: Uint8Array"]) --> valid["requireSlotSave (core):<br/>size 9 434 752, 'RESD' at 0x10, uint32 version 7 at 0x20,<br/>else throw SaveFormatError"]
-    valid --> inter{"isIntermissionSave (core):<br/>no chapter-started flag 800–817<br/>and byte 0x28 ≥ 20?"}
+    start(["save: SlotSave<br/>(size 9 434 752, 'RESD' at 0x10, version 7 at 0x20)"]) --> inter{"isIntermissionSave (core):<br/>no chapter-started flag 800–817<br/>and byte 0x28 ≥ 20?"}
     inter -- yes --> ireport(["{story: 'intermission', rows: []}"])
     inter -- no --> fork{{"for each of the 15 rows"}}
-    fork --> flags["story-flag rows (flagRow)<br/>battle reports, Colosseum, simulator,<br/>odd jobs, weapons, 3 × dresses,<br/>Chapter 14, hard chapters<br/>done = isStoryFlagSet(save, item.flag)"]
+    fork --> flags["story-flag rows (flagRow)<br/>battle reports, Colosseum, simulator,<br/>odd jobs, weapons, 3 × dresses,<br/>Chapter 14, hard chapters<br/>done = isSet(item.flag), isSet = storyFlags(save)<br/>dress flags: seenDressFlag(column, slot)"]
     fork --> inv["inventory rows (heldItems)<br/>manuscripts, music discs<br/>counts = inventoryCounts(save), read once for both<br/>done = count > 0"]
     fork --> enemies["enemy rows (enemyBookRow)<br/>intel collected (bit 0x01), assessed (bit 0x02)<br/>record = enemyRecord(save, index)<br/>+ battleLog(record), sorted by Intel number"]
     fork --> skills["enemy skills (enemySkillsRow)<br/>done = learnedSkillIds(save).has(id)"]
@@ -77,7 +76,8 @@ flowchart TB
 ### How the core reads a save
 
 ```
-isStoryFlagSet(save, n) = (save[0x42780 + (n >> 3)] >> (n & 7)) & 1
+storyFlags(save)(n)     = (save[0x42780 + (n >> 3)] >> (n & 7)) & 1
+seenDressFlag(col, slot) = 150 + 3 × slot + col   (Cloud 0, Tifa 1, Aerith 2)
 uint32At(bytes, offset) = little-endian uint32 at bytes.byteOffset + offset
 currentChapter(save)    = the chapter n whose flag 800 + n − 1 is set,
                           else byte 0x28 + 1 when that is 1..18, else null
@@ -88,7 +88,7 @@ Example: Battle Intel Report 1 is flag 8101. It is byte `0x42780 + 1012 = 0x42b7
 
 ## 3. Choices: the spoiler gate (UML activity diagram)
 
-Inside `reportFromFlags` (called by `buildChoiceReport` and `buildFullMap`). Every step is a pure function of the flags and `showAll`.
+Inside `reportFromFlags` (called by `buildChoiceReport` with `storyFlags(save)` and by `buildFullMap` with no flag set). Every step is a pure function of the flags and `showAll`.
 
 ```mermaid
 flowchart TB
@@ -165,15 +165,14 @@ flowchart TB
 
 `countRange` widens a count up and down from the easiest state while every value of the other count still gives the target, so the view can say "at most 2" or "at least 3" instead of one exact number. The view shows only the plans with `already: false`, under "Plan a different visitor".
 
-## 5. Outfits: bytes to report (UML activity diagram)
+## 5. Outfits: save to report (UML activity diagram)
 
 Inside `buildDressReport`: the nine permanent dress flags, and the choice flags that decide what the current playthrough will give.
 
 ```mermaid
 flowchart TB
-    start(["bytes: Uint8Array"]) --> valid["requireSlotSave (core)<br/>(now also checks version 7)"]
-    valid --> each{{"for each character: Cloud (column 0), Tifa (1), Aerith (2)"}}
-    each --> owned["owned[slot] = flag 150 + 3 × slot + column"]
+    start(["save: SlotSave → isSet = storyFlags(save)"]) --> each{{"for each character: Cloud (column 0), Tifa (1), Aerith (2)"}}
+    each --> owned["owned[slot] = isSet(seenDressFlag(column, slot))<br/>(flag 150 + 3 × slot + column)"]
     each --> has{"choiceFlags?"}
     has -- "no (Cloud)" --> inchapter["upcoming = 'in-chapter'<br/>(decided by Chapter 9 side quests)"]
     has -- "yes (Tifa 7062–7064, Aerith 5824–5826)" --> sel["selectedChoice: the slot of the single set flag,<br/>null when none or several"]
