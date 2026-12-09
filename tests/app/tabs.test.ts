@@ -8,12 +8,13 @@ import { attributeValues, installDocumentShim, renderedText } from "../fixtures/
 import { makeSlotSave } from "../fixtures/slot-save.ts";
 
 installDocumentShim();
-const { renderTab, saveSummary, tabFromHash, TABS } = await import("../../src/app/tabs.ts");
+const { renderTab, saveSummary, tabFromHash } = await import("../../src/app/tabs.ts");
 const choicesView = await import("../../src/features/choices/view.ts");
 
 // Early Chapter 4: Chapter 3 done with every odd job cleared and Tifa's answer, three outfit flags.
 const SAVE = requireSlotSave(makeSlotSave({ areaByte: 3, flags: [850, 851, 852, 853, 803, 7019, 7020, 7021, 7022, 7023, 7024, 7063, 150, 151, 152] }));
 const NEVER = [/\bsix\b/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i];
+const TABS = ["playlog", "choices", "outfits"] as const;
 const SETTINGS = [true, false].flatMap((showAll) => (["dropdowns", "timeline"] as const).map((layout) => ({ showAll, layout })));
 
 test("hash routes: #/playlog, #/choices, #/outfits; anything else is the Play Log", () => {
@@ -41,7 +42,7 @@ test("with a save, the Choices tab is the Choices view, unchanged, for both swit
 test("the Play Log links its dress rows to #/outfits and its Chapter 14 row to #/choices", () => {
   const hrefs = attributeValues(renderTab("playlog", SAVE, { showAll: false, layout: "dropdowns" }), "href");
   assert.deepEqual(hrefs, ["#/outfits", "#/outfits", "#/outfits", "#/choices"]);
-  assert.ok(hrefs.every((href) => TABS.includes(tabFromHash(href)) && href === `#/${tabFromHash(href)}`));
+  assert.ok(hrefs.every((href) => href === `#/${tabFromHash(href)}`));
 });
 
 test("the outfits tab renders the save; the summary line has file, time and chapter", () => {

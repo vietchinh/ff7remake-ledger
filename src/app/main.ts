@@ -1,5 +1,5 @@
 // Entry point: the only module that touches the page, events and files.
-import { describeFile, SAVED_TIME_FORMAT, type FileInfo } from "../core/file-info.ts";
+import { describeFile, SAVED_TIME_FORMAT, type FileInfo } from "./file-info.ts";
 import { chapterLabel, readErrorMessage, requireSlotSave, type SlotSave } from "../core/save.ts";
 import type { Layout } from "../features/choices/view.ts";
 import { renderTab, saveSummary, tabFromHash, type Settings } from "./tabs.ts";
@@ -52,10 +52,12 @@ function markTab(link: HTMLAnchorElement, isActive: boolean): void {
   link.setAttribute("aria-current", isActive ? "page" : "false");
 }
 
+// The one redraw, from the hash, the switches and the loaded save, after any of them changes.
 function render({ focus = false }: { readonly focus?: boolean } = {}): void {
   const tab = tabFromHash(location.hash);
   ui.tabLinks.forEach((link) => { markTab(link, link.dataset["tab"] === tab); });
   ui.layoutGroup.hidden = tab !== "choices";
+  showSummary(loaded);
   ui.results.replaceChildren(...renderTab(tab, loaded?.save ?? null, currentSettings()));
   if (focus) ui.results.focus();
 }
@@ -78,7 +80,6 @@ async function handleFile(file: File): Promise<void> {
     loaded = { save, file: describeFile(file, dateFormat), chapter: chapterLabel(save) };
     ui.error.hidden = true;
     ui.dropZone.classList.add("is-compact");
-    showSummary(loaded);
     render({ focus: true });
   } catch (error) {
     showError(readErrorMessage(error));
