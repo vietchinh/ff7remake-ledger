@@ -1,4 +1,4 @@
-// Renders the report through src/view.js (with a tiny document shim) and
+// Renders the report through features/choices/view.ts (with a tiny document shim) and
 // checks the words a player would actually read for spoilers.
 import { test } from "node:test";
 import assert from "node:assert/strict";

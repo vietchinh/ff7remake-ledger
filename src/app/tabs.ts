@@ -40,6 +40,7 @@ function choicesTab(save: SlotSave | null, { showAll, layout }: Settings): Child
 const TAB_CONTENT = {
   playlog: (save: SlotSave | null): Child[] => (save ? renderPlayLog(buildPlayLogReport(save)) : playLogEmptyState()),
   choices: choicesTab,
+  // features/dresses: called "Outfits" on the page so the tab name gives nothing away.
   outfits: (save: SlotSave | null): Child[] => (save ? renderDresses(buildDressReport(save)) : dressesEmptyState()),
 } as const;
 

@@ -1,3 +1,5 @@
+// The Choices report: the spoiler rules (reached chapters and scenes only, no
+// hints of more), how answers are marked, and catalogue sanity checks.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";

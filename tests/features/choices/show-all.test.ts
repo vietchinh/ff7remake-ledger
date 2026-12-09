@@ -1,4 +1,4 @@
-// The opt-in "Show every choice" switch: everything catalogued appears, the
+// The opt-in spoiler switch ("Show chapters ahead of you too"): everything catalogued appears, the
 // save's answers stay marked, and nothing unreached is ever marked.
 import { test } from "node:test";
 import assert from "node:assert/strict";

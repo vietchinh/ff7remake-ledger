@@ -1,4 +1,4 @@
-// Pure functions: save bytes in, plain report values out. No DOM, no I/O.
+// Pure functions: a validated SlotSave in, plain report values out. No DOM, no I/O.
 import { isIntermissionSave, seenDressFlag, storyFlags, uint32At, type FlagTest, type SlotSave } from "../../core/save.ts";
 import { BATTLE_REPORTS } from "./data/battle-reports.ts";
 import { COLOSSEUM_COURSES, type ColosseumCourse } from "./data/colosseum.ts";

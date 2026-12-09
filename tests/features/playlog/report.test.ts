@@ -1,3 +1,5 @@
+// The Play Log's save readers and the enemy rows: learned skills, enemy
+// records, the enemy book, Enemy Intel names and areas, the Battle Log.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SAVE_LAYOUT } from "../../../src/core/save-format.ts";

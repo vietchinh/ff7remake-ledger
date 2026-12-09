@@ -1,5 +1,5 @@
 // "How to get" hints for missing items, keyed by the game's item name. Only
-// facts that at least two guides agree on (see README "Names and hints");
+// facts that at least two guides agree on (see README "How it works");
 // an item without a cross-checked hint simply shows none.
 // Music discs: PowerPyx + Samurai Gamers. Manuscripts: PowerPyx + Samurai Gamers.
 // Weapons: PowerPyx + Samurai Gamers (Fextralife for Mythril Claws / Arcane Scepter).

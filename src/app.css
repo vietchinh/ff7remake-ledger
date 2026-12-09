@@ -195,7 +195,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Switching layouts cross-fades the report (startViewTransition in main.js). */
+  /* Switching layouts cross-fades the report (startViewTransition in app/main.ts). */
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 200ms;

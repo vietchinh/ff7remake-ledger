@@ -1,7 +1,7 @@
-// Layout of an FF7 Remake Intergrade (PC) slot save, for the Play Log rows we
-// have decoded. Found by reading the game's Play Log code (UEndMainPlaylogList)
-// and data tables in memory; each row was checked against the values the
-// in-game Play Log screen rendered (2026-12-06 and 2026-12-08).
+// The Play Log's own save offsets and small hand-written catalogues (the
+// generated ones are in data/). Found by reading the game's Play Log code
+// (UEndMainPlaylogList) and data tables in memory; each row was checked against
+// the values the in-game Play Log screen rendered (2026-12-06 and 2026-12-08).
 
 // Offsets only the Play Log reads; the shared ones are in core/save-format.ts.
 export const PLAYLOG_LAYOUT = Object.freeze({
@@ -103,8 +103,10 @@ export const CHAPTER_TITLES: Readonly<Record<number, string>> = Object.freeze({
 });
 
 // Dresses: one row per character; each dress's flag is seenDressFlag(column,
-// slot) in core/save.ts. Looks and requirements are the ones the FF7R Dress
-// Tracker cross-checked (IGN, Final Fantasy Wiki, Game8, Fextralife, PowerPyx).
+// slot) in core/save.ts. Looks and requirements are the ones the Outfits tab
+// (features/dresses/catalogue.ts) cross-checked (IGN, Final Fantasy Wiki, Game8,
+// Fextralife, PowerPyx). Kept separate because features never import each
+// other, and the Play Log words each hint to stand alone ("Chapter 9: …").
 export interface Dress {
   readonly look: string;
   readonly hint: string;

@@ -1,6 +1,6 @@
 // The choice catalogue: which story-flag bits answer which question.
-// Only bit numbers and our own descriptions are published here; the game's
-// internal flag names stay in the private research notes.
+// Entries carry only bit numbers and our own descriptions; the game's internal
+// flag names behind them stay in the private research notes.
 //
 // Every entry has been checked two ways: the flag's internal name/structure
 // in the game's StoryFlag table, and at least two guides (see README.md).
@@ -8,13 +8,12 @@
 // Entries we could not pin down are left out rather than guessed.
 //
 // Entry kinds:
-//   choice — a question with fixed answers. An answer's `fallbackFlags` count
-//            only when no answer's own `flags` are set (with `fallbackNote`).
-//            Shown only when one of
+//   choice — a question with fixed answers. Shown only when one of
 //            `reachedWhen` is set (default: any answer flag) and every flag in
 //            `requires` is set (the scene's own preconditions), so a scene you
 //            haven't played never appears. All answers are listed and the
-//            ones whose flag is set are marked.
+//            ones whose flag is set are marked. An answer's `fallbackFlags`
+//            count only when no answer's own `flags` are set (with `fallbackNote`).
 //   task   — an odd job or challenge. Shown only once offered.
 //            Status: done (doneWhen), missed (missedWhen) or open.
 //

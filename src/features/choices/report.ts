@@ -1,13 +1,14 @@
-// Pure functions: save bytes in, plain report values out. No DOM, no I/O.
+// Pure functions: a validated SlotSave in, plain report values out. No DOM, no I/O.
 //
 // Spoiler rules (the user's decisions):
 //   1. A chapter the save hasn't reached is left out entirely.
 //   2. Inside a reached chapter, only entries whose scene was reached appear.
 //   3. Nothing in the report hints that more exists: no totals, no
 //      placeholders. Empty categories and empty chapters are dropped.
-// The one exception is opt-in: with { showAll: true } (the page's "Show every
-// choice" switch) every catalogued chapter and entry is included, and what the
-// save hasn't reached is flagged `reached: false` with nothing marked.
+// The one exception is opt-in: with { showAll: true } (the page's spoiler
+// switch, "Show chapters ahead of you too") every catalogued chapter and entry
+// is included, and what the save hasn't reached is flagged `reached: false`
+// with nothing marked.
 import { CHAPTER_NUMBERS, PROGRESS_FLAGS } from "../../core/save-format.ts";
 import { isGameCleared, startedChapter, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
 import {
@@ -99,9 +100,14 @@ export interface ChapterReport {
 }
 
 export interface ChoiceReport {
+  /** False for the full map shown without a save. */
   readonly fromSave: boolean;
   readonly showAll: boolean;
   readonly gameCleared: boolean;
+  /**
+   * The chapter being played. Many of its flags only reach the save's story
+   * flags when it is cleared, so the view mentions the delay.
+   */
   readonly inProgressChapter: number | null;
   readonly chapters: readonly ChapterReport[];
 }
@@ -257,8 +263,6 @@ function reportFromFlags(isSet: FlagTest, { showAll = false, fromSave = true }: 
   const chapters = CHAPTERS
     .map(chapterReport)
     .filter((chapter) => chapter.categories.length > 0);
-  // Many of the chapter being played's flags are only written into the save's
-  // story flags when the chapter is cleared, so the view mentions the delay.
   return { fromSave, showAll, gameCleared, inProgressChapter: current, chapters };
 }
 

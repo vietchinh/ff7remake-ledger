@@ -3,6 +3,7 @@ import { el, type Child } from "../../core/dom.ts";
 import type { AnswerView, CategoryGroup, ChapterReport, ChoiceReport, ChoiceView, EntryView, Explanation, RuleText, TaskStatus, TaskView, Yours } from "./report.ts";
 import { JOB_COUNT, type Plan, type Step } from "./planner.ts";
 
+/** The two layouts; the page labels "dropdowns" as "List". */
 export type Layout = "dropdowns" | "timeline";
 
 export interface RenderOptions {
@@ -49,10 +50,11 @@ function answerList(answers: readonly AnswerView[], multiple: boolean): HTMLElem
 
 const noteNode = (note: string | undefined): HTMLElement[] => (note ? [el("p", { className: "text-sm text-base-content/60", text: note })] : []);
 
-// Chapter 14 visitor: the save's counts and the game's exact rule, with the
-// rule that applies to this save highlighted. Once Chapter Select is open the
-// counts are what a replay of Chapter 14 would use (replays of Chapters 3, 8
-// and 10 replace their records).
+// ---- Chapter 14 visitor explanation: the save's counts and the game's exact
+// rule, with the rule that applies to this save highlighted. Once Chapter
+// Select is open the counts are what a replay of Chapter 14 would use (replays
+// of Chapters 3, 8 and 10 replace their records).
+
 function yoursLabel(chapterSelect: boolean, reached: boolean): string {
   if (chapterSelect) return "If you play Chapter 14 now: ";
   return reached ? "Your save: " : "Your save so far: ";
@@ -143,6 +145,8 @@ function explainNode(explain: Explanation | undefined, reached: boolean): HTMLEl
   ])];
 }
 
+// ---- Parts both layouts share.
+
 function choiceTitle(entry: ChoiceView): HTMLElement {
   return entry.reached
     ? el("p", { className: "font-medium", text: entry.title })
@@ -158,6 +162,12 @@ const chapterHeading = (chapter: ChapterReport): HTMLElement[] => [
   el("span", { className: "font-medium", text: chapter.title }),
   ...(chapter.reached ? [] : [notReachedBadge()]),
 ];
+
+// A category's name: a heading in the list layout, a plain label on a timeline step.
+const categoryLabel = (tag: "h3" | "p", text: string): HTMLElement => el(tag, { className: "text-sm font-medium text-primary", text });
+
+// ---- List layout ("dropdowns"): one folding card per chapter, a daisyUI list
+// per category.
 
 // daisyUI list rows; rows the save hasn't reached sit back a little.
 const rowClass = (reached: boolean): string => `list-row items-center px-4 py-3 ${reached ? "" : "text-base-content/70"}`;
@@ -175,8 +185,6 @@ function taskItem(entry: TaskView): HTMLElement {
     el("span", { className: badge.className, text: badge.text }),
   ]);
 }
-
-const categoryLabel = (tag: "h3" | "p", text: string): HTMLElement => el(tag, { className: "text-sm font-medium text-primary", text });
 
 const listItem = (entry: EntryView): HTMLElement => (entry.kind === "choice" ? choiceItem(entry) : taskItem(entry));
 
@@ -268,6 +276,8 @@ const LAYOUTS: Readonly<Record<Layout, (chapters: readonly ChapterReport[]) => H
   dropdowns: (chapters) => el("div", { className: "flex flex-col gap-2" }, chapters.map(chapterCard)),
   timeline: (chapters) => el("ol", { className: "timeline timeline-vertical timeline-compact timeline-snap-icon" }, chapters.map(timelineChapter)),
 };
+
+// ---- The report: notes above the chosen layout.
 
 const noteLine = (text: string): HTMLElement => el("p", { className: "text-sm text-base-content/70", text });
 

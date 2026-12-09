@@ -1,3 +1,5 @@
+// Every Play Log row: order, totals and done counts from synthetic saves, plus
+// INTERmission handling and the hint table.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chapterLabel, requireSlotSave, storyFlags, type SlotSave } from "../../../src/core/save.ts";
@@ -99,7 +101,7 @@ test("colosseum vs combat simulator: the user's 11/11 and 6/15", () => {
 test("odd jobs: 26 jobs over chapters 3, 8, 9, 14, listed by chapter then flag number", () => {
   const row = rowById(buildPlayLogReport(makeSave({ flags: [7069, 7394] })), "odd-jobs");
   assert.equal(summary(row), "2/26");
-  // The game keeps them in an unordered set, so the site sorts them (not a game order).
+  // The game keeps them in an unordered set, so the catalogue sorts them (not a game order).
   const listed = ODD_JOBS.map(([chapter, flag]): readonly [number, number] => [chapter, flag]);
   assert.deepEqual(listed, listed.toSorted(([c1, f1], [c2, f2]) => c1 - c2 || f1 - f2));
   assert.deepEqual(Object.groupBy(ODD_JOBS, ([chapter]) => chapter)[9]?.map(([, , name]) => name),

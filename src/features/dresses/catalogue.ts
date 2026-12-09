@@ -1,6 +1,9 @@
 // The dress catalogue and the story flags that record each dress. Found by
 // reading the game's Play Log code (UEndMainPlaylogList) and its PlayerTable /
 // StoryFlag data tables; see docs/save-format.md.
+//
+// This feature is the "Outfits" tab (#/outfits): the page calls it that so the
+// tab name gives nothing away, while the code and the report text say "dress".
 
 /** One value per dress slot, in slot order. */
 export type PerSlot<T> = readonly [T, T, T];
@@ -18,9 +21,11 @@ export interface Character {
   readonly name: string;
   /** Interleaving column of this character's dress flags (Cloud 0, Tifa 1, Aerith 2). */
   readonly column: number;
+  /** What decides the dress this playthrough gives ("Chapter 3 bedroom answer"). */
   readonly decidedBy: string;
   /** Present when a story choice already decides the dress this playthrough gives. */
   readonly choiceFlags?: PerSlot<number>;
+  /** How "This run" names the choice behind each choiceFlags slot ("rank C"), when the dress name alone doesn't say. */
   readonly choiceLabels?: PerSlot<string>;
   readonly dresses: PerSlot<Dress>;
 }

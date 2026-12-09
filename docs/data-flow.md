@@ -93,7 +93,7 @@ Inside `reportFromFlags` (called by `buildChoiceReport` with `storyFlags(save)` 
 ```mermaid
 flowchart TB
     start(["isSet, showAll, fromSave"]) --> prog["progress(isSet)<br/>gameCleared = isGameCleared (bit 1010)<br/>reached = chapters with their visited bit (850 + n − 1),<br/>or all 18 if gameCleared<br/>current = startedChapter (bit 800 + n − 1)"]
-    prog --> expl["visitorExplanation(isSet, {fromSave, gameCleared})<br/>(once per report, see section 3)"]
+    prog --> expl["visitorExplanation(isSet, {fromSave, gameCleared})<br/>(once per report, see section 4)"]
     expl --> each["for each chapter in CHAPTERS"]
     each --> entries["for each entry: gatedEntry(entry, isSet, {reached, showAll})"]
     entries --> eReached{"chapter reached?"}

@@ -1,3 +1,5 @@
+// The Outfits report (features/dresses): owned dresses per character and what
+// the current playthrough's choices will give.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SAVE_LAYOUT } from "../../../src/core/save-format.ts";

@@ -19,7 +19,7 @@
     </header>
 
     <!-- Drop zone: daisyUI has no drag-and-drop file target, so this is plain
-         Tailwind; main.js toggles is-compact (after a load) and is-dragging. -->
+         Tailwind; main.ts toggles is-compact (after a load) and is-dragging. -->
     <label id="drop-zone" for="save-input" class="group relative flex cursor-pointer flex-col items-center gap-4 rounded-box border-2 border-dashed border-outline bg-base-200 px-6 py-12 text-center transition-colors duration-200 hover:border-primary hover:bg-primary/8 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary [&.is-compact]:flex-row [&.is-compact]:flex-wrap [&.is-compact]:py-3 [&.is-compact]:text-left [&.is-dragging]:border-primary [&.is-dragging]:bg-primary/8">
       <span class="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-secondary-content group-[.is-compact]:size-10" aria-hidden="true">
         <svg viewBox="0 0 24 24" class="size-6"><path fill="currentColor" d="M5 20h14v-2H5v2Zm7-18-5.5 5.5 1.41 1.41L11 5.83V16h2V5.83l3.09 3.08 1.41-1.41L12 2Z"/></svg>
@@ -37,11 +37,11 @@
       <span id="error-text"></span>
     </div>
 
-    <!-- The loaded save: file name, saved time and chapter (filled by main.js). -->
+    <!-- The loaded save: file name, saved time and chapter (filled by main.ts). -->
     <div id="save-summary" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1" hidden></div>
 
     <!-- Hash-routed tabs (#/playlog, #/choices, #/outfits): plain links, so they
-         work before a save is loaded; main.js marks the current one. -->
+         work before a save is loaded; main.ts marks the current one. -->
     <nav aria-label="Sections">
       <div class="tabs tabs-box w-fit">
         <a class="tab tab-active" href="#/playlog" data-tab="playlog" aria-current="page">Play Log</a>
@@ -51,7 +51,7 @@
     </nav>
 
     <div class="controls flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box bg-base-200 px-4 py-2" role="group" aria-label="Display options">
-      <!-- Only the Choices tab has two layouts; main.js hides this on the others. -->
+      <!-- Only the Choices tab has two layouts; main.ts hides this on the others. -->
       <div id="layout-group" class="flex items-center gap-3" hidden>
         <span id="layout-label" class="text-sm font-medium text-base-content/80">View</span>
         <!-- M3 segmented button from daisyUI join + btn: one shared outline (the
