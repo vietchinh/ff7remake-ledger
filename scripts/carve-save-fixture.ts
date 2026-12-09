@@ -2,7 +2,7 @@
 // report reads (header, inventory, learned skills, story flags, enemy records).
 // Usage: node scripts/carve-save-fixture.ts path/to/ff7remake0NN.sav
 import { readFileSync, writeFileSync } from "node:fs";
-import { carve } from "../tests/save-fixture.ts";
+import { carve } from "../tests/fixtures/save-fixture.ts";
 
 const [savePath] = process.argv.slice(2);
 if (!savePath) throw new Error("usage: node scripts/carve-save-fixture.ts <ff7remake0NN.sav>");

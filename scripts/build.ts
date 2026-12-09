@@ -31,10 +31,10 @@ async function writeIndexHtml(): Promise<void> {
 const files = await readdir(SITE_DIR, { recursive: true });
 const typeScript = files.filter((path) => path.endsWith(".ts"));
 if (typeScript.length > 0) throw new Error(`${SITE_DIR}/ must not contain TypeScript: ${typeScript.join(", ")}`);
-if (!files.includes("src/main.js")) throw new Error(`${SITE_DIR}/src/main.js is missing; run tsc -p tsconfig.build.json first.`);
+const ENTRY = "src/app/main.js"; // the module index.html loads
+if (!files.includes(ENTRY)) throw new Error(`${SITE_DIR}/${ENTRY} is missing; run tsc -p tsconfig.build.json first.`);
 
 const scripts = files.filter((path) => path.startsWith("src/") && path.endsWith(".js"));
 await Promise.all(scripts.map(async (path) => { await minifyScript(`${SITE_DIR}/${path}`); }));
 await writeIndexHtml();
-const modules = scripts.map((path) => path.slice("src/".length));
-console.log(`${SITE_DIR}/ (minified): index.html, app.css, src/{${modules.join(",")}}`);
+console.log(`${SITE_DIR}/ (minified): index.html, app.css, ${scripts.join(", ")}`);
