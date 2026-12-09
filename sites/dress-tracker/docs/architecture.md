@@ -2,7 +2,7 @@
 
 ## Modules (UML component diagram)
 
-Four ES modules, loaded by the browser directly (`<script type="module" src="src/main.js">`), no bundler.
+Four TypeScript modules in `src/`. `tsc` compiles each one to a plain ES module in `dist/src/` (types removed, nothing bundled), and the browser loads them directly (`<script type="module" src="src/main.js">`).
 
 ```mermaid
 classDiagram
@@ -17,47 +17,51 @@ classDiagram
         CSP: script-src 'self', connect-src 'none'
     }
 
-    class main_js["main.js"] {
+    class main_ts["main.ts"] {
         <<entry point · side effects>>
         -ui : page element refs
-        -formatDate(timestamp) string
+        -dateFormat : Intl.DateTimeFormat
+        -requireElement(id, type) T
         -handleFile(file) Promise~void~
+        -handleFirstFile(files) void
+        -readErrorMessage(error) string
         -showReport(nodes) void
         -showError(message) void
         -setDragging(isDragging) void
         -wireDropZone() void
     }
 
-    class view_js["view.js"] {
+    class view_ts["view.ts"] {
         <<report → DOM nodes>>
-        +renderReport(report, file) Node[]
+        +renderReport(report, file) HTMLDivElement[]
         +el(tag, options, children) HTMLElement
         +dressName(dress) string
         -summaryHeader(report, file) Node
         -summaryTip(missingCount) Node
         -characterCard(character) Node
-        -dressRow(dress, owned) Node
-        -dressStatusIcon(owned) Node
+        -dressRow(dress, isOwned) Node
+        -dressStatusIcon(isOwned) Node
         -thisRunFooter(character) Node
         -upcomingDescription(character) string
         -progressRing(owned, total) Node
-        -icon(name, className) SVGElement
+        -icon(name) SVGElement
     }
 
-    class dress_report_js["dress-report.js"] {
+    class dress_report_ts["dress-report.ts"] {
         <<pure functions>>
         +buildDressReport(bytes) DressReport
         +missingDresses(report) MissingDress[]
-        +requireSlotSave(bytes) Uint8Array
+        +requireSlotSave(bytes) SlotSave
         +isStoryFlagSet(bytes, flag) boolean
         +seenDressFlag(column, slot) number
-        +ownedDressSlots(bytes, column) boolean[]
-        +selectedChoice(bytes, choiceFlags) number|null
-        +upcomingOutcome(owned, slot) Outcome
+        +currentChapter(save) number
+        +ownedDressSlots(bytes, column) PerSlot~boolean~
+        +selectedChoice(bytes, choiceFlags) DressSlot|null
+        +upcomingOutcome(owned, slot) Upcoming
         +SaveFormatError
     }
 
-    class save_format_js["save-format.js"] {
+    class save_format_ts["save-format.ts"] {
         <<frozen data>>
         +SAVE_LAYOUT
         +SEEN_DRESS_FIRST_FLAG = 150
@@ -73,24 +77,35 @@ classDiagram
         .drop-zone component
     }
 
-    index_html ..> main_js : loads module
+    index_html ..> main_ts : loads module
     index_html ..> app_css : stylesheet
-    main_js ..> dress_report_js : buildDressReport, SaveFormatError
-    main_js ..> view_js : renderReport
-    view_js ..> dress_report_js : missingDresses
-    dress_report_js ..> save_format_js : layout + catalogue
+    main_ts ..> dress_report_ts : buildDressReport, SaveFormatError
+    main_ts ..> view_ts : renderReport
+    view_ts ..> dress_report_ts : missingDresses
+    dress_report_ts ..> save_format_ts : layout + catalogue
 ```
 
 ### Layering rules
 
 | Module | May | Must not |
 |---|---|---|
-| `save-format.js` | export frozen constants | import anything, or contain logic |
-| `dress-report.js` | read bytes and return new plain values | touch `document`, `window`, time, or the file API |
-| `view.js` | create detached nodes with `document.createElement` | read or change the live page, or parse bytes |
-| `main.js` | handle events, read files, put nodes into the page | contain save-format or rendering rules |
+| `save-format.ts` | export frozen constants and the types that describe them | import anything, or contain logic |
+| `dress-report.ts` | read bytes and return new plain values | touch `document`, `window`, time, or the file API |
+| `view.ts` | create detached nodes with `document.createElement` | read or change the live page, or parse bytes |
+| `main.ts` | handle events, read files, put nodes into the page | contain save-format or rendering rules |
 
-This keeps the parts that matter testable. `tests/dress-report.test.js` builds fake saves in memory and checks the pure layer without a browser or mocks.
+This keeps the parts that matter testable. `tests/dress-report.test.ts` builds fake saves in memory and checks the pure layer without a browser or mocks. `tests/real-saves.test.ts` runs only when `FF7R_SAVE_DIR` points at a folder of real saves, and only reads them.
+
+## Toolchain
+
+| Tool | What it does here |
+|---|---|
+| TypeScript (`tsconfig.json`) | `npm run typecheck`: checks `src/`, `tests/` and `scripts/` together with `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and the other strict flags. `erasableSyntaxOnly` keeps to syntax Node can strip (no enums, namespaces or parameter properties). |
+| TypeScript (`tsconfig.build.json`) | `npm run build`: emits only `src/` to `dist/src/*.js`, without Node's types, so `src/` can't use a Node API. Relative imports are written with `.ts` and rewritten to `.js`. No source maps. |
+| Node (>= 22.18; CI uses 24) | Runs `tests/*.test.ts` (`node --test tests/`) and `scripts/build.ts` straight from TypeScript with its built-in type stripping. |
+| ESLint (`eslint.config.js`) | `npm run lint`, zero warnings allowed: typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, unicorn `recommended`, `@eslint/js` recommended, and extra rules (eqeqeq, no-console, complexity 10, max-depth 3, max-params 3, exhaustive switches, type-only imports). Each rule turned off has its reason next to it in the config. |
+
+`npm run check` runs typecheck, lint and tests; CI runs it before every build.
 
 ## HTML skeleton (`index.html`)
 
@@ -102,7 +117,7 @@ flowchart TB
     main --> hdr["header<br/>h1 + one-line intro + 'How it works ↗' (repo link)"]
     main --> drop["label#drop-zone.drop-zone<br/>(contains input#save-input)<br/>tall → .is-compact row once a save is loaded"]
     main --> error["div#error.alert<br/>hidden until a bad file"]
-    main --> results["section#results<br/>hidden · filled by main.js"]
+    main --> results["section#results<br/>hidden · filled by main.ts"]
     main --> footer["footer · mt-auto<br/>'Where is my save file?' details + licence line"]
     results -.-> generated["summaryHeader (+ tip)<br/>3 × characterCard"]
 ```
@@ -114,13 +129,13 @@ The browser never loads Tailwind or daisyUI. They run once at build time and pro
 ```mermaid
 flowchart TB
     subgraph repo["GitHub repo (SHA-256)"]
-        src["src/*.js<br/>src/app.css<br/>index.html"]
-        tests["tests/*.test.js"]
+        src["src/*.ts<br/>src/app.css<br/>index.html"]
+        tests["tests/*.test.ts"]
     end
     subgraph ci["GitHub Actions · pages.yml"]
         clone["git clone<br/>(actions/checkout can't<br/>fetch SHA-256 repos)"] --> npmci["npm ci"]
-        npmci --> test["npm test<br/>node --test"]
-        test --> build["npm run build<br/>tailwindcss → dist/app.css<br/>scripts/build.js → dist/"]
+        npmci --> test["npm run check<br/>tsc --noEmit · eslint · node --test"]
+        test --> build["npm run build<br/>tailwindcss → dist/app.css<br/>tsc → dist/src/*.js<br/>scripts/build.ts → dist/index.html"]
         build --> upload["upload-pages-artifact<br/>(dist/)"]
         upload --> deploy["deploy job: deploy-pages<br/>(separate job, needs: build)"]
     end
@@ -137,4 +152,4 @@ flowchart TB
     sav -- "File API, in memory only" --> page
 ```
 
-A failing unit test stops the workflow before `deploy`, so a broken parser can't go live.
+A type error, lint error or failing unit test stops the workflow before `deploy`, so a broken parser can't go live.

@@ -1,6 +1,6 @@
 # Data model
 
-All values passed between modules are plain, immutable-by-convention objects. There are no classes with behaviour except `SaveFormatError`.
+All values passed between modules are plain objects with `readonly` TypeScript types. There are no classes with behaviour except `SaveFormatError`. Fixed-length "one per dress slot" arrays are typed `PerSlot<T>` (a three-element tuple), slot indices are `DressSlot` (`0 | 1 | 2`), and bytes that passed `requireSlotSave` are branded `SlotSave`.
 
 ## Types (UML class diagram)
 
@@ -9,7 +9,7 @@ classDiagram
     direction TB
 
     class SaveLayout {
-        <<save-format.js · frozen>>
+        <<save-format.ts · frozen>>
         size = 9434752
         magic = "RESD"
         magicOffset = 0x10
@@ -18,7 +18,7 @@ classDiagram
     }
 
     class Character {
-        <<save-format.js · CHARACTERS[]>>
+        <<save-format.ts · CHARACTERS[]>>
         id : "cloud" | "tifa" | "aerith"
         name : string
         column : 0 | 1 | 2
@@ -35,34 +35,34 @@ classDiagram
     }
 
     class CharacterReport {
-        <<dress-report.js>>
+        <<dress-report.ts>>
         ...all Character fields
         owned : boolean[3]
         ownedCount : 0..3
         upcomingSlot : 0 | 1 | 2 | null
-        upcoming : Outcome
+        upcoming : Upcoming
     }
 
     class DressReport {
-        <<dress-report.js · buildDressReport()>>
+        <<dress-report.ts · buildDressReport()>>
         chapter : number
         characters : CharacterReport[3]
         ownedTotal : 0..9
     }
 
     class MissingDress {
-        <<dress-report.js · missingDresses()>>
+        <<dress-report.ts · missingDresses()>>
         character : string
         dress : Dress
     }
 
     class FileInfo {
-        <<main.js → view.js>>
+        <<view.ts · built in main.ts>>
         name : string
         modifiedText : string
     }
 
-    class Outcome {
+    class Upcoming {
         <<enumeration>>
         new
         owned
@@ -78,12 +78,12 @@ classDiagram
     Character "1" *-- "3" Dress
     CharacterReport --|> Character : spreads
     DressReport "1" *-- "3" CharacterReport
-    CharacterReport ..> Outcome
+    CharacterReport ..> Upcoming
     MissingDress --> Dress
     DressReport ..> MissingDress : missingDresses()
 ```
 
-`FileInfo` is built in `main.js`, which is the only place that formats dates, so `view.js` stays independent of the clock and locale. `view.js` receives finished strings.
+`FileInfo` is built in `main.ts`, which is the only place that formats dates, so `view.ts` stays independent of the clock and locale. `view.ts` receives finished strings.
 
 ## Example (UML object diagram)
 

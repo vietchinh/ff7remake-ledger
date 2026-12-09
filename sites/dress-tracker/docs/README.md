@@ -15,15 +15,15 @@ The diagrams are [Mermaid](https://mermaid.js.org/), which GitHub renders inline
 
 ```mermaid
 flowchart LR
-    file[/".sav file<br/>(9 434 752 bytes)"/] --> main["main.js<br/>read file"]
-    main -- "Uint8Array" --> report["dress-report.js<br/>bytes → report"]
-    catalogue[("save-format.js<br/>layout + dress catalogue")] -.-> report
-    report -- "DressReport" --> view["view.js<br/>report → DOM nodes"]
+    file[/".sav file<br/>(9 434 752 bytes)"/] --> main["main.ts<br/>read file"]
+    main -- "Uint8Array" --> report["dress-report.ts<br/>bytes → report"]
+    catalogue[("save-format.ts<br/>layout + dress catalogue")] -.-> report
+    report -- "DressReport" --> view["view.ts<br/>report → DOM nodes"]
     view -- "Node[]" --> main
     main --> page["#results in index.html"]
 ```
 
-1. **`main.js`** is the only module that touches the page, events or the file. It reads the file into memory and passes the bytes on.
-2. **`dress-report.js`** is pure. It validates the bytes, reads nine dress flags and the two "current choice" flags, and returns a plain object.
-3. **`view.js`** turns that object into detached DOM nodes and never touches the live page.
-4. **`main.js`** puts those nodes into `#results`.
+1. **`main.ts`** is the only module that touches the page, events or the file. It reads the file into memory and passes the bytes on.
+2. **`dress-report.ts`** is pure. It validates the bytes, reads nine dress flags and the two "current choice" flags, and returns a plain object.
+3. **`view.ts`** turns that object into detached DOM nodes and never touches the live page.
+4. **`main.ts`** puts those nodes into `#results`.

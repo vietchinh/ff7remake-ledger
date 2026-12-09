@@ -1,4 +1,4 @@
-# Save format (what `dress-report.js` reads)
+# Save format (what `dress-report.ts` reads)
 
 `ff7remakeNNN.sav` (PC, FINAL FANTASY VII REMAKE INTERGRADE) is an unencrypted 9 434 752-byte image.
 

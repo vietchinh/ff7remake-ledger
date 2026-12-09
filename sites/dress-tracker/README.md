@@ -32,11 +32,15 @@ The save file is read into memory with `File.arrayBuffer()`. It is never stored 
 ## Development
 See [docs/](docs/README.md) for how the page is built, with UML diagrams: components, data flow from `.sav` to HTML, the data model and the save format.
 
+The code is TypeScript, run and built with Node 22.18 or newer (CI uses 24). Tests and build scripts run straight from `.ts` with Node's type stripping; `tsc` compiles `src/` to the plain `.js` modules the browser loads. There is no bundler.
+
 ```
-npm ci          # Tailwind CSS 4 + daisyUI 5 (build-time only)
-npm test        # unit tests for the pure save-parsing layer
-npm run build   # -> dist/ (what GitHub Pages serves)
+npm ci             # TypeScript, ESLint, Tailwind CSS 4 + daisyUI 5 (all build-time only)
+npm run check      # typecheck + lint (zero warnings) + unit tests; CI runs this before every build
+npm test           # unit tests for the pure save-parsing layer
+npm run build      # -> dist/ (what GitHub Pages serves): app.css, index.html, src/*.js
+FF7R_SAVE_DIR=/path/to/saves npm test   # also checks every real slot save in that folder (read-only)
 ```
-Code layout: `src/save-format.js` (save layout and dress catalogue, as data), `src/dress-report.js` (pure: bytes to report), `src/view.js` (report to DOM nodes), `src/main.js` (events and file reading only), `src/app.css` (Material 3 colour roles and shapes as daisyUI themes).
+Code layout: `src/save-format.ts` (save layout and dress catalogue, as data), `src/dress-report.ts` (pure: bytes to report), `src/view.ts` (report to DOM nodes), `src/main.ts` (events and file reading only), `src/app.css` (Material 3 colour roles and shapes as daisyUI themes).
 
 Licensed under GPL-3.0. Unofficial fan tool, not affiliated with Square Enix.

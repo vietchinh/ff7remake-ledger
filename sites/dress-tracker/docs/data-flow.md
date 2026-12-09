@@ -9,11 +9,11 @@ sequenceDiagram
     autonumber
     actor User
     participant DZ as Drop zone<br/>(drop-zone, save-input)
-    participant Main as main.js
+    participant Main as main.ts
     participant File as File API<br/>(browser)
-    participant Report as dress-report.js
-    participant Format as save-format.js
-    participant View as view.js
+    participant Report as dress-report.ts
+    participant Format as save-format.ts
+    participant View as view.ts
     participant Results as Results section<br/>(results in index.html)
 
     User->>DZ: drop file / choose file
@@ -81,7 +81,7 @@ It is byte `0x42780 + 19 = 0x42793`, bit `2`.
 
 ## 3. Report to HTML (render tree)
 
-`renderReport` returns two top-level nodes: the summary and the grid of three character cards. Each box is one small function in `view.js`, and the daisyUI classes it uses are in brackets.
+`renderReport` returns two top-level nodes: the summary and the grid of three character cards. Each box is one small function in `view.ts`, and the daisyUI classes it uses are in brackets.
 
 ```mermaid
 flowchart TB
