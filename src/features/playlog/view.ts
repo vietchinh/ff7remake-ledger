@@ -304,7 +304,7 @@ interface TabLink {
 
 // Rows another tab covers in depth link to it (the app's hash routes).
 function rowLinks(row: PlayLogRow): TabLink[] {
-  if (row.id.startsWith("dresses-")) return [{ href: "#/dresses", text: "See the Outfits tab" }];
+  if (row.id.startsWith("dresses-")) return [{ href: "#/outfits", text: "See the Outfits tab" }];
   if (row.id === "chapter-14") return [{ href: "#/choices", text: "See the Choices tab" }];
   return [];
 }

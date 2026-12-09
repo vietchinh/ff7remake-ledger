@@ -11,7 +11,7 @@ import { renderEmptyState as dressesEmptyState, renderReport as renderDresses } 
 import { buildPlayLogReport } from "../features/playlog/report.ts";
 import { renderEmptyState as playLogEmptyState, renderReport as renderPlayLog } from "../features/playlog/view.ts";
 
-export const TABS = ["playlog", "choices", "dresses"] as const;
+export const TABS = ["playlog", "choices", "outfits"] as const;
 export type Tab = (typeof TABS)[number];
 
 /** The display switches; for now only the Choices tab reads them. */
@@ -52,7 +52,7 @@ export function renderTab(tab: Tab, save: SlotSave | null, settings: Settings): 
     case "playlog": {
       return save ? renderPlayLog(buildPlayLogReport(save)) : playLogEmptyState();
     }
-    case "dresses": {
+    case "outfits": {
       return save ? renderDresses(buildDressReport(save)) : dressesEmptyState();
     }
     case "choices": {

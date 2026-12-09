@@ -37,9 +37,10 @@ test("CSP stays strict: no inline styles or scripts, no outside fonts or connect
 test("one page: the Ledger title, three hash-routed tabs, one spoiler switch, the disclaimer", () => {
   assert.match(html, /<title>FF7Remake Ledger<\/title>/);
   const tabs = Array.from(html.matchAll(/<a class="tab[^"]*" href="(#\/\w+)" data-tab="(\w+)"[^>]*>([^<]+)<\/a>/g), (match) => match.slice(1).join(" "));
-  assert.deepEqual(tabs, ["#/playlog playlog Play Log", "#/choices choices Choices", "#/dresses dresses Outfits"]);
+  assert.deepEqual(tabs, ["#/playlog playlog Play Log", "#/choices choices Choices", "#/outfits outfits Outfits"]);
   assert.equal(html.match(/role="switch"/g)?.length, 1);
   assert.equal(html.match(/type="file"/g)?.length, 1);
   assert.match(visibleText, /Unofficial fan tool, not affiliated with Square Enix\. GPL-3\.0\./);
   assert.match(visibleText, /Where is my save file\?/);
+  assert.match(html, /<a class="[^"]*" href="https:\/\/github\.com\/vietchinh\/ff7remake-ledger" rel="noopener">How it works ↗<\/a>/);
 });

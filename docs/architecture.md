@@ -15,7 +15,7 @@ classDiagram
         drop-zone, save-input
         error / error-text
         save-summary
-        tabs : #/playlog #/choices #/dresses
+        tabs : #/playlog #/choices #/outfits
         layout-group : List / Timeline
         show-all : the one spoiler switch
         results : the active tab
@@ -87,7 +87,7 @@ classDiagram
     dresses ..> core
 ```
 
-The features never import each other or `app/`. The Play Log links to the other tabs with plain `href`s (`#/dresses`, `#/choices`), which `tabFromHash` turns into a tab.
+The features never import each other or `app/`. The Play Log links to the other tabs with plain `href`s (`#/outfits`, `#/choices`), which `tabFromHash` turns into a tab.
 
 ### Layering rules
 
@@ -121,11 +121,11 @@ The tests build synthetic saves in memory (`tests/fixtures/slot-save.ts`), use a
 ```mermaid
 flowchart TB
     body["body"] --> main["main"]
-    main --> hdr["header<br/>h1 FF7Remake Ledger + intro"]
+    main --> hdr["header<br/>h1 FF7Remake Ledger + intro + 'How it works ↗' (repo link)"]
     main --> drop["label drop-zone<br/>(contains input save-input)<br/>tall → is-compact row once a save is loaded"]
     main --> error["div error (alert)<br/>hidden until a bad file"]
     main --> summary["div save-summary<br/>file name · saved time, chapter badge"]
-    main --> tabs["nav: tabs Play Log · Choices · Outfits<br/>(links #/playlog #/choices #/dresses)"]
+    main --> tabs["nav: tabs Play Log · Choices · Outfits<br/>(links #/playlog #/choices #/outfits)"]
     main --> controls["Display options<br/>View: List / Timeline (Choices only)<br/>'Show chapters ahead of you too' switch"]
     main --> results["section results<br/>filled by main.ts"]
     main --> footer["footer<br/>'Where is my save file?' + disclaimer"]

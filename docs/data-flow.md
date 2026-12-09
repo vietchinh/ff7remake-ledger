@@ -40,7 +40,7 @@ sequenceDiagram
         Main->>Page: results.replaceChildren(nodes), focus()
     end
 
-    User->>Ctl: click a tab (or a Play Log link to #/dresses or #/choices)
+    User->>Ctl: click a tab (or a Play Log link to #/outfits or #/choices)
     Ctl->>Main: "hashchange" → render()
     Main->>Tabs: renderTab(tab, loaded?.save ?? null, settings)
     Note over Tabs: no save yet: the tab's empty state,<br/>or the Choices full map when the switch is on
@@ -203,7 +203,7 @@ flowchart TB
     grid --> bls["battleLogSection(enemy-intel items)<br/>placed after 'Enemies Assessed'"]
     plr --> rs["rowSummary(row)<br/>rowCount(done, total) · progressBar [progress] · chevron"]
     plr --> det{"rowDetails(row)"}
-    plr --> links["rowLinks(row) → tabLink<br/>dress rows → #/dresses<br/>Chapter 14 row → #/choices"]
+    plr --> links["rowLinks(row) → tabLink<br/>dress rows → #/outfits<br/>Chapter 14 row → #/choices"]
     det -- enemy-skills --> esd["enemySkillsDetails<br/>statusList(enemySkillItem)"]
     det -- "enemy-intel,<br/>enemies-assessed" --> med["missingEnemiesDetails<br/>missingDetails(missingList(missingEnemy → areaChips))"]
     det -- other --> itd["itemsDetails"]

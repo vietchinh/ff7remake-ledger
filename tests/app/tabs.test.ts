@@ -16,8 +16,8 @@ const SAVE = requireSlotSave(makeSlotSave({ areaByte: 3, flags: [850, 851, 852, 
 const NEVER = [/\bsix\b/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i];
 const SETTINGS = [true, false].flatMap((showAll) => (["dropdowns", "timeline"] as const).map((layout) => ({ showAll, layout })));
 
-test("hash routes: #/playlog, #/choices, #/dresses; anything else is the Play Log", () => {
-  assert.deepEqual(TABS.map((tab) => tabFromHash(`#/${tab}`)), ["playlog", "choices", "dresses"]);
+test("hash routes: #/playlog, #/choices, #/outfits; anything else is the Play Log", () => {
+  assert.deepEqual(TABS.map((tab) => tabFromHash(`#/${tab}`)), ["playlog", "choices", "outfits"]);
   assert.deepEqual(["", "#", "#/", "#/nope", "#choices"].map((hash) => tabFromHash(hash)), Array.from({ length: 5 }, () => "playlog"));
 });
 
@@ -38,14 +38,14 @@ test("with a save, the Choices tab is the Choices view, unchanged, for both swit
   }
 });
 
-test("the Play Log links its dress rows to #/dresses and its Chapter 14 row to #/choices", () => {
+test("the Play Log links its dress rows to #/outfits and its Chapter 14 row to #/choices", () => {
   const hrefs = attributeValues(renderTab("playlog", SAVE, { showAll: false, layout: "dropdowns" }), "href");
-  assert.deepEqual(hrefs, ["#/dresses", "#/dresses", "#/dresses", "#/choices"]);
+  assert.deepEqual(hrefs, ["#/outfits", "#/outfits", "#/outfits", "#/choices"]);
   assert.ok(hrefs.every((href) => TABS.includes(tabFromHash(href)) && href === `#/${tabFromHash(href)}`));
 });
 
 test("the outfits tab renders the save; the summary line has file, time and chapter", () => {
-  assert.match(renderedText(renderTab("dresses", SAVE, { showAll: false, layout: "dropdowns" })), /3 of 9 dresses collected/);
+  assert.match(renderedText(renderTab("outfits", SAVE, { showAll: false, layout: "dropdowns" })), /3 of 9 dresses collected/);
   const summary = renderedText(saveSummary({ name: "ff7remake011.sav", modifiedText: "today" }, "Chapter 4"));
   assert.equal(summary, "ff7remake011.sav · saved today\nChapter 4");
   for (const pattern of NEVER) assert.doesNotMatch(summary, pattern);
