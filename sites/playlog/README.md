@@ -17,12 +17,12 @@ Story flag *n* is bit `n % 8` of byte `0x42780 + n/8`. The inventory starts at `
 | 001 | Colosseum Challenges Completed | `Colosseum` table rows for Corneo's Colosseum (venue 0): `stfCOLxx_Clear` flags | missing courses |
 | 002 | Shinra Combat Simulation Battles Completed | same table, venue 1 (Chadley's simulator), INTERmission-only courses excluded | missing battles |
 | 003 | Odd Jobs Completed | 26 `*_Clear_1st` flags (7069–7074, 7284–7289, 7394–7398, 7530–7538) | missing jobs with chapter |
-| 004 | Enemy Intel Collected | bit `0x01` of the record at `0x42f94 + index × 8` for each of the 115 counted EnemyBook entries (`src/data/enemy-book.js`) | missing enemies with Enemy Intel number and areas |
+| 004 | Enemy Intel Collected | bit `0x01` of the record at `0x42f94 + index × 8` for each of the 115 counted EnemyBook entries (`src/data/enemy-book.ts`) | missing enemies with Enemy Intel number and areas |
 | 005 | Enemies Assessed | bit `0x02` of the same records | same |
 | – | Battle Log | same record: uint32 flags (Assessed `0x2`, Staggered `0x20`, Weakness Exploited any of `0xfffc0`, Struck by Limit Break `0x100000`, Part Crippled `0x200000`, Skill Learned `0x400000`) + uint32 Number Defeated. Checked against 5 in-game screens. | per-enemy table |
 | 006 | Enemy Skills Learned | the learned-skill list at `0x425f0` (up to 100 × uint32, ends at the first 0) contains each skill's ID | all 4 with how to learn |
 | 007 | Manuscripts Obtained | quantity held of item IDs 316–329, 331–344, 346–359, 361–374 (14 volumes per character), summed as the game does; owner from the Item row's category byte | missing volumes with owner |
-| 008 | Music Discs Collected | inventory holds the 31 jukebox disc item IDs (`src/data/music-discs.js`) | missing discs with jukebox number |
+| 008 | Music Discs Collected | inventory holds the 31 jukebox disc item IDs (`src/data/music-discs.ts`) | missing discs with jukebox number |
 | 009 | Weapon Abilities Learned | `stf_AbilityLearning_*` flags of the 24 weapons (50–55, 60–65, 70–75, 80–85) | missing weapons with the game's mastery condition |
 | 010–012 | Cloud's / Tifa's / Aerith's Dresses Obtained | `stfSeeChangeCloth_00..08` (150–158), interleaved Cloud/Tifa/Aerith | all 3 dresses with requirements |
 | 013 | Chapter 14 Resolutions Witnessed | `stfStory110_SLU5A_{Tifa,Barret,Aerith}RootClear` (6244–6246) | all 3 |
@@ -35,7 +35,7 @@ Names, battle-report conditions (with the required counts from the game's report
 - Battle Intel Report 2's condition was not resolvable by key. Its text was found among the other conditions in memory and fits the report's 3 × 3 progress counters.
 - Chapter titles are the game's text, numbered as in the chapter select (the game's title keys for Chapters 8–13 are numbered one higher, and Chapter 14 uses `chapter_title_0014_02`).
 
-Enemy names come with their in-game Enemy Intel number (`src/data/enemy-names-en.js`). Exceptions checked against [Gamer Guides' Enemy Intel list](https://www.gamerguides.com/final-fantasy-vii-remake-intergrade/guide/enemy-intel/original): Flametrooper (unreadable in memory) and Butch/Burke (told apart by their descriptions). Areas encountered come from [GameWith's enemy list](https://gamewith.net/ff7/article/show/18089), cross-checked against 5 in-game Enemy Intel screens and [Samurai Gamers](https://samurai-gamers.com/final-fantasy-7-remake/enemy-list/).
+Enemy names come with their in-game Enemy Intel number (`src/data/enemy-names-en.ts`). Exceptions checked against [Gamer Guides' Enemy Intel list](https://www.gamerguides.com/final-fantasy-vii-remake-intergrade/guide/enemy-intel/original): Flametrooper (unreadable in memory) and Butch/Burke (told apart by their descriptions). Areas encountered come from [GameWith's enemy list](https://gamewith.net/ff7/article/show/18089), cross-checked against 5 in-game Enemy Intel screens and [Samurai Gamers](https://samurai-gamers.com/final-fantasy-7-remake/enemy-list/).
 
 "How to get" hints are only shown where at least two guides agree:
 - Enemy skills: RPGSite, PowerPyx, GameRant, Inverse, Game8, GameWith, Fextralife.
@@ -50,12 +50,14 @@ See [docs/](docs/README.md) for how the page is built, with UML diagrams: compon
 
 ```
 export PATH=~/ff7r-research/env/node/bin:$PATH
-npm ci && npm test && npm run build   # -> dist/
+npm ci && npm run check && npm run build   # -> dist/
 ```
-Code layout: `src/save-format.js` (save layout and small catalogues), `src/data/*.js` (generated catalogues), `src/playlog-report.js` (pure: bytes to report), `src/view.js` (report to DOM nodes), `src/main.js` (events and file reading only), `src/hints.js` (cross-checked hints). Tests use synthetic saves, plus `tests/fixtures/real-save.json`: only the byte ranges the report reads, carved from a real save (`node scripts/carve-save-fixture.js <save>`; inventory timestamps left out), checked against the in-game Play Log values. A full save placed in `test-saves/` (git-ignored) is also compared with the fixture.
+The code is TypeScript. Tests and scripts run as `.ts` directly through Node's type stripping (Node ≥ 22.18), and `npm run build` compiles `src/` with `tsc` into the plain `.js` modules the browser loads from `dist/src/`. `npm run check` runs `tsc --noEmit` (strict, plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and more), ESLint (typescript-eslint strict and stylistic type-checked rules, unicorn, zero warnings) and the tests. See [docs/architecture.md](docs/architecture.md#toolchain).
+
+Code layout: `src/save-format.ts` (save layout and small catalogues), `src/data/*.ts` (generated catalogues), `src/playlog-report.ts` (pure: bytes to report), `src/view.ts` (report to DOM nodes), `src/main.ts` (events and file reading only), `src/hints.ts` (cross-checked hints). Tests use synthetic saves, plus `tests/fixtures/real-save.json`: only the byte ranges the report reads, carved from a real save (`node scripts/carve-save-fixture.ts <save>`; inventory timestamps left out), checked against the in-game Play Log values. A full save placed in `test-saves/` (git-ignored) is also compared with the fixture.
 
 ## Deploy to GitHub Pages
-The workflow `.github/workflows/pages.yml` runs `npm ci`, `npm test` and `npm run build`, then publishes `dist/` in a separate deploy job. It clones with plain `git clone`, so it also works if the repository uses the SHA-256 object format.
+The workflow `.github/workflows/pages.yml` runs `npm ci`, `npm run check` (typecheck, lint, tests) and `npm run build`, then publishes `dist/` in a separate deploy job. It clones with plain `git clone`, so it also works if the repository uses the SHA-256 object format.
 1. Create an empty repository on GitHub (e.g. `ff7r-playlog`), without a README or licence, so the first push isn't rejected.
 2. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. Push: `git remote add origin git@github.com:<you>/ff7r-playlog.git && git push -u origin main`.

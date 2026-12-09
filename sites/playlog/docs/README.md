@@ -15,15 +15,15 @@ The diagrams are [Mermaid](https://mermaid.js.org/), which GitHub renders inline
 
 ```mermaid
 flowchart LR
-    file[/".sav file<br/>(9 434 752 bytes)"/] --> main["main.js<br/>read file"]
-    main -- "Uint8Array" --> report["playlog-report.js<br/>bytes → report"]
-    catalogue[("save-format.js · data/*.js · hints.js<br/>layout + catalogues")] -.-> report
-    report -- "PlayLogReport" --> view["view.js<br/>report → DOM nodes"]
+    file[/".sav file<br/>(9 434 752 bytes)"/] --> main["main.ts<br/>read file"]
+    main -- "Uint8Array" --> report["playlog-report.ts<br/>bytes → report"]
+    catalogue[("save-format.ts · data/*.ts · hints.ts<br/>layout + catalogues")] -.-> report
+    report -- "PlayLogReport" --> view["view.ts<br/>report → DOM nodes"]
     view -- "Node[]" --> main
     main --> page["#results in index.html"]
 ```
 
-1. **`main.js`** is the only module that touches the page, events or the file. It reads the file into memory and passes the bytes on.
-2. **`playlog-report.js`** is pure. It validates the bytes, reads story flags, the inventory, the learned-skill list and the enemy records, and returns 15 Play Log rows as plain objects.
-3. **`view.js`** turns that object into detached DOM nodes and never touches the live page.
-4. **`main.js`** puts those nodes into `#results`.
+1. **`main.ts`** is the only module that touches the page, events or the file. It reads the file into memory and passes the bytes on.
+2. **`playlog-report.ts`** is pure. It validates the bytes, reads story flags, the inventory, the learned-skill list and the enemy records, and returns 15 Play Log rows as plain objects.
+3. **`view.ts`** turns that object into detached DOM nodes and never touches the live page.
+4. **`main.ts`** puts those nodes into `#results`.

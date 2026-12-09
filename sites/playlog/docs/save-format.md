@@ -1,6 +1,6 @@
-# Save format (what `playlog-report.js` reads)
+# Save format (what `playlog-report.ts` reads)
 
-`ff7remake0NN.sav` (PC, FINAL FANTASY VII REMAKE INTERGRADE) is an unencrypted 9 434 752-byte image. All multi-byte values are little-endian. Every offset below is in `SAVE_LAYOUT` (`src/save-format.js`); nothing else in the file is read.
+`ff7remake0NN.sav` (PC, FINAL FANTASY VII REMAKE INTERGRADE) is an unencrypted 9 434 752-byte image. All multi-byte values are little-endian. Every offset below is in `SAVE_LAYOUT` (`src/save-format.ts`); nothing else in the file is read.
 
 | Offset | Size | Meaning |
 |---|---|---|
@@ -14,7 +14,7 @@
 
 ## Story flags per Play Log row
 
-The flag numbers come from the catalogues in `src/data/` and `src/save-format.js`.
+The flag numbers come from the catalogues in `src/data/` and `src/save-format.ts`.
 
 | # | Row | Flags | Count |
 |---|---|---|---|
@@ -33,13 +33,13 @@ The flag numbers come from the catalogues in `src/data/` and `src/save-format.js
 | # | Row | Item IDs | Count |
 |---|---|---|---|
 | 007 | Manuscripts Obtained | 316–329 Cloud, 331–344 Barret, 346–359 Tifa, 361–374 Aerith | 56 |
-| 008 | Music Discs Collected | 31 jukebox disc IDs between 257 and 303 (`src/data/music-discs.js`) | 31 |
+| 008 | Music Discs Collected | 31 jukebox disc IDs between 257 and 303 (`src/data/music-discs.ts`) | 31 |
 
 An item counts once its summed count is above 0. The Manuscripts row is the exception: like the game, its `done` adds up the quantities held, so a duplicate volume counts twice.
 
 ## Enemy records
 
-Rows 004 and 005 and the Battle Log read the 115 records listed in `src/data/enemy-book.js` (record indices 7–990). Record *i* starts at `0x42f94 + 8 × i`.
+Rows 004 and 005 and the Battle Log read the 115 records listed in `src/data/enemy-book.ts` (record indices 7–990). Record *i* starts at `0x42f94 + 8 × i`.
 
 | Bits of the flags word | Mask | Meaning |
 |---|---|---|
@@ -64,4 +64,4 @@ The game's data archives couldn't be unpacked, so the layout was worked out from
 1. The Play Log screen's code was disassembled to see which counters each of its 15 rows calls.
 2. Those counters lead to the game's data tables (battle reports, courses, odd jobs, items, weapons, chapters, enemy book), which were read from process memory to get each row's flag numbers or item IDs.
 3. The game's "is this flag set" function reads a bitfield in memory; matching that memory against a save file placed it at `0x42780`. The other offsets in the table were confirmed against saves whose in-game values were known (step 4).
-4. Every row was checked against the numbers the in-game Play Log screen showed for a real save, and the enemy record bits against five in-game Enemy Intel battle logs. `tests/real-save.test.js` keeps that check.
+4. Every row was checked against the numbers the in-game Play Log screen showed for a real save, and the enemy record bits against five in-game Enemy Intel battle logs. `tests/real-save.test.ts` keeps that check.

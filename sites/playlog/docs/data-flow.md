@@ -9,11 +9,11 @@ sequenceDiagram
     autonumber
     actor User
     participant DZ as Drop zone<br/>(drop-zone, save-input)
-    participant Main as main.js
+    participant Main as main.ts
     participant File as File API<br/>(browser)
-    participant Report as playlog-report.js
-    participant Data as save-format.js<br/>data/*.js, hints.js
-    participant View as view.js
+    participant Report as playlog-report.ts
+    participant Data as save-format.ts<br/>data/*.ts, hints.ts
+    participant View as view.ts
     participant Results as Results section<br/>(results in index.html)
 
     User->>DZ: drop file / choose file
@@ -90,7 +90,7 @@ uint32At(bytes, offset) = little-endian uint32 at bytes.byteOffset + offset
 
 ## 3. Report to HTML (render tree)
 
-`renderReport` returns three top-level nodes: a screen-reader heading, the file line with the chapter badge, and either the INTERmission notice or the grid of rows. Each box is one small function in `view.js`, and the daisyUI classes it uses are in brackets.
+`renderReport` returns three top-level nodes: a screen-reader heading, the file line with the chapter badge, and either the INTERmission notice or the grid of rows. Each box is one small function in `view.ts`, and the daisyUI classes it uses are in brackets.
 
 ```mermaid
 flowchart TB

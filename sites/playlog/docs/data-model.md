@@ -1,6 +1,6 @@
 # Data model
 
-All values passed between modules are plain, immutable-by-convention objects. There are no classes with behaviour except `SaveFormatError`.
+All values passed between modules are plain objects, typed `readonly` in TypeScript (the types are exported from `playlog-report.ts`, `save-format.ts` and `view.ts`). There are no classes with behaviour except `SaveFormatError`.
 
 ## Types (UML class diagram)
 
@@ -9,7 +9,7 @@ classDiagram
     direction TB
 
     class SaveLayout {
-        <<save-format.js · frozen>>
+        <<save-format.ts · frozen>>
         size = 9434752
         magic = "RESD"
         magicOffset = 0x10
@@ -28,15 +28,15 @@ classDiagram
     }
 
     class PlayLogReport {
-        <<playlog-report.js · buildPlayLogReport()>>
+        <<playlog-report.ts · buildPlayLogReport()>>
         story : "main" | "intermission"
         chapterLabel : string | null
         rows : PlayLogRow[0 or 15]
     }
 
     class PlayLogRow {
-        <<playLogRow()>>
-        id : string
+        <<Row~Id, Item~ · playLogRow()>>
+        id : PlayLogRowId
         label : string
         done : number
         total : number
@@ -44,7 +44,7 @@ classDiagram
     }
 
     class Item {
-        <<abstract · every item>>
+        <<abstract · every item · PlayLogItem for flag and held items>>
         name : string
         done : boolean
     }
@@ -55,7 +55,7 @@ classDiagram
         number? : "001".."020"
         note? : string
         mastery? : string | null
-        hint? : string
+        hint : string | undefined
     }
 
     class HeldItem {
@@ -64,7 +64,7 @@ classDiagram
         count : number
         number? : "001".."031"
         note? : string
-        hint? : string
+        hint : string | undefined
     }
 
     class EnemyItem {
@@ -91,10 +91,10 @@ classDiagram
     class BattleLog {
         <<battleLog(record)>>
         defeated : number
-        achieved : BattleLogId[]
+        achieved : BattleLogEntryId[]
     }
 
-    class BattleLogId {
+    class BattleLogEntryId {
         <<enumeration · BATTLE_LOG_ENTRIES order>>
         assessed
         staggered
@@ -105,7 +105,7 @@ classDiagram
     }
 
     class FileInfo {
-        <<main.js → view.js>>
+        <<main.ts → view.ts>>
         name : string
         modifiedText : string
     }
@@ -123,11 +123,11 @@ classDiagram
     Item <|-- EnemySkillItem
     EnemyItem *-- BattleLog
     EnemyRecord ..> BattleLog : battleLog()
-    BattleLog ..> BattleLogId
+    BattleLog ..> BattleLogEntryId
     SaveLayout ..> PlayLogReport : read by buildPlayLogReport()
 ```
 
-Which item type each row holds:
+Which item type each row holds (`PlayLogRow` is a union of `Row<Id, Item>` types, so the row `id` tells TypeScript the item type):
 
 | Rows | Item type | `done` |
 |---|---|---|
@@ -136,7 +136,7 @@ Which item type each row holds:
 | Enemy Intel Collected, Enemies Assessed | `EnemyItem` | record bit `0x01` / `0x02` |
 | Enemy Skills Learned | `EnemySkillItem` | the skill ID is in the learned-skill list |
 
-`FileInfo` is built in `main.js`, which is the only place that formats dates, so `view.js` stays independent of the clock and locale. `view.js` receives finished strings.
+`FileInfo` is built in `main.ts`, which is the only place that formats dates, so `view.ts` stays independent of the clock and locale. `view.ts` receives finished strings.
 
 ## Example (UML object diagram)
 
@@ -176,4 +176,4 @@ classDiagram
     report *-- hard
 ```
 
-All 15 in order: 19/20, 11/11, 6/15, 26/26, 111/115, 92/115, 3/4, 13/56, 31/31, 24/24, 3/3, 3/3, 3/3, 1/3, 1/18 (`tests/real-save.test.js`).
+All 15 in order: 19/20, 11/11, 6/15, 26/26, 111/115, 92/115, 3/4, 13/56, 31/31, 24/24, 3/3, 3/3, 3/3, 1/3, 1/18 (`tests/real-save.test.ts`).
