@@ -56,7 +56,9 @@ npm test        # unit tests with synthetic saves (spoiler hiding, marking), plu
                 # FF7R_SAVE_DIR=<folder> npm test also checks your newest real save
 npm run build   # -> dist/ (what GitHub Pages serves)
 ```
-Code layout: `src/save-format.js` (save layout and progress flags), `src/data/catalogue.js` (the choice catalogue, as data), `src/choice-report.js` (pure: bytes to report, including the spoiler rules), `src/view.js` (report to DOM nodes), `src/main.js` (events and file reading only), `src/app.css` (Material 3 colour roles as daisyUI themes).
+Code layout: `src/save-format.js` (save layout and progress flags), `src/data/catalogue.js` (the choice catalogue, as data), `src/choice-report.js` (pure: bytes to report, including the spoiler rules), `src/chapter14-planner.js` (pure: the Chapter 14 visitor rule and the replay planner), `src/view.js` (report to DOM nodes), `src/main.js` (events and file reading only), `src/app.css` (Material 3 colour roles as daisyUI themes).
+
+Developer documentation with UML diagrams (modules, load and render sequence, the spoiler gate, the Chapter 14 rule and planner, the data model, save format) is in [docs/](docs/README.md): [architecture](docs/architecture.md), [data flow](docs/data-flow.md), [data model](docs/data-model.md), [save format](docs/save-format.md).
 
 ### Deploying
 1. Create an empty GitHub repository named `ff7r-choices` (SHA-256 object format, to match this local repo).
