@@ -157,7 +157,7 @@ function waysWith(replay: Replay, target: Visitor, current: VisitorState): Way[]
  * How to get one visitor from this save: every way that needs the fewest
  * replays, each as a list of steps (one per chapter to replay).
  */
-export function planFor(target: Visitor, current: VisitorState): Plan {
+function planFor(target: Visitor, current: VisitorState): Plan {
   const ways = REPLAY_SETS.flatMap((replay) => waysWith(replay, target, current));
   // Replaying all three chapters reaches every state, so some way always exists.
   const easiest = ways[0];
