@@ -33,7 +33,7 @@ The diagrams are [Mermaid](https://mermaid.js.org/), which GitHub renders inline
 | row / item | Play Log: a row is one line of the in-game Play Log (`done/total`); its items are what it counts. |
 | entry | Choices: one catalogued question (`choice`) or odd job (`task`) inside a chapter. |
 | area byte vs chapter-started flag | Byte `0x28` follows where the save was made; the chapter being played comes from flags 800–817, with the byte only as a fallback ([save-format.md](save-format.md)). |
-| Mosaic / Timeline | The two Choices layouts, `"mosaic"` (the default: a tile per chapter, its details in the row underneath) and `"timeline"`. A restored old `"dropdowns"` value reads as the mosaic. |
+| Mosaic / Timeline | The two Choices layouts, `"mosaic"` (the default: a tile per chapter, its details in the row underneath) and `"timeline"`. |
 
 ## The short version
 

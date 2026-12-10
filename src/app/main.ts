@@ -62,7 +62,7 @@ const ui = {
   themeRadios: [...document.querySelectorAll<HTMLInputElement>('input[name="theme"]')],
 };
 
-// Anything but "timeline" is the mosaic, including "dropdowns", the old List layout a browser may restore.
+// The mosaic is the default; only the Timeline radio picks the timeline.
 const asLayout = (value: string | undefined): Layout => (value === "timeline" ? "timeline" : "mosaic");
 
 const checkedValue = (radios: readonly HTMLInputElement[]): string | undefined => radios.find((radio) => radio.checked)?.value;

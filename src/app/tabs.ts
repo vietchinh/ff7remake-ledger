@@ -44,16 +44,16 @@ function choicesTab({ save, gate, layout }: TabInput): Child[] {
   return gate.scope === "all" ? renderChoices(buildFullMap(), { layout }) : choicesEmptyState();
 }
 
+const always = (): boolean => true;
+
 interface TabRoute {
   /** The nav link's text. */
   readonly label: string;
-  /** Whether the nav offers the tab at all for this save and gate. */
-  readonly shown: (input: TabInput) => boolean;
+  /** Whether the nav offers the tab at all for this save (null: none yet) and gate. */
+  readonly shown: (save: SlotSave | null, gate: SpoilerGate) => boolean;
   /** Its content for the loaded save, or its empty state (null: no save yet). */
   readonly content: (input: TabInput) => Child[];
 }
-
-const always = (): boolean => true;
 
 // The route table: each tab's label, whether it shows and its content. Its
 // keys are the hash routes, in the nav's order.
@@ -69,7 +69,7 @@ const TAB_ROUTES = {
   // without a save, under "all").
   outfits: {
     label: "Outfits",
-    shown: ({ save, gate }: TabInput): boolean => dressesShown(save, gate),
+    shown: dressesShown,
     content: ({ save, gate }: TabInput): Child[] => (save ? renderDresses(buildDressReport(save, gate)) : dressesEmptyState()),
   },
 } as const satisfies Readonly<Record<string, TabRoute>>;
@@ -93,8 +93,8 @@ const gateFor = (save: SlotSave | null, scope: SpoilerScope): SpoilerGate =>
 
 /** The tabs the nav offers for the loaded save (null: none yet) and scope, in order. */
 export function shownTabs(save: SlotSave | null, spoilerScope: SpoilerScope): Tab[] {
-  const input = { save, gate: gateFor(save, spoilerScope), layout: "mosaic" } as const;
-  return TABS.filter((tab) => TAB_ROUTES[tab].shown(input));
+  const gate = gateFor(save, spoilerScope);
+  return TABS.filter((tab) => TAB_ROUTES[tab].shown(save, gate));
 }
 
 // Shown instead of any tab's content for a save with no main-game chapter: an
