@@ -4,7 +4,7 @@
 
 ## 1. Load, tabs and controls (UML sequence diagram)
 
-What happens when a user drops a save on the page (or picks one), then changes tab, layout or the spoiler scope. Every redraw starts from the bytes already in memory; the file is never read twice.
+What happens when a user drops a save on the page (or picks one), then changes tab, layout or the spoiler scope. Every redraw starts from the bytes already in memory; the file is read again only on Refresh (or the opt-in 30-second auto-refresh), which browsers with file handles (Chromium-based) offer.
 
 ```mermaid
 sequenceDiagram
@@ -20,7 +20,12 @@ sequenceDiagram
     participant Page as save-summary,<br/>results
 
     User->>DZ: drop file / choose file
-    DZ->>Main: "drop" or "change" event → handleFile(file)
+    alt browser with file handles (canReread)
+        DZ->>Main: "click" → pickSave() (the browser's picker) or "drop" → droppedSave(): {file, reread}
+    else
+        DZ->>Main: "change" or "drop" event: {file, reread: null}
+    end
+    Main->>Main: loadSave(source, {focus: true})
     Main->>File: file.arrayBuffer()
     File-->>Main: ArrayBuffer (in memory only)
     Main->>Core: requireSlotSave(new Uint8Array(buffer))
@@ -30,8 +35,8 @@ sequenceDiagram
     else valid slot save
         Core-->>Main: the same bytes, as SlotSave
         Main->>Core: chapterLabel(save)
-        Main->>Main: loaded = {save, file: describeFile(file, dateFormat), chapter}
-        Main->>Main: render({focus: true})
+        Main->>Main: loaded = {save, file: describeFile(file, dateFormat), chapter, lastModified, reread}
+        Main->>Main: render({focus})
         Main->>Page: saveSummary(file, chapter) → save-summary
         Main->>Tabs: shown = shownTabs(save, scope) (Outfits: dressesShown)
         Main->>Tabs: tab = tabFromHash(location.hash, shown)
@@ -54,6 +59,14 @@ sequenceDiagram
     Ctl->>Main: "hashchange" → render() (summary, offered tabs, content)
     Main->>Tabs: renderTab(tab, loaded?.save ?? null, settings)
     Note over Tabs: no save yet: the tab's empty state,<br/>or the Choices full map under "Everything"<br/>(the Outfits tab is offered only under "Everything")
+
+    User->>Main: Refresh, or the auto-refresh timer (every 30 s once switched on)
+    Main->>File: reread() → the file as it is on disk now
+    alt timer, and lastModified unchanged
+        Main->>Main: nothing (a redraw would close open rows)
+    else
+        Main->>Main: loadSave({file, reread}, {focus: false}), as above
+    end
 
     User->>Ctl: pick Mosaic or Timeline
     Ctl->>Main: "change" → render() (layouts cross-fade where View Transitions exist)

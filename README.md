@@ -7,13 +7,15 @@ A static web page that reads a FINAL FANTASY VII REMAKE INTERGRADE (PC) save fil
 - **Choices** (`#/choices`): the choices you made, chapter by chapter, and a planner for replays.
 - **Outfits** (`#/outfits`): what the save records for that tab.
 
+In Chrome, Edge and other Chromium-based browsers the page keeps a handle to the chosen save, so **Refresh** reads it again after you save in-game, and an opt-in switch does that every 30 seconds (only when the file changed, so open rows stay open). Other browsers only give the page a copy of the file, so there you choose the save again instead.
+
 The page works before a save is loaded: under "Everything", Choices shows its full map; otherwise each tab says what it needs.
 
 Unofficial fan tool, not affiliated with Square Enix. Licensed under GPL-3.0.
 
 ## Privacy
 
-The save is read into memory with `File.arrayBuffer()` and never stored, uploaded or edited. The page's Content-Security-Policy allows scripts and styles only from the site itself (`'self'`) and blocks every network connection (`connect-src 'none'`); the data ships as ES modules because the policy also blocks `fetch`. No inline scripts or styles.
+The save is read into memory with `File.arrayBuffer()` and never stored, uploaded or edited. Refresh reads the same file again; the file handle is kept in memory for this visit only. The page's Content-Security-Policy allows scripts and styles only from the site itself (`'self'`) and blocks every network connection (`connect-src 'none'`); the data ships as ES modules because the policy also blocks `fetch`. No inline scripts or styles.
 
 ## Spoilers
 
@@ -52,7 +54,7 @@ Code layout:
 
 - `src/core/`: what the features share: the save reader (`save-format.ts`, `save.ts`), the spoiler gate (`spoiler-gate.ts`: what each scope lets a tab show) and the `el()` / `icon()` DOM helpers (`dom.ts`).
 - `src/features/playlog/`, `src/features/choices/`, `src/features/dresses/` (the Outfits tab): one folder per tab, each with a pure `report.ts` (validated save to report), a `view.ts` (report to DOM nodes) and its catalogue.
-- `src/app/`: `tabs.ts` (the route table: which tabs the nav offers, which one a hash selects, and what each shows; it builds the spoiler gate once per render), `file-info.ts` (the saved-time format), `preferences.ts` (the remembered choices: System / Light / Dark, and the "Show" level) and `main.ts`, the only module with side effects.
+- `src/app/`: `tabs.ts` (the route table: which tabs the nav offers, which one a hash selects, and what each shows; it builds the spoiler gate once per render), `file-info.ts` (the saved-time format), `save-source.ts` (the file picker and drops; in Chromium-based browsers a file handle, so Refresh and the opt-in 30-second auto-refresh can read the save again), `preferences.ts` (the remembered choices: System / Light / Dark, and the "Show" level) and `main.ts`, the only module with side effects.
 - `src/app.css`: the Material 3 colour roles as daisyUI themes (mako-light / mako-dark), and the few rules daisyUI has no component for.
 - `tests/core/`, `tests/features/<name>/`, `tests/app/`; shared fixtures in `tests/fixtures/` (synthetic saves, a DOM shim, and `real-save.json`: only the byte ranges the Play Log reads, carved from a real save with `node scripts/carve-save-fixture.ts <save>`). A full save placed in `test-saves/` (git-ignored) is compared with that fixture.
 

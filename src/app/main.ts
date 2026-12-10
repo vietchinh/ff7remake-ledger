@@ -6,6 +6,7 @@ import {
   parseSpoilerScope, parseThemeChoice, readPreference, resolveTheme, storePreference, themeAttribute,
   type PreferenceStorage, type ThemeChoice, type ThemeName,
 } from "./preferences.ts";
+import { canReread, droppedSave, pickSave, type Reread, type SaveSource } from "./save-source.ts";
 import { renderTab, saveSummary, shownTabs, tabFromHash, tabLink, TABS, type Settings, type Tab } from "./tabs.ts";
 
 // The saved theme goes on first, before any other work, so a page set to Light
@@ -39,6 +40,9 @@ interface LoadedSave {
   readonly save: SlotSave;
   readonly file: FileInfo;
   readonly chapter: string | null;
+  /** The file's own modification time, so an automatic refresh can skip an unchanged file. */
+  readonly lastModified: number;
+  readonly reread: Reread | null;
 }
 
 // The page's own elements; index.html always has them, so a miss is a broken page.
@@ -53,7 +57,11 @@ const ui = {
   input: pageElement("save-input", HTMLInputElement),
   error: pageElement("error", HTMLElement),
   errorText: pageElement("error-text", HTMLElement),
+  saveBar: pageElement("save-bar", HTMLElement),
   summary: pageElement("save-summary", HTMLElement),
+  refreshControls: pageElement("refresh-controls", HTMLElement),
+  refreshButton: pageElement("refresh-save", HTMLButtonElement),
+  autoRefresh: pageElement("auto-refresh", HTMLInputElement),
   tabList: pageElement("tab-list", HTMLElement),
   layoutGroup: pageElement("layout-group", HTMLElement),
   layoutRadios: [...document.querySelectorAll<HTMLInputElement>('input[name="layout"]')],
@@ -79,7 +87,9 @@ const dateFormat = new Intl.DateTimeFormat(undefined, SAVED_TIME_FORMAT);
 
 function showSummary(save: LoadedSave | null): void {
   ui.summary.replaceChildren(...(save ? saveSummary(save.file, save.chapter) : []));
-  ui.summary.hidden = save === null;
+  ui.saveBar.hidden = save === null;
+  // Refresh is offered only where the browser can read the same file again.
+  ui.refreshControls.hidden = !save?.reread;
 }
 
 // One link per tab, built once; the nav holds only the ones it offers.
@@ -126,42 +136,71 @@ function showError(message: string): void {
   ui.error.hidden = false;
 }
 
-async function handleFile(file: File): Promise<void> {
+async function loadSave({ file, reread }: SaveSource, { focus }: { readonly focus: boolean }): Promise<void> {
   try {
     // Read into memory only; the file is never stored or sent anywhere.
     const save = requireSlotSave(new Uint8Array(await file.arrayBuffer())); // before replacing what's shown
-    loaded = { save, file: describeFile(file, dateFormat), chapter: chapterLabel(save) };
+    loaded = { save, file: describeFile(file, dateFormat), chapter: chapterLabel(save), lastModified: file.lastModified, reread };
     ui.error.hidden = true;
     ui.dropZone.classList.add("is-compact");
-    render({ focus: true });
+    render({ focus });
   } catch (error) {
     showError(readErrorMessage(error));
   }
+}
+
+// The save as it is on disk now; none when it still has the modification
+// time given (a redraw would close every row the reader has open).
+async function rereadSave(reread: Reread, unlessModifiedAt: number | null): Promise<SaveSource | undefined> {
+  const file = await reread();
+  return file.lastModified === unlessModifiedAt ? undefined : { file, reread };
+}
+
+function refresh({ onlyIfChanged }: { readonly onlyIfChanged: boolean }): void {
+  if (!loaded?.reread) return;
+  void openSource(rereadSave(loaded.reread, onlyIfChanged ? loaded.lastModified : null), { focus: false });
+}
+
+const AUTO_REFRESH_MS = 30_000;
+let autoRefreshTimer: ReturnType<typeof setInterval> | undefined;
+
+function setAutoRefresh(isOn: boolean): void {
+  clearInterval(autoRefreshTimer);
+  autoRefreshTimer = isOn ? setInterval(() => { refresh({ onlyIfChanged: true }); }, AUTO_REFRESH_MS) : undefined;
 }
 
 function setDragging(isDragging: boolean): void {
   ui.dropZone.classList.toggle("is-dragging", isDragging);
 }
 
-// handleFile reports its own errors on the page, so nothing waits on it.
-const openFile = (file: File | undefined): void => {
-  if (file) void handleFile(file);
-};
+// A picked, dropped or reread save (none: nothing new to show). Errors show
+// on the page, so the event handlers that call this don't wait on it.
+async function openSource(pending: Promise<SaveSource | undefined>, options: { readonly focus: boolean }): Promise<void> {
+  try {
+    const source = await pending;
+    if (source) await loadSave(source, options);
+  } catch (error) {
+    showError(readErrorMessage(error));
+  }
+}
 
 function wireDropZone(): void {
   ui.input.addEventListener("change", () => {
     const file = ui.input.files?.[0];
     // Clear the input so choosing the same file again (after a new save) fires "change".
     ui.input.value = "";
-    openFile(file);
+    if (file) void loadSave({ file, reread: null }, { focus: true });
   });
+  // Where the browser can read the file again, its own picker replaces the
+  // file input (a click on the input bubbles here too, so the keyboard is covered).
+  if (canReread) ui.dropZone.addEventListener("click", (event) => { event.preventDefault(); void openSource(pickSave(), { focus: true }); });
   for (const type of ["dragenter", "dragover"]) {
     ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(true); });
   }
   for (const type of ["dragleave", "drop"]) {
     ui.dropZone.addEventListener(type, (event) => { event.preventDefault(); setDragging(false); });
   }
-  ui.dropZone.addEventListener("drop", (event) => { openFile(event.dataTransfer?.files[0]); });
+  ui.dropZone.addEventListener("drop", (event) => { void openSource(droppedSave(event.dataTransfer), { focus: true }); });
 }
 
 interface RadioGroup {
@@ -187,5 +226,7 @@ wireRadios(ui.themeRadios, { checked: theme.choice, onChange: (value) => { choos
 wireRadios(ui.scopeRadios, { checked: parseSpoilerScope(readPreference(storage, "spoilerScope")), onChange: chooseScope });
 wireRadios(ui.layoutRadios, { onChange: () => { withTransition(() => { render(); }); } });
 wireDropZone();
+ui.refreshButton.addEventListener("click", () => { refresh({ onlyIfChanged: false }); });
+ui.autoRefresh.addEventListener("change", () => { setAutoRefresh(ui.autoRefresh.checked); });
 addEventListener("hashchange", () => { render(); });
 render();

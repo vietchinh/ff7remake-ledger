@@ -14,7 +14,7 @@ classDiagram
         <<page>>
         drop-zone, save-input
         error / error-text
-        save-summary
+        save-bar : save-summary + refresh-controls (Refresh, auto-refresh every 30 s; only with a file handle)
         tab-list : empty nav, filled by main.ts
         spoiler-scope : Show What I've seen / What I missed / Everything
         layout-group : Mosaic / Timeline
@@ -25,11 +25,15 @@ classDiagram
     class main_ts["app/main.ts"] {
         <<entry point · side effects>>
         -ui : page element refs
-        -loaded : SlotSave + FileInfo + chapter, or null
+        -loaded : SlotSave + FileInfo + chapter + lastModified + reread, or null
         -tabLinks : one link per tab, built once
         -render(focus) void : summary, offered tabs, content
         -showTabLinks(shown, active) void : nav holds only offered tabs
-        -handleFile(file) Promise~void~
+        -loadSave(source, focus) Promise~void~
+        -openSource(pending, focus) Promise~void~ : picked, dropped or reread save
+        -rereadSave(reread, unlessModifiedAt) : none when unchanged
+        -refresh(onlyIfChanged) void : Refresh button, 30 s timer
+        -setAutoRefresh(isOn) void
         -wireDropZone() void
         -setThemeAttribute(name) void : html data-theme
         -chooseTheme(choice) void : attribute + storage
@@ -53,6 +57,14 @@ classDiagram
         <<pure>>
         +FileInfo, SAVED_TIME_FORMAT
         +describeFile(file, dateFormat) FileInfo
+    }
+
+    class save_source["app/save-source.ts"] {
+        <<browser file API>>
+        +SaveSource : file + reread or null
+        +canReread : showOpenFilePicker exists (Chromium)
+        +pickSave() SaveSource or none : the browser's picker, a file handle
+        +droppedSave(dataTransfer) SaveSource or none : handle if the browser gives one
     }
 
     class preferences["app/preferences.ts"] {
@@ -120,6 +132,7 @@ classDiagram
     index_html ..> app_css : stylesheet
     main_ts ..> tabs_ts : shownTabs, tabFromHash, tabLink, renderTab, saveSummary
     main_ts ..> file_info : describeFile
+    main_ts ..> save_source : canReread, pickSave, droppedSave
     main_ts ..> preferences : readPreference, storePreference, resolveTheme, parseSpoilerScope
     main_ts ..> core : requireSlotSave, chapterLabel
     tabs_ts ..> core : currentChapter, isGameCleared
@@ -145,6 +158,7 @@ The features never import each other or `app/`; what two features read (the dres
 | `core/save-format.ts`, each feature's `catalogue.ts` and `data/` | export frozen constants (the Choices rule tests are tiny pure functions) | read bytes or touch the page |
 | `core/save.ts`, `core/spoiler-gate.ts`, each feature's `report.ts`, `choices/planner.ts`, `choices/mosaic.ts`, `app/file-info.ts`, `app/preferences.ts` | read bytes, flags or file metadata and return new plain values | touch `document`, `window`, time, or the file API; have a chapter cap or "show missed" rule of their own (that is the gate's) |
 | `core/dom.ts`, each feature's `view.ts`, `app/tabs.ts` | create detached nodes with `document.createElement`; the Choices mosaic also adds listeners that change only its own nodes | read or change the rest of the live page, or parse bytes |
+| `app/save-source.ts` | ask the browser for a file or a file handle (picker, drop) | parse bytes or touch the page |
 | `app/main.ts` | handle events, read files, follow the hash, put nodes into the page, format dates, set `<html data-theme>` and hand `localStorage` to `preferences.ts` | contain spoiler, save-format or rendering rules |
 
 `main.ts` validates a file once, when it is loaded (`requireSlotSave`), before it replaces what is shown, and keeps the proven `SlotSave` in memory for every tab. The report functions take that `SlotSave` (the branded type is the proof), so they never re-check the bytes and never throw a format error.
