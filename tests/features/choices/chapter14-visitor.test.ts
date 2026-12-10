@@ -5,7 +5,11 @@ import { buildFullMap, chapter14Visitor, type ChoiceReport, type Explanation, ty
 import { planAll, visitorOf, type CheckedFirst, type JobsStep, type Plan, type Step, type VisitorState } from "../../../src/features/choices/planner.ts";
 import { CHAPTER_14_VISITOR, type Flag, type Visitor } from "../../../src/features/choices/catalogue.ts";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
+import { installDocumentShim, renderedText } from "../../fixtures/dom-shim.ts";
 import { asChoice, defined, findEntry, flagsOf, makeSave, started, visitedUpTo, reportFor } from "./save-fixtures.ts";
+
+installDocumentShim();
+const { renderReport } = await import("../../../src/features/choices/view.ts");
 
 const { tifaJobs, aerithJobs, checkedFirst } = CHAPTER_14_VISITOR;
 const visitor = (flags: readonly Flag[]): YourVisitor => chapter14Visitor(flagsOf(makeSave(flags)));
@@ -37,8 +41,8 @@ const yoursOf = (report: ChoiceReport): YourVisitor => defined(explainOf(report)
 const byVisitor = (plans: readonly Plan[]): Map<Visitor, Plan> => new Map(plans.map((p) => [p.visitor, p]));
 const optionsOf = (plans: Map<Visitor, Plan>, who: Visitor) => defined(plans.get(who), who).options;
 
-test("the night-visit entry carries the rule; counts only when there is a save", () => {
-  const cleared = reportFor(makeSave([PROGRESS_FLAGS.gameCleared, started(14), 6244, ...tifaJobs, ...jobs(aerithJobs, 2), checkedFirst.tifa]));
+test("the night-visit entry carries the rule (missed, once the scene is played); counts only when there is a save", () => {
+  const cleared = reportFor(makeSave([PROGRESS_FLAGS.gameCleared, started(14), 6244, ...tifaJobs, ...jobs(aerithJobs, 2), checkedFirst.tifa]), "missed");
   assert.equal(explainOf(cleared).rules.length, 5);
   const yours = yoursOf(cleared);
   assert.deepEqual([yours.tifa, yours.aerith, yours.visitor], [6, 2, "Tifa"]);
@@ -105,10 +109,32 @@ test("planner: every suggested range really gives that visitor", () => {
 test("the game's route record is read alongside the counts; plans only after the ending", () => {
   const replayed = makeSave([PROGRESS_FLAGS.gameCleared, started(14), 6243, 6244, ...tifaJobs, ...jobs(aerithJobs, 2)]);
   assert.deepEqual([visitor([6243, 6244, ...tifaJobs]).route, visitor([6242]).route, visitor([]).route], ["Tifa", "Barret", null]);
-  const explain = explainOf(reportFor(replayed));
+  const explain = explainOf(reportFor(replayed, "missed"));
   assert.equal(explain.chapterSelect, true);
   assert.equal(explain.plans?.length, 3);
   // Before the ending there is no Chapter Select, so no plans.
-  const firstRun = explainOf(reportFor(makeSave([...visitedUpTo(14), started(14), 6243, 6244, ...tifaJobs])));
+  const firstRun = explainOf(reportFor(makeSave([...visitedUpTo(14), started(14), 6243, 6244, ...tifaJobs]), "missed"));
   assert.deepEqual([firstRun.chapterSelect, firstRun.plans], [false, null]);
+});
+
+test("before the night-visit scene (no visitor flag), missed lists the entry but not the prediction or the rule", () => {
+  const report = reportFor(makeSave([...visitedUpTo(14), started(14), ...tifaJobs]), "missed");
+  const entry = asChoice(nightVisit(report));
+  assert.equal(entry.seen, false);
+  assert.equal(entry.explain, undefined);
+  const text = renderedText(renderReport(report));
+  assert.match(text, /Who joined Cloud on the sleepless night\s*Not reached/);
+  assert.doesNotMatch(text, /Your save so far|How the game decides|Plan a different visitor/);
+  // Everything shows them.
+  assert.match(renderedText(renderReport(reportFor(makeSave([...visitedUpTo(14), started(14), ...tifaJobs]), "all"))), /Your save so far: [\s\S]*How the game decides/);
+});
+
+test("seen at Chapter 14 shows only the visitor the save saw: no other names, no rule, no planner", () => {
+  const save = makeSave([PROGRESS_FLAGS.gameCleared, started(14), 6244, 6243, ...tifaJobs, checkedFirst.tifa]);
+  const entry = asChoice(nightVisit(reportFor(save)));
+  assert.deepEqual(entry.answers.map((answer) => answer.label), ["Tifa"]);
+  assert.equal(entry.explain, undefined);
+  const text = renderedText(renderReport(reportFor(save)));
+  const block = text.slice(text.indexOf("Who joined Cloud on the sleepless night"));
+  assert.doesNotMatch(block, /Aerith|Barret|How the game decides|Plan a different visitor/);
 });

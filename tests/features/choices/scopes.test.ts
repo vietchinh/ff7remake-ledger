@@ -98,11 +98,12 @@ test("no planner exception: cleared but replaying Chapter 3, seen and missed sho
   assert.ok(chapterNumbers(reportFor(CH3_OPEN_JOBS, "missed")).every((n) => n <= 3));
 });
 
-test("cleared and playing Chapter 14: seen shows the night visit and its planner", () => {
+test("cleared and playing Chapter 14: seen shows the night visit without its explainer; missed adds the planner", () => {
   const report = reportFor(CLEARED_CH14);
   assert.ok(chapterNumbers(report).includes(14));
   assert.ok(chapterNumbers(report).every((n) => n <= 14));
-  assert.equal(asChoice(findEntry(report, "ch14-night-visit")).explain?.chapterSelect, true);
+  assert.equal(asChoice(findEntry(report, "ch14-night-visit")).explain, undefined);
+  assert.equal(asChoice(findEntry(reportFor(CLEARED_CH14, "missed"), "ch14-night-visit")).explain?.chapterSelect, true);
 });
 
 test("full map without a save: everything listed, nothing marked", () => {

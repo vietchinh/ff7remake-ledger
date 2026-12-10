@@ -470,7 +470,7 @@ const EXTENT_NOTES: Readonly<Record<Extent, (fromSave: boolean) => HTMLElement[]
   everything: (fromSave) => [fullMapNote(fromSave)],
 };
 
-const emptyNote = (): HTMLElement => el("p", { className: "text-base-content/70", text: "Nothing to show yet. Play on, save, and load the new save." });
+const emptyNote = (): HTMLElement => el("p", { className: "text-base-content/70", text: "No choices recorded in this save." });
 
 /** The choice map; the file name and save time are the page shell's. */
 export function renderReport(report: ChoiceReport, { layout = "mosaic" }: RenderOptions = {}): HTMLElement[] {

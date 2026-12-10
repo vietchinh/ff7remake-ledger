@@ -46,7 +46,9 @@ test("start of Chapter 9 (Chapter 8 finished, four jobs seen): Aerith shows, not
   const ch8Jobs = [7200, 7203, 7205, 7208, 7210, 7214, 7215, 7219];
   const text = pageText(makeSave([...visitedUpTo(9), started(9), ...CH3_ALL_JOBS_CLEARED, 7064, ...ch8Jobs, 5824]));
   assert.match(text, /How much Aerith saw Cloud help out/);
-  assert.match(text, /Rank C \(your answer\) \/ Rank B \/ Rank A/);
+  // Decided off screen: "seen" lists only the rank the save got.
+  assert.match(text, /^Rank C \(your answer\)$/m);
+  assert.doesNotMatch(text, /Rank B|Rank A/);
   assert.doesNotMatch(text, /Angel of the Slums|Paying Respects/);
   assert.doesNotMatch(text, /^Chapter (9|14)/m);
   assert.equal(markedLines(text).length, 2);

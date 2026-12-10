@@ -13,7 +13,9 @@
 //            flag in `requires` is set (the scene's own preconditions). All
 //            answers are listed and the ones whose flag is set are marked. An
 //            answer's `fallbackFlags` count only when no answer's own `flags`
-//            are set (with `fallbackNote`).
+//            are set (with `fallbackNote`). Under "seen", only an on-screen
+//            menu (`onScreenOptions`) lists the answers not taken, because the
+//            player read them; any other outcome shows only the one played.
 //   task   — an odd job or challenge, seen once finished (doneWhen).
 //            Status: done (doneWhen), missed (missedWhen), open (offered,
 //            not finished) or not reached (never offered).
@@ -53,11 +55,29 @@ interface EntryBase {
   readonly title: string;
 }
 
+/** Where an entry's consequence plays: its chapter, and the flags that mark it played, if known. */
+export interface Consequence {
+  readonly chapter: ChapterNumber;
+  readonly flags?: readonly Flag[];
+}
+
+/** Wording for an entry not played yet while its own chapter is being played (it names nothing the chapter hasn't shown yet). */
+export interface InChapterWording {
+  readonly note: string;
+  readonly answers: readonly string[];
+}
+
 export interface ChoiceEntry extends EntryBase {
   readonly kind: "choice";
   /** A few words for the mosaic's tiles ("Bomb timer"); the title says it in full. */
   readonly shortTitle: string;
   readonly note?: string;
+  /** The answers were on screen as a menu, so the player saw all of them. Default false: an outcome decided off screen. */
+  readonly onScreenOptions?: boolean;
+  /** What it decides later: its text (the explainer) shows only once that is reached. */
+  readonly consequence?: Consequence;
+  /** Under "missed", while the entry's chapter is the current one and the entry isn't played. */
+  readonly inChapter?: InChapterWording;
   readonly answers: readonly Answer[];
   /** Default: any answer flag (including fallbacks). */
   readonly reachedWhen?: readonly Flag[];
@@ -134,8 +154,8 @@ interface TaskFlags {
 const task = (id: string, title: string, { offeredWhen, doneWhen, missedWhen = [], category = "sideQuests" }: TaskFlags): TaskEntry =>
   Object.freeze({ kind: "task", id, category, title, note: undefined, offeredWhen, doneWhen, missedWhen });
 
-// Each pull-up level counts as its own entry, shown only once won, so a level
-// the player never unlocked is never named.
+// Each pull-up level is a Chapter 14 entry. Under "missed" all three show from
+// Chapter 14, marked until won.
 const pullUpLevel = (level: string, flag: Flag): TaskEntry =>
   task(`ch14-pullups-${level.toLowerCase()}`, `Pull-up contest won on ${level}`, { offeredWhen: [flag], doneWhen: [flag], category: "minigames" });
 
@@ -150,6 +170,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         category: "story",
         title: "How long Cloud set the bomb's timer for",
         shortTitle: "Bomb timer",
+        onScreenOptions: true,
         answers: [
           // A Hard run of Chapter 1 only offers 20 minutes; it records a
           // lasting result flag (5098) instead of 1024. Counted only when
@@ -168,8 +189,10 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         kind: "choice",
         id: "ch3-tifa-outfit",
         category: "story",
-        title: "Tifa asks what she'd look good in (“Alone at Last”)",
-        shortTitle: "Tifa's look",
+        title: "Tifa: “I wonder what would suit me.” (“Alone at Last”)",
+        shortTitle: "Tifa's question",
+        onScreenOptions: true,
+        consequence: { chapter: 9 },
         // The scene only plays once every Chapter 3 odd job is cleared
         // (bits 7019-7024, one "cleared" flag per job). Without it the game
         // may still set the first answer as a default, which must not show.
@@ -194,10 +217,11 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
     entries: [
       {
         kind: "choice",
-        id: "ch7-airbuster-parts",
+        id: "ch7-keycard-consoles",
         category: "story",
-        title: "Which Airbuster parts Cloud's keycards removed most",
-        shortTitle: "Airbuster parts",
+        // Names no boss: before the fight the game hasn't named it.
+        title: "Which parts Cloud's keycards removed most",
+        shortTitle: "Keycard consoles",
         note: "Counted over every console you used a keycard on.",
         // Exactly one of the four is set when Chapter 7 is cleared. The last
         // one is the game's own "two kinds came out even" result.
@@ -258,6 +282,8 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         title: "Whose favours Cloud ran around Wall Market for",
         shortTitle: "Wall Market favours",
         note: "Decided by your answers to Sam, the massage parlour and others.",
+        // Madam M and the massage parlour come mid-chapter.
+        inChapter: { note: "Decided by your answers and favours during this chapter.", answers: ["Sam's", "Someone else's"] },
         answers: [
           { label: "Sam's", flags: [6878] },
           { label: "Madam M's", flags: [6877] },
@@ -302,6 +328,8 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         note: "Marks every version you've seen, in any playthrough.",
         multiple: true,
         explain: "chapter14Visitor",
+        // The rule and the save's prediction wait for the scene itself.
+        consequence: { chapter: 14, flags: [6244, 6245, 6246] },
         answers: [
           { label: "Tifa", flags: [6244] },
           { label: "Aerith", flags: [6246] },

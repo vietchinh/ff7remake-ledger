@@ -139,14 +139,14 @@ test("Chapter 8: the Leaf House mural marks the one colour set, and hides a save
 test("Chapter 10: who Cloud checked on first shows only once Chapter 10 is reached", () => {
   assert.deepEqual(marks(evaluateChoice("ch10-checked-first", (f) => f === 5926)), [true, false]);
   assert.equal(findEntry(reportFor(makeSave([...visitedUpTo(9), started(9), 5925])), "ch10-checked-first"), undefined);
-  assert.equal(choiceIn(reportFor(makeSave([...visitedUpTo(11), started(11), 5925])), "ch10-checked-first").answers[1]?.chosen, true);
+  assert.equal(choiceIn(reportFor(makeSave([...visitedUpTo(11), started(11), 5925]), "missed"), "ch10-checked-first").answers[1]?.chosen, true);
 });
 
-test("Chapter 7: the Airbuster parts result marks the one kind set, and needs Chapter 7 reached", () => {
-  assert.equal(evaluateEntry(catalogueEntry("ch7-airbuster-parts"), () => false), null);
-  assert.deepEqual(marks(evaluateChoice("ch7-airbuster-parts", (f) => f === 5653)), [false, false, false, true]);
-  assert.equal(findEntry(reportFor(makeSave([...visitedUpTo(6), started(6), 5650])), "ch7-airbuster-parts"), undefined);
-  assert.equal(choiceIn(reportFor(makeSave([...visitedUpTo(8), started(8), 5650])), "ch7-airbuster-parts").answers[0]?.chosen, true);
+test("Chapter 7: the keycard consoles result marks the one kind set, and needs Chapter 7 reached", () => {
+  assert.equal(evaluateEntry(catalogueEntry("ch7-keycard-consoles"), () => false), null);
+  assert.deepEqual(marks(evaluateChoice("ch7-keycard-consoles", (f) => f === 5653)), [false, false, false, true]);
+  assert.equal(findEntry(reportFor(makeSave([...visitedUpTo(6), started(6), 5650])), "ch7-keycard-consoles"), undefined);
+  assert.equal(choiceIn(reportFor(makeSave([...visitedUpTo(8), started(8), 5650])), "ch7-keycard-consoles").answers[0]?.chosen, true);
 });
 
 const chapter2Report = (flags: readonly Flag[]): ChoiceReport => reportFor(makeSave([...visitedUpTo(2), started(2), ...flags]));

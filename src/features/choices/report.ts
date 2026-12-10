@@ -12,10 +12,15 @@
 //      placeholders. Empty categories and empty chapters are dropped.
 //   4. No exceptions: the Chapter 14 night visit and its replay planner keep
 //      the chapter cap too, even after the ending, so a replay of an earlier
-//      chapter shows them only under "all".
+//      chapter shows them only under "all". A save with no chapter has cap 0
+//      (core/spoiler-gate.ts), so it shows neither.
+//   5. Under "seen", an outcome decided off screen lists only the answer the
+//      save played, with no explainer; only an on-screen menu lists them all.
+//   6. Text about what an entry decides later (its explainer) shows only once
+//      that consequence is reached (see consequenceShown).
 import type { ChapterNumber } from "../../core/save-format.ts";
 import { currentChapter, isGameCleared, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
-import { isShown, spoilerGate, type SpoilerGate } from "../../core/spoiler-gate.ts";
+import { chapterShown, isShown, spoilerGate, type SpoilerGate } from "../../core/spoiler-gate.ts";
 import {
   CATEGORIES,
   CHAPTER_14_VISITOR,
@@ -23,6 +28,7 @@ import {
   type CategoryId,
   type Chapter,
   type ChoiceEntry,
+  type Consequence,
   type Entry,
   type Flag,
   type TaskEntry,
@@ -206,19 +212,57 @@ function visitorExplanation(isSet: FlagTest, { fromSave, gameCleared }: Explanat
   return { rules: VISITOR_RULES, yours, chapterSelect, plans: chapterSelect ? planAll(yours) : null };
 }
 
+/** The story flags and the gate: what every gated entry reads. */
+interface GateSource {
+  readonly isSet: FlagTest;
+  readonly gate: SpoilerGate;
+}
+
+// While its own chapter is being played, an entry not played yet may use
+// wording that names nothing the chapter hasn't shown yet ("missed" only).
+const inChapterWording = (entry: Entry, chapter: ChapterNumber, gate: SpoilerGate): ChoiceEntry["inChapter"] =>
+  (entry.kind === "choice" && gate.scope === "missed" && gate.lastChapter === chapter ? entry.inChapter : undefined);
+
 // An entry the save doesn't have (scene not played, task never offered): every answer, none marked.
-function unplayedEntry(entry: Entry): EntryReport {
-  const shared = { id: entry.id, category: entry.category, title: entry.title, note: entry.note, seen: false };
-  return entry.kind === "choice"
-    ? { kind: entry.kind, ...shared, shortTitle: entry.shortTitle, multiple: Boolean(entry.multiple), answers: entry.answers.map(({ label }) => ({ label, chosen: false })) }
-    : { kind: entry.kind, ...shared, status: "notReached" };
+function unplayedEntry(entry: Entry, inChapter: ChoiceEntry["inChapter"]): EntryReport {
+  const shared = { id: entry.id, category: entry.category, title: entry.title, note: inChapter?.note ?? entry.note, seen: false };
+  if (entry.kind === "task") return { kind: entry.kind, ...shared, status: "notReached" };
+  const labels = inChapter?.answers ?? entry.answers.map(({ label }) => label);
+  return { kind: entry.kind, ...shared, shortTitle: entry.shortTitle, multiple: Boolean(entry.multiple), answers: labels.map((label) => ({ label, chosen: false })) };
+}
+
+// Under "seen", answers that were never on screen are not listed: only the played one.
+const offScreenUnderSeen = (entry: Entry, gate: SpoilerGate): boolean => entry.kind === "choice" && !entry.onScreenOptions && gate.scope === "seen";
+
+function withSeenAnswers(report: EntryReport, entry: Entry, gate: SpoilerGate): EntryReport {
+  return report.kind === "choice" && offScreenUnderSeen(entry, gate) ? { ...report, answers: report.answers.filter((answer) => answer.chosen) } : report;
 }
 
 // The entry as the save has it, or unmarked; null when the gate hides it.
-function gatedEntry(entry: Entry, chapter: ChapterNumber, { isSet, gate }: { readonly isSet: FlagTest; readonly gate: SpoilerGate }): EntryReport | null {
+function gatedEntry(entry: Entry, chapter: ChapterNumber, { isSet, gate }: GateSource): EntryReport | null {
   const evaluated = evaluateEntry(entry, isSet);
-  const shown = isShown(gate, { chapter, seen: evaluated?.seen ?? false });
-  return shown ? (evaluated ?? unplayedEntry(entry)) : null;
+  return isShown(gate, { chapter, seen: evaluated?.seen ?? false })
+    ? withSeenAnswers(evaluated ?? unplayedEntry(entry, inChapterWording(entry, chapter, gate)), entry, gate)
+    : null;
+}
+
+/**
+ * Whether text about what an entry decides later may show. Under "seen": once
+ * the consequence was played (its flag) or its chapter is behind the current
+ * one. Under "missed": from its chapter, and where flags mark it, once one is
+ * set. Under "all": always.
+ */
+export function consequenceShown(gate: SpoilerGate, { chapter, flags }: Consequence, isSet: FlagTest): boolean {
+  const played = flags?.some(isSet);
+  return gate.scope === "seen"
+    ? played === true || (gate.lastChapter ?? 0) > chapter
+    : chapterShown(gate, chapter) && (gate.scope === "all" || played !== false);
+}
+
+// The explainer an entry names, where the gate allows it: not under "seen" for
+// an outcome decided off screen, and only once its consequence is reached.
+function explainShown(entry: ChoiceEntry, { isSet, gate }: GateSource): boolean {
+  return !offScreenUnderSeen(entry, gate) && (entry.consequence === undefined || consequenceShown(gate, entry.consequence, isSet));
 }
 
 function groupByCategory(entries: readonly EntryReport[]): CategoryGroup[] {
@@ -242,7 +286,7 @@ function reportFromFlags(isSet: FlagTest, { gate, current, fromSave }: ReportSou
   const entryReport = (entry: Entry, chapter: ChapterNumber): EntryReport[] => {
     const shown = gatedEntry(entry, chapter, { isSet, gate });
     if (!shown) return [];
-    return [entry.kind === "choice" && entry.explain !== undefined ? { ...shown, explain } : shown];
+    return [entry.kind === "choice" && entry.explain !== undefined && explainShown(entry, { isSet, gate }) ? { ...shown, explain } : shown];
   };
   const chapterReport = (chapter: Chapter): ChapterReport => ({
     number: chapter.number,

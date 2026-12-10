@@ -39,9 +39,9 @@ test("timeline keeps the spoiler rules: an early save shows only Chapter 3, no h
   for (const pattern of NEVER) assert.doesNotMatch(timeline, pattern);
 });
 
-test("the Chapter 14 rule and the save's counts appear with the night-visit choice, in both layouts", () => {
+test("the Chapter 14 rule and the save's counts appear with the night-visit choice (missed, once played), in both layouts", () => {
   for (const layout of LAYOUTS) {
-    const t = text(reportFor(CLEARED), layout);
+    const t = text(reportFor(CLEARED, "missed"), layout);
     assert.match(t, /How the game decides/);
     assert.match(t, /If you play Chapter 14 now: Tifa \(Tifa's odd jobs cleared in Chapter 3: 6 · Aerith's odd jobs cleared in Chapter 8: 0 · checked on first in Chapter 10: nobody yet\)/);
     assert.match(t, /Plan a different visitor/);

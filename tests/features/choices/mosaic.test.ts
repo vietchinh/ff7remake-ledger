@@ -128,9 +128,9 @@ test("a tile shows its chapter, the answers chosen and a cell per entry", () => 
   assert.ok(ch3);
   const text = textOf(ch3);
   assert.match(text, /Chapter 3: Home Sweet Slum/);
-  assert.match(text, /Tifa's look: Something exotic\?/);
+  assert.match(text, /Tifa's question: Something exotic\?/);
   assert.match(text, /Rat Problem: Done\./);
-  assert.match(text, /Tifa's look: chosen\./);
+  assert.match(text, /Tifa's question: chosen\./);
 });
 
 test("opening: the panel shows, the tiles after its row move below it, tapping again closes", () => {
@@ -179,8 +179,8 @@ test("arrow keys move the focus and the one tab stop, by the grid's columns as l
   assert.equal(focusedElement(), tiles.at(-1));
 });
 
-test("the Chapter 14 panel has the night visit, the counts, the planner and the rules", () => {
-  const { tiles, panels } = mosaic(reportFor(CLEARED));
+test("the Chapter 14 panel has the night visit, the counts, the planner and the rules (missed, once the scene is played)", () => {
+  const { tiles, panels } = mosaic(reportFor(CLEARED, "missed"));
   const index = tiles.findIndex((tile) => chapterOf(tile) === 14);
   const panel = panels[index];
   const tile = tiles[index];
