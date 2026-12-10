@@ -51,14 +51,19 @@ test("CSP stays strict: no inline styles or scripts, no outside fonts or connect
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)/);
 });
 
-test("one page: the Ledger title, three hash-routed tabs (the selected one checked), one spoiler control, the disclaimer", () => {
+test("one page: the Ledger title, a nav that main.ts fills with the tabs, one spoiler control, the disclaimer", () => {
   assert.match(html, /<title>FF7Remake Ledger<\/title>/);
-  const tabs = Array.from(html.matchAll(/<a class="tab group[^"]*" href="(#\/\w+)" data-tab="(\w+)"[^>]*><svg class="hidden[^"]*group-\[\.tab-active\]:block"[\s\S]*?<\/svg>([^<]+)<\/a>/g), (match) => match.slice(1).join(" "));
-  assert.deepEqual(tabs, ["#/playlog playlog Play Log", "#/choices choices Choices", "#/outfits outfits Outfits"]);
+  assert.match(html, /<nav aria-label="Sections">\s*<div id="tab-list" class="tabs tabs-box[^"]*"><\/div>\s*<\/nav>/);
   assert.equal(html.match(/name="spoiler-scope"/g)?.length, 3);
   assert.doesNotMatch(html, /role="switch"/);
   assert.equal(html.match(/type="file"/g)?.length, 1);
   assert.match(visibleText, /Unofficial fan tool, not affiliated with Square Enix\. GPL-3\.0\./);
   assert.match(visibleText, /Where is my save file\?/);
   assert.match(html, /<a class="[^"]*" href="https:\/\/github\.com\/vietchinh\/ff7remake-ledger" rel="noopener">How it works ↗<\/a>/);
+});
+
+test("the page names no tab that can be hidden: no 'outfit' in its text, labels, meta description or comments", () => {
+  assert.doesNotMatch(html, /outfit/i);
+  assert.match(html, /<meta name="description" content="Your FINAL FANTASY VII REMAKE INTERGRADE \(PC\) save, read in your browser: the in-game Play Log and your choices, chapter by chapter\. Spoiler-safe by default\. Never uploaded\.">/);
+  assert.match(visibleText, /Load a FINAL FANTASY VII REMAKE INTERGRADE \(PC\) save to see its Play Log and your choices, chapter by chapter\. The file is read in your browser and never uploaded\./);
 });

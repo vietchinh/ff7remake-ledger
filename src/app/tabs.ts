@@ -7,7 +7,7 @@ import { spoilerGate, type SpoilerGate, type SpoilerScope } from "../core/spoile
 import type { FileInfo } from "./file-info.ts";
 import { buildChoiceReport, buildFullMap } from "../features/choices/report.ts";
 import { renderEmptyState as choicesEmptyState, renderReport as renderChoices, type Layout } from "../features/choices/view.ts";
-import { buildDressReport } from "../features/dresses/report.ts";
+import { buildDressReport, dressesShown } from "../features/dresses/report.ts";
 import { renderEmptyState as dressesEmptyState, renderReport as renderDresses } from "../features/dresses/view.ts";
 import { buildPlayLogReport } from "../features/playlog/report.ts";
 import { renderEmptyState as playLogEmptyState, renderReport as renderPlayLog } from "../features/playlog/view.ts";
@@ -44,23 +44,57 @@ function choicesTab({ save, gate, layout }: TabInput): Child[] {
   return gate.scope === "all" ? renderChoices(buildFullMap(), { layout }) : choicesEmptyState();
 }
 
-// The route table: each tab's content for the loaded save, or its empty state
-// (null: no save yet). Its keys are the hash routes, in the nav's order.
-const TAB_CONTENT = {
-  playlog: ({ save, gate }: TabInput): Child[] => (save ? renderPlayLog(buildPlayLogReport(save, gate)) : playLogEmptyState()),
-  choices: choicesTab,
-  // features/dresses: called "Outfits" on the page so the tab name gives nothing away.
-  outfits: ({ save, gate }: TabInput): Child[] => (save ? renderDresses(buildDressReport(save, gate)) : dressesEmptyState()),
-} as const;
+interface TabRoute {
+  /** The nav link's text. */
+  readonly label: string;
+  /** Whether the nav offers the tab at all for this save and gate. */
+  readonly shown: (input: TabInput) => boolean;
+  /** Its content for the loaded save, or its empty state (null: no save yet). */
+  readonly content: (input: TabInput) => Child[];
+}
 
-export type Tab = keyof typeof TAB_CONTENT;
+const always = (): boolean => true;
 
-const isTab = (name: string): name is Tab => Object.hasOwn(TAB_CONTENT, name);
+// The route table: each tab's label, whether it shows and its content. Its
+// keys are the hash routes, in the nav's order.
+const TAB_ROUTES = {
+  playlog: {
+    label: "Play Log",
+    shown: always,
+    content: ({ save, gate }: TabInput): Child[] => (save ? renderPlayLog(buildPlayLogReport(save, gate)) : playLogEmptyState()),
+  },
+  choices: { label: "Choices", shown: always, content: choicesTab },
+  // features/dresses, called "Outfits" on the page. Its name itself points at
+  // later content, so the nav offers it only where the gate shows a card (or,
+  // without a save, under "all").
+  outfits: {
+    label: "Outfits",
+    shown: ({ save, gate }: TabInput): boolean => dressesShown(save, gate),
+    content: ({ save, gate }: TabInput): Child[] => (save ? renderDresses(buildDressReport(save, gate)) : dressesEmptyState()),
+  },
+} as const satisfies Readonly<Record<string, TabRoute>>;
 
-/** "#/choices" selects Choices; anything else (no hash, an unknown route) the Play Log. */
-export function tabFromHash(hash: string): Tab {
+export type Tab = keyof typeof TAB_ROUTES;
+
+/** Every tab, in the nav's order. */
+export const TABS: readonly Tab[] = Object.freeze(Object.keys(TAB_ROUTES) as Tab[]);
+
+const isTab = (name: string): name is Tab => Object.hasOwn(TAB_ROUTES, name);
+
+/** "#/choices" selects Choices when the nav offers it; anything else (no hash, an unknown or hidden route) the Play Log. */
+export function tabFromHash(hash: string, shown: readonly Tab[] = TABS): Tab {
   const name = hash.replace(/^#\//, "");
-  return isTab(name) ? name : "playlog";
+  return isTab(name) && shown.includes(name) ? name : "playlog";
+}
+
+/** The gate for the loaded save (null: none yet) and the reader's scope, built once per render. */
+const gateFor = (save: SlotSave | null, scope: SpoilerScope): SpoilerGate =>
+  (save ? spoilerGate(currentChapter(save), scope, isGameCleared(storyFlags(save))) : spoilerGate(null, scope, false));
+
+/** The tabs the nav offers for the loaded save (null: none yet) and scope, in order. */
+export function shownTabs(save: SlotSave | null, spoilerScope: SpoilerScope): Tab[] {
+  const input = { save, gate: gateFor(save, spoilerScope), layout: "mosaic" } as const;
+  return TABS.filter((tab) => TAB_ROUTES[tab].shown(input));
 }
 
 // Shown instead of any tab's content for a save with no main-game chapter: an
@@ -85,7 +119,13 @@ function unsupportedSaveNotice(): HTMLDivElement {
  * save's current chapter, whether the game is cleared and the reader's scope.
  */
 export function renderTab(tab: Tab, save: SlotSave | null, { spoilerScope, layout }: Settings): Child[] {
-  if (save && currentChapter(save) === null) return [unsupportedSaveNotice()];
-  const gate = save ? spoilerGate(currentChapter(save), spoilerScope, isGameCleared(storyFlags(save))) : spoilerGate(null, spoilerScope, false);
-  return TAB_CONTENT[tab]({ save, gate, layout });
+  return save && currentChapter(save) === null
+    ? [unsupportedSaveNotice()]
+    : TAB_ROUTES[tab].content({ save, gate: gateFor(save, spoilerScope), layout });
 }
+
+/** A nav link to a tab; main.ts marks the current one, which also gets a check so colour isn't the only cue. */
+export const tabLink = (tab: Tab): HTMLAnchorElement =>
+  el("a", { className: "tab group gap-1", attrs: { href: `#/${tab}`, "data-tab": tab } }, [
+    icon("selected", "hidden size-4 shrink-0 group-[.tab-active]:block"), TAB_ROUTES[tab].label,
+  ]);

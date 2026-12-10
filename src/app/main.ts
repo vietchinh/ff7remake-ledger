@@ -6,7 +6,7 @@ import {
   parseSpoilerScope, parseThemeChoice, readPreference, resolveTheme, storePreference, themeAttribute,
   type PreferenceStorage, type ThemeChoice, type ThemeName,
 } from "./preferences.ts";
-import { renderTab, saveSummary, tabFromHash, type Settings } from "./tabs.ts";
+import { renderTab, saveSummary, shownTabs, tabFromHash, tabLink, TABS, type Settings, type Tab } from "./tabs.ts";
 
 // The saved theme goes on first, before any other work, so a page set to Light
 // or Dark flashes the system theme as briefly as possible. (The CSP allows no
@@ -54,7 +54,7 @@ const ui = {
   error: pageElement("error", HTMLElement),
   errorText: pageElement("error-text", HTMLElement),
   summary: pageElement("save-summary", HTMLElement),
-  tabLinks: [...document.querySelectorAll<HTMLAnchorElement>("a[data-tab]")],
+  tabList: pageElement("tab-list", HTMLElement),
   layoutGroup: pageElement("layout-group", HTMLElement),
   layoutRadios: [...document.querySelectorAll<HTMLInputElement>('input[name="layout"]')],
   scopeRadios: [...document.querySelectorAll<HTMLInputElement>('input[name="spoiler-scope"]')],
@@ -82,18 +82,36 @@ function showSummary(save: LoadedSave | null): void {
   ui.summary.hidden = save === null;
 }
 
+// One link per tab, built once; the nav holds only the ones it offers.
+const tabLinks: ReadonlyMap<Tab, HTMLAnchorElement> = new Map(TABS.map((tab) => [tab, tabLink(tab)]));
+
 function markTab(link: HTMLAnchorElement, isActive: boolean): void {
   link.classList.toggle("tab-active", isActive);
   link.setAttribute("aria-current", isActive ? "page" : "false");
 }
 
+// A hidden tab's link leaves the DOM, so its name is nowhere on the page. The
+// links are swapped only when the set changes, so a focused link keeps focus.
+function showTabLinks(shown: readonly Tab[], active: Tab): void {
+  const links = shown.flatMap((tab) => tabLinks.get(tab) ?? []);
+  const current = [...ui.tabList.children];
+  if (links.length !== current.length || links.some((link, index) => link !== current[index])) ui.tabList.replaceChildren(...links);
+  links.forEach((link) => { markTab(link, link.dataset["tab"] === active); });
+}
+
 // The one redraw, from the hash, the switches and the loaded save, after any of them changes.
 function render({ focus = false }: { readonly focus?: boolean } = {}): void {
-  const tab = tabFromHash(location.hash);
-  ui.tabLinks.forEach((link) => { markTab(link, link.dataset["tab"] === tab); });
+  const save = loaded?.save ?? null;
+  const settings = currentSettings();
+  const shown = shownTabs(save, settings.spoilerScope);
+  const tab = tabFromHash(location.hash, shown);
+  // A route the nav doesn't offer (a hidden tab, an unknown one) is replaced by
+  // the one shown, without a new history entry.
+  if (location.hash && location.hash !== `#/${tab}`) history.replaceState(null, "", `#/${tab}`);
+  showTabLinks(shown, tab);
   ui.layoutGroup.hidden = tab !== "choices";
   showSummary(loaded);
-  ui.results.replaceChildren(...renderTab(tab, loaded?.save ?? null, currentSettings()));
+  ui.results.replaceChildren(...renderTab(tab, save, settings));
   if (focus) ui.results.focus();
 }
 

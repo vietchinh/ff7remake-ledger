@@ -25,6 +25,7 @@ export function el<Tag extends keyof HTMLElementTagNameMap>(
 // The views' icons: 24 x 24 Material Symbols paths.
 const ICON_PATHS = {
   check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  selected: "M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z",
   pending: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z",
   info: "M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z",
   expand: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
