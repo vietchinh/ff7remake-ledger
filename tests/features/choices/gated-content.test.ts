@@ -2,10 +2,8 @@
 // under "missed", outcomes decided off screen under "seen", and the empty state.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHAPTER_NUMBERS, PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
-import { SPOILER_SCOPES } from "../../../src/core/spoiler-gate.ts";
+import { SPOILER_SCOPES, spoilerGate } from "../../../src/core/spoiler-gate.ts";
 import { consequenceShown } from "../../../src/features/choices/report.ts";
-import { spoilerGate } from "../../../src/core/spoiler-gate.ts";
 import { installDocumentShim, renderedText } from "../../fixtures/dom-shim.ts";
 import { asChoice, CH3_ALL_JOBS_CLEARED, findEntry, makeSave, reportFor, started, visitedUpTo } from "./save-fixtures.ts";
 
@@ -78,15 +76,4 @@ test("the pull-up levels are Chapter 14 entries: none under missed at Chapter 13
   assert.doesNotMatch(pageTexts(inChapter(13), "missed").join("\n"), /Pull-up/);
   const texts = pageTexts(inChapter(14), "missed");
   for (const level of ["Easy", "Normal", "Hard"]) assert.ok(texts.every((text) => text.includes(`Pull-up contest won on ${level}`)), level);
-});
-
-test("no chapter after the cap, under seen and missed, cleared or not, in either layout", () => {
-  for (const chapter of CHAPTER_NUMBERS) {
-    const later = new RegExp(String.raw`Chapter (${CHAPTER_NUMBERS.filter((n) => n > chapter).join("|") || "none"})(?!\d)`);
-    for (const cleared of [false, true]) {
-      const flags = [...inChapter(chapter), ...(cleared ? [PROGRESS_FLAGS.gameCleared] : [])];
-      const texts = [...pageTexts(flags, "seen"), ...pageTexts(flags, "missed")];
-      assert.ok(texts.every((text) => !later.test(text)), `${String(chapter)} ${String(cleared)}`);
-    }
-  }
 });

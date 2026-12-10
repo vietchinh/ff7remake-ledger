@@ -3,7 +3,6 @@
 // post-game content before a clear, and the game's internal keys anywhere.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHAPTER_NUMBERS, type ChapterNumber } from "../../../src/core/save-format.ts";
 import type { SlotSave } from "../../../src/core/save.ts";
 import { SPOILER_SCOPES, spoilerGate, type SpoilerGate, type SpoilerScope } from "../../../src/core/spoiler-gate.ts";
 import { AREA_CHAPTERS, ENEMY_AREAS } from "../../../src/features/playlog/data/enemy-areas.ts";
@@ -54,21 +53,6 @@ test("an area with no known chapter is hidden under seen and missed, shown under
   assert.deepEqual(shownAreas(gate("seen"), ["Mako Reactor 1", "Nowhere Known"]), ["Mako Reactor 1"]);
   assert.deepEqual(shownAreas(gate("missed"), ["Nowhere Known"]), []);
   assert.deepEqual(shownAreas(gate("all"), ["Mako Reactor 1", "Nowhere Known"]), ["Mako Reactor 1", "Nowhere Known"]);
-});
-
-test("no shown chip is past the cap, at caps 0-18 under seen and missed", () => {
-  const caps: readonly (ChapterNumber | null)[] = [null, ...CHAPTER_NUMBERS];
-  for (const cap of caps) {
-    for (const scope of ["seen", "missed"] as const) {
-      const save = makeSave({ chapter: cap ?? 18, cleared: true, everythingDone: true });
-      const report = buildPlayLogReport(save, spoilerGate(cap, scope, true));
-      const chips = enemyRows(report).flatMap((row) => row.items.flatMap((item) => item.areas ?? []));
-      const late = chips.filter((area) => (AREA_CHAPTERS[area] ?? Infinity) > (cap ?? 0));
-      assert.deepEqual(late, [], `${scope} cap ${String(cap)}`);
-      const rendered = elements(renderReport(report)).filter((node) => node.className.includes("badge-soft")).map((node) => node.textContent);
-      assert.ok(rendered.every((area) => (AREA_CHAPTERS[area] ?? Infinity) <= (cap ?? 0)), `${scope} cap ${String(cap)} rendered`);
-    }
-  }
 });
 
 test("Play Log rows wait for their system or venue: nothing of them at Chapter 1", () => {

@@ -8,6 +8,7 @@ import { requireSlotSave } from "../../../src/core/save.ts";
 import { installDocumentShim, renderedText } from "../../fixtures/dom-shim.ts";
 import { CHAPTER_NUMBERS, PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
 import { ALL_CATALOGUE_FLAGS, CH3_ALL_JOBS_CLEARED, defined, makeSave, started, visitedUpTo, reportFor } from "./save-fixtures.ts";
+import { assertNone, HINT_WORDS } from "../../fixtures/hint-words.ts";
 
 installDocumentShim();
 const { renderReport } = await import("../../../src/features/choices/view.ts");
@@ -15,13 +16,10 @@ const { renderReport } = await import("../../../src/features/choices/view.ts");
 const pageText = (bytes: Uint8Array): string => renderedText(renderReport(reportFor(requireSlotSave(bytes))));
 
 // Words that would hint at unseen content, anywhere on the page.
-const NEVER = [/\bsix\b/i, /\d+\s*(–|-|to)?\s*\d*\s*odd jobs/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i, /\ball \d+\b/i];
+const NEVER = [...HINT_WORDS, /\d+\s*(–|-|to)?\s*\d*\s*odd jobs/i, /\ball \d+\b/i];
 // Allowed only once Chapter 9 has been finished.
 const BEFORE_CH9_CLEARED = [/wall market/i, /\bSam\b/, /Madam M/];
 
-const assertNone = (text: string, patterns: readonly RegExp[]): void => {
-  for (const pattern of patterns) assert.doesNotMatch(text, pattern);
-};
 const markedLines = (text: string): string[] => text.split("\n").filter((line) => line.includes("(your answer)"));
 
 test("early save (in Chapter 3, Tifa's scene not played): only Chapter 3 jobs, no hints", () => {
@@ -62,24 +60,24 @@ interface ScopeCase {
 }
 
 // No hint words; Wall Market only from Chapter 9 or after the ending; no later
-// chapter heading, even after the ending.
+// chapter anywhere, even after the ending.
 function assertSpoilerSafe(text: string, { chapter, cleared, scope }: ScopeCase): void {
   assertNone(text, NEVER);
   if (!cleared && chapter < 9) assertNone(text, BEFORE_CH9_CLEARED);
   const later = CHAPTER_NUMBERS.filter((n) => n > chapter).join("|");
-  if (later) assert.doesNotMatch(text, new RegExp(String.raw`^Chapter (${later})(?!\d)`, "m"), `${scope} Chapter ${String(chapter)}`);
+  if (later) assert.doesNotMatch(text, new RegExp(String.raw`Chapter (${later})(?!\d)`), `${scope} Chapter ${String(chapter)}`);
 }
 
 const SCOPE_CASES: readonly ScopeCase[] = CHAPTER_NUMBERS.flatMap((chapter) =>
   [false, true].flatMap((cleared) => (["seen", "missed"] as const).map((scope) => ({ chapter, cleared, scope }))));
 
-test("seen and missed, at every chapter: no hint words; Wall Market only from Chapter 9 or after the ending", () => {
+test("seen and missed, at every chapter, cleared or not, in either layout: no hint words, no later chapter; Wall Market only from Chapter 9 or after the ending", () => {
   const variants = [[], CH3_ALL_JOBS_CLEARED, ALL_CATALOGUE_FLAGS];
   for (const scopeCase of SCOPE_CASES) {
     for (const flags of variants) {
       const { chapter, cleared, scope } = scopeCase;
       const save = makeSave([...visitedUpTo(chapter), started(chapter), ...(cleared ? [PROGRESS_FLAGS.gameCleared] : []), ...flags]);
-      assertSpoilerSafe(renderedText(renderReport(reportFor(save, scope))), scopeCase);
+      for (const layout of ["mosaic", "timeline"] as const) assertSpoilerSafe(renderedText(renderReport(reportFor(save, scope), { layout })), scopeCase);
     }
   }
 });

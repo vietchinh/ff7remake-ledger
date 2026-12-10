@@ -8,6 +8,7 @@ import { installDocumentShim, renderedText } from "../../fixtures/dom-shim.ts";
 import { CH3_ALL_JOBS_CLEARED, makeSave, started, visitedUpTo, reportFor } from "./save-fixtures.ts";
 
 import type { Layout } from "../../../src/features/choices/view.ts";
+import { assertNone } from "../../fixtures/hint-words.ts";
 
 installDocumentShim();
 const { renderReport } = await import("../../../src/features/choices/view.ts");
@@ -15,7 +16,6 @@ const { renderReport } = await import("../../../src/features/choices/view.ts");
 const text = (report: ChoiceReport, layout: Layout): string => renderedText(renderReport(report, { layout }));
 const marks = (t: string): number => t.split("(your answer)").length - 1;
 const LAYOUTS: readonly Layout[] = ["mosaic", "timeline"];
-const NEVER = [/\bsix\b/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i];
 
 const EARLY = makeSave([...visitedUpTo(4), started(4), 7002, 7003, 7004, 7005, 7021, 7022, ...CH3_ALL_JOBS_CLEARED, 7063]);
 const CLEARED = makeSave([PROGRESS_FLAGS.gameCleared, started(14), ...CH3_ALL_JOBS_CLEARED, 7063, 5826, 6878, 6244, 6246, 7557]);
@@ -36,7 +36,7 @@ test("timeline keeps the spoiler rules: an early save shows only Chapter 3, no h
   const timeline = text(reportFor(EARLY), "timeline");
   assert.doesNotMatch(timeline, /Chapter (8|9|14)(?!\d)/);
   assert.doesNotMatch(timeline, /How to see each version/);
-  for (const pattern of NEVER) assert.doesNotMatch(timeline, pattern);
+  assertNone(timeline);
 });
 
 test("the Chapter 14 rule and the save's counts appear with the night-visit choice (missed, once played), in both layouts", () => {
@@ -47,7 +47,7 @@ test("the Chapter 14 rule and the save's counts appear with the night-visit choi
     assert.match(t, /Plan a different visitor/);
     assert.match(t, /Anything else → Tifa \(applies to your save\)/);
     assert.equal(t.split("(applies to your save)").length - 1, 1);
-    for (const pattern of NEVER) assert.doesNotMatch(t, pattern);
+    assertNone(t);
   }
 });
 
@@ -70,7 +70,7 @@ test("after replays: now, the route record, the planner and the replay notes, in
     assert.match(t, /Aerith: Replay Chapter 3 and clear at most 2 of Tifa's odd jobs, then replay Chapter 8 and clear at least 3 of Aerith's odd jobs, then play Chapter 14\. Or replay Chapter 8 and clear every one of Aerith's odd jobs, then replay Chapter 10 and check on Aerith first in the sewers, then play Chapter 14\./);
     assert.match(t, /Each chapter shows the last time you played it, so chapters can come from different playthroughs\./);
     assert.match(t, /You're playing Chapter 10\. Starting a chapter again resets parts of its record/);
-    for (const pattern of NEVER) assert.doesNotMatch(t, pattern);
+    assertNone(t);
   }
 });
 

@@ -7,6 +7,7 @@ import { lastInRow, neighbourIndex, nextOpen, tileOrderClasses } from "../../../
 import type { ChoiceReport } from "../../../src/features/choices/report.ts";
 import { dispatch, elements, focusedElement, installDocumentShim, renderedText, type ShimElement } from "../../fixtures/dom-shim.ts";
 import { CH3_ALL_JOBS_CLEARED, makeSave, reportFor, started, visitedUpTo } from "./save-fixtures.ts";
+import { assertNone } from "../../fixtures/hint-words.ts";
 
 installDocumentShim();
 const { renderReport } = await import("../../../src/features/choices/view.ts");
@@ -19,7 +20,6 @@ const REPLAY_CH3 = makeSave([PROGRESS_FLAGS.gameCleared, started(3), ...CH3_ALL_
 const CLEARED = makeSave([PROGRESS_FLAGS.gameCleared, started(14), ...CH3_ALL_JOBS_CLEARED, 7063, 5826, 6878, 6244, 6246, 7557]);
 const SAVES = { EARLY, MID, REPLAY_CH3, CLEARED };
 const SCOPES = ["seen", "missed", "all"] as const;
-const NEVER = [/\bsix\b/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i];
 
 interface Mosaic {
   readonly nodes: (Node | string)[];
@@ -113,7 +113,7 @@ test("tiles hint at nothing: no hint words, and the key names only the kinds sho
   for (const save of Object.values(SAVES)) {
     for (const scope of SCOPES) {
       const text = renderedText(mosaic(reportFor(save, scope)).nodes);
-      for (const pattern of NEVER) assert.doesNotMatch(text, pattern);
+      assertNone(text);
     }
   }
   const seen = renderedText(mosaic(reportFor(EARLY)).nodes);

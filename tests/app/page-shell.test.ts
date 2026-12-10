@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { assertNone } from "../fixtures/hint-words.ts";
 
 const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 const visibleText = html
@@ -13,10 +14,8 @@ const visibleText = html
   .replaceAll(/<[^>]+>/g, " ");
 const labels = Array.from(html.matchAll(/aria-label="([^"]*)"/g), (match) => match[1]).join("\n");
 
-const NEVER = [/\bsix\b/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i];
-
 test("page words and control labels carry no hints", () => {
-  for (const pattern of NEVER) assert.doesNotMatch(`${visibleText}\n${labels}`, pattern);
+  assertNone(`${visibleText}\n${labels}`);
 });
 
 test("display controls are labelled: View is Mosaic (the default) or Timeline, each checked like the other switches; spoiler scope with its group label and hint", () => {

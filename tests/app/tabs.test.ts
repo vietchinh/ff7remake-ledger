@@ -3,7 +3,6 @@
 // scope, turned into a gate once per render for every tab.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { PROGRESS_FLAGS } from "../../src/core/save-format.ts";
 import { requireSlotSave, seenDressFlag, type SlotSave } from "../../src/core/save.ts";
 import { SPOILER_SCOPES } from "../../src/core/spoiler-gate.ts";
@@ -11,6 +10,7 @@ import { buildChoiceReport, buildFullMap } from "../../src/features/choices/repo
 import { gateFor } from "../fixtures/gates.ts";
 import { attributeValues, installDocumentShim, renderedText } from "../fixtures/dom-shim.ts";
 import { makeSlotSave } from "../fixtures/slot-save.ts";
+import { assertNone } from "../fixtures/hint-words.ts";
 
 installDocumentShim();
 const { renderTab, saveSummary, shownTabs, tabFromHash, tabLink } = await import("../../src/app/tabs.ts");
@@ -18,7 +18,6 @@ const choicesView = await import("../../src/features/choices/view.ts");
 
 // Early Chapter 4: Chapter 3 done with every odd job cleared and Tifa's answer, three outfit flags.
 const SAVE = requireSlotSave(makeSlotSave({ areaByte: 3, flags: [850, 851, 852, 853, 803, 7019, 7020, 7021, 7022, 7023, 7024, 7063, 150, 151, 152] }));
-const NEVER = [/\bsix\b/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i];
 const TABS = ["playlog", "choices", "outfits"] as const;
 const SETTINGS = SPOILER_SCOPES.flatMap((spoilerScope) => (["mosaic", "timeline"] as const).map((layout) => ({ spoilerScope, layout })));
 
@@ -43,9 +42,8 @@ test("the Outfits tab: under all always; under seen and missed only with a save 
   assert.ok(shownTabs(chapterSave(1), "all").includes("outfits"));
 });
 
-test("with no save under seen and missed, no 'Outfits' anywhere: nav, tab contents, labels, the page itself", () => {
-  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
-  assert.doesNotMatch(html, /outfit/i);
+// The page itself names no Outfits tab either (tests/app/page-shell.test.ts).
+test("with no save under seen and missed, no 'Outfits' anywhere: nav, tab contents, labels", () => {
   for (const spoilerScope of ["seen", "missed"] as const) {
     const tabs = shownTabs(null, spoilerScope);
     const nodes = [...tabs.map((tab) => tabLink(tab)), ...tabs.flatMap((tab) => renderTab(tab, null, { spoilerScope, layout: "mosaic" }))];
@@ -60,7 +58,7 @@ test("before a save: every offered tab has content; Choices shows its full map o
   }
   for (const spoilerScope of ["seen", "missed"] as const) {
     const empty = renderedText(renderTab("choices", null, { spoilerScope, layout: "mosaic" }));
-    for (const pattern of NEVER) assert.doesNotMatch(empty, pattern);
+    assertNone(empty);
     assert.doesNotMatch(empty, /Chapter \d/);
   }
   const everything = SETTINGS.filter(({ spoilerScope }) => spoilerScope === "all");
@@ -103,7 +101,7 @@ test("the outfits tab keeps the game's total under every scope where it shows al
   }
   const summary = renderedText(saveSummary({ name: "ff7remake011.sav", modifiedText: "today" }, "Chapter 4"));
   assert.equal(summary, "ff7remake011.sav · saved today\nChapter 4");
-  for (const pattern of NEVER) assert.doesNotMatch(summary, pattern);
+  assertNone(summary);
 });
 
 // A save with no main-game chapter: area byte past the main game (INTERmission), or none readable.
