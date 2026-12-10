@@ -1,6 +1,6 @@
 # Data flow: from `.sav` to HTML
 
-> **Spoiler warning:** names scenes, odd jobs, outfits and the Chapter 14 night visit rule.
+> **Spoiler warning:** covers the whole game.
 
 ## 1. Load, tabs and controls (UML sequence diagram)
 
@@ -33,19 +33,27 @@ sequenceDiagram
         Main->>Main: loaded = {save, file: describeFile(file, dateFormat), chapter}
         Main->>Main: render({focus: true})
         Main->>Page: saveSummary(file, chapter) → save-summary
-        Main->>Tabs: renderTab(tabFromHash(location.hash), save, settings)
-        Tabs->>Core: gate = spoilerGate(currentChapter(save), settings.spoilerScope)
-        Tabs->>Feature: TAB_CONTENT[tab]: build…Report(save, gate) then renderReport(report)
-        Feature->>Core: isShown(gate, {chapter, seen}) per item
+        Main->>Tabs: shown = shownTabs(save, scope) (Outfits: dressesShown)
+        Main->>Tabs: tab = tabFromHash(location.hash, shown)
+        Main->>Page: a hidden or unknown route → history.replaceState(#/tab)
+        Main->>Page: tab-list holds only the shown tabs' links (tabLink), current one marked
+        Main->>Tabs: renderTab(tab, save, settings)
+        Tabs->>Core: gate = spoilerGate(currentChapter(save), settings.spoilerScope, isGameCleared(...))
+        alt no main-game chapter (INTERmission)
+            Tabs-->>Main: the same notice for every tab, under every scope
+        else
+            Tabs->>Feature: TAB_ROUTES[tab].content: build…Report(save, gate) then renderReport(report)
+            Feature->>Core: isShown(gate, {chapter, seen, requiresClear}) per item
+        end
         Feature-->>Tabs: Node[] (detached)
         Tabs-->>Main: Node[]
         Main->>Page: results.replaceChildren(nodes), focus()
     end
 
     User->>Ctl: click a tab (or a Play Log link to #/outfits or #/choices)
-    Ctl->>Main: "hashchange" → render() (summary, tab marks, content)
+    Ctl->>Main: "hashchange" → render() (summary, offered tabs, content)
     Main->>Tabs: renderTab(tab, loaded?.save ?? null, settings)
-    Note over Tabs: no save yet: the tab's empty state,<br/>or the Choices full map under "Everything"
+    Note over Tabs: no save yet: the tab's empty state,<br/>or the Choices full map under "Everything"<br/>(the Outfits tab is offered only under "Everything")
 
     User->>Ctl: pick Mosaic or Timeline
     Ctl->>Main: "change" → render() (layouts cross-fade where View Transitions exist)
@@ -59,16 +67,18 @@ The bytes live only in `loaded`, in memory. The CSP (`connect-src 'none'`) means
 
 ## 2. The spoiler gate (UML activity diagram)
 
-`core/spoiler-gate.ts`, shared by every tab. `renderTab` builds the gate once per render; each report asks it about each item, with the item's first chapter and whether the feature counts it as seen.
+`core/spoiler-gate.ts`, shared by every tab. `app/tabs.ts` builds the gate once per render; each report asks it about each item, with the item's first chapter, whether the feature counts it as seen, and whether only a cleared game can have it.
 
 ```mermaid
 flowchart TB
-    build(["spoilerGate(currentChapter(save) or null, scope)<br/>→ {scope, lastChapter}"]) --> item(["isShown(gate, {chapter, seen})"])
+    build(["spoilerGate(currentChapter(save) or null, scope, isGameCleared)<br/>→ {scope, lastChapter, cleared}"]) --> item(["isShown(gate, {chapter, seen, requiresClear})"])
     item --> all{"scope = 'all'?"}
     all -- yes --> shown(["true: shown<br/>(marked as missed when not seen)"])
-    all -- no --> cap{"chapter is a number<br/>and ≤ lastChapter?<br/>('intermission', 'unknown' and<br/>no current chapter: never)"}
+    all -- no --> cap{"chapter is a number<br/>and ≤ lastChapter?<br/>(null cap counts as 0;<br/>'intermission', 'unknown': never)"}
     cap -- no --> hidden(["false: hidden"])
-    cap -- yes --> s2{"seen?"}
+    cap -- yes --> clear{"requiresClear<br/>and not cleared?"}
+    clear -- yes --> hidden
+    clear -- no --> s2{"seen?"}
     s2 -- yes --> shown
     s2 -- no --> scope{"scope = 'missed'?"}
     scope -- yes --> shown
@@ -79,9 +89,9 @@ What each feature counts as seen, and what else it gates:
 
 | Tab | Seen | Item chapter | Also gated |
 |---|---|---|---|
-| Choices | a choice whose scene was played; an odd job or challenge once finished | its chapter | nothing else: the night visit and its planner keep the chapter cap too, even after the ending |
-| Play Log | a done item (an enemy once its intel is collected) | its first chapter (`data/*.ts`, `ENEMY_SKILLS`); odd jobs and hard chapters their own | each row keeps the game's `done/total`; the three dress rows (Chapters 3, 8, 9) and Chapter 14 Resolutions hide while their chapter is after the cap; the links to Outfits and Choices show only with a shown item |
-| Outfits | an owned dress | the character's chapter: Tifa 3, Aerith 8, Cloud 9 | a character hides entirely while that chapter is after the cap; "N of 9" stays the game's |
+| Choices | a choice whose scene was played; an odd job or challenge once finished | its chapter | the night visit and its planner keep the chapter cap too, even after the ending; under "seen" an outcome decided off screen lists only the played answer and no explainer; an explainer waits for its `consequence` (`consequenceShown`); under "missed" the Chapter 9 route uses neutral `inChapter` wording while Chapter 9 is played and unset |
+| Play Log | a done item (an enemy once its intel is collected) | its first chapter (`data/*.ts`, `ENEMY_SKILLS`: the first learnable chapter); odd jobs and hard chapters their own; Hard-only items `requiresClear` | each shown row keeps the game's `done/total`; rows show from their `ROW_GATES` chapter (Battle Intel, Odd Jobs, Music Discs 3, Colosseum 9, Enemy Skills 13, Shinra simulator 16, dresses 9, Chapter 14 14; Hard needs a clear; under "seen" a dress row needs a dress); area chips by `AREA_CHAPTERS`; the links to Outfits and Choices show only with a shown item |
+| Outfits | an owned dress | Chapter 9 (`DRESS_CHAPTER`) for every dress | a card shows from Chapter 9, under "seen" only once that character owns a dress (then no "decided by", no undecided or unowned "This run"); "N of 9" (the game's) only with all three cards; the tip needs a cleared save and never shows under "seen"; the tab itself shows only where a card does (or under "all") |
 
 ## 3. Play Log: save to report (UML activity diagram)
 
@@ -89,19 +99,18 @@ Inside `buildPlayLogReport`. Every step is a pure function of the `SlotSave` (al
 
 ```mermaid
 flowchart TB
-    start(["save: SlotSave<br/>(size 9 434 752, 'RESD' at 0x10, version 7 at 0x20)"]) --> inter{"isIntermissionSave (core):<br/>no chapter-started flag 800–817<br/>and byte 0x28 ≥ 20?"}
-    inter -- yes --> ireport(["{story: 'intermission', rows: []}"])
-    inter -- no --> fork{{"for each of the 15 rows<br/>(dress rows and Chapter 14 only if<br/>chapterShown(gate, their chapter))"}}
+    start(["save: SlotSave with a main-game chapter<br/>(app/tabs.ts shows a notice instead for none)"]) --> fork{{"for each of the 15 rows"}}
     fork --> flags["story-flag rows (flagRow)<br/>battle reports, Colosseum, simulator,<br/>odd jobs, weapons, 3 × dresses,<br/>Chapter 14, hard chapters<br/>done = isSet(item.flag), isSet = storyFlags(save)<br/>dress flags: seenDressFlag(column, slot)"]
     fork --> inv["inventory rows (heldItems)<br/>manuscripts, music discs<br/>counts = inventoryCounts(save), read once for both<br/>done = count > 0"]
-    fork --> enemies["enemy rows (enemyBookRow)<br/>intel collected (bit 0x01), assessed (bit 0x02)<br/>record = enemyRecord(save, index)<br/>+ battleLog(record), sorted by Intel number"]
-    fork --> skills["enemy skills (enemySkillsRow)<br/>done = learnedSkillIds(save).has(id)"]
+    fork --> enemies["enemy rows (enemyBookRow)<br/>intel collected (bit 0x01), assessed (bit 0x02)<br/>record = enemyRecord(save, index)<br/>+ battleLog(record), sorted by Intel number<br/>areas = shownAreas(gate, ENEMY_AREAS[n]) (null: none listed)"]
+    fork --> skills["enemy skills (enemySkillsRow)<br/>done = learnedSkillIds(save).has(id)<br/>+ prerequisite = shownText(gate, ENEMY_SKILL_PREREQUISITE)"]
     flags --> hint["withHint: add a cross-checked hint<br/>from ITEM_HINTS by item name,<br/>as far as the gate shows it (shownText)"]
     inv --> hint
-    hint --> row["playLogRow(heading, gate, items)<br/>done/total/complete over every item;<br/>manuscripts replace done with the summed count<br/>items = shownItems(gate, items, {chapter, seen: done})<br/>related tab only with a shown item"]
+    hint --> row["playLogRow(heading, gate, items)<br/>done/total/complete over every item;<br/>manuscripts replace done with the summed count<br/>items = shownItems(gate, items, {chapter, seen: done, requiresClear})<br/>related tab only with a shown item"]
     enemies --> row
     skills --> row
-    row --> done(["{story: 'main', rows: PlayLogRow[11..15]}"])
+    row --> keep{"rowShown(gate, row):<br/>isShown(gate, ROW_GATES[id] chapter,<br/>requiresClear, seen = not seenOnceDone or done > 0)"}
+    keep --> done(["{rows: PlayLogRow[7..15]}"])
 ```
 
 ### How the core reads a save
@@ -141,8 +150,9 @@ flowchart TB
     status --> vis
     unseen --> vis{"isShown(gate, {chapter, seen})"}
     vis -- no --> dropE(["entry left out (null)"])
-    vis -- yes --> shown["the evaluated entry, or unplayedEntry:<br/>every answer, none marked (task status notReached)"]
-    shown --> attach{"entry.explain?"}
+    vis -- yes --> shown["the evaluated entry, or unplayedEntry:<br/>every answer, none marked (task status notReached;<br/>inChapter wording under 'missed' in its own chapter)"]
+    shown --> offscreen["withSeenAnswers: under 'seen', an off-screen<br/>outcome (no onScreenOptions) keeps only the chosen answers"]
+    offscreen --> attach{"entry.explain and explainShown?<br/>(not off screen under 'seen';<br/>consequenceShown for its consequence)"}
     attach -- yes --> withExpl["add the report's explanation"]
     attach -- no --> group
     withExpl --> group["groupByCategory: catalogue order,<br/>empty categories dropped"]
@@ -156,7 +166,8 @@ What the rules guarantee:
 - Under "seen" and "missed", no chapter after the current one appears, even after the ending, and with no exception: a cleared game replaying an earlier chapter shows the night visit and its planner only under "all".
 - Under "seen", only played scenes and finished odd jobs show. An odd job that was offered but not finished shows only under "missed" (with "Not finished" or "Missed").
 - No totals, counts of what's left or placeholders: an empty category or chapter is dropped, not shown empty.
-- A shown choice always lists every answer, with the player's marked; an entry the save doesn't have is never marked.
+- A shown choice lists every answer, with the player's marked, except under "seen" for an outcome decided off screen, which lists only the played answer; an entry the save doesn't have is never marked.
+- Text about what an entry decides later (the night visit's prediction, rule list and planner) shows only once that consequence is reached: under "seen" once played or once its chapter is behind, under "missed" from its chapter and once a visitor flag is set, under "all" always.
 
 ## 5. Choices: Chapter 14, the visitor rule and the replay planner (UML activity diagram)
 
@@ -211,13 +222,13 @@ flowchart TB
     out -- null --> und["upcoming = 'undecided'"]
     out -- "owned" --> own["upcoming = 'owned'"]
     out -- "not owned" --> new["upcoming = 'new'"]
-    owned --> shownSlots["shownSlots = shownItems(gate, slots,<br/>{chapter: character.chapter, seen: owned})"]
+    owned --> shownSlots["shownSlots = shownItems(gate, slots,<br/>{chapter: DRESS_CHAPTER (9), seen: owned})<br/>showsMissing = isShown(gate, {chapter: 9, seen: false})"]
     shownSlots --> rep
     inchapter --> rep
     und --> rep
     own --> rep
     new --> rep["ownedTotal over all three characters"]
-    rep --> keep(["{characters: those with chapterShown(gate, chapter) (0..3),<br/>everyCharacter, ownedTotal: 0..9}"])
+    rep --> keep(["{characters: those with isShown(gate, {chapter: 9, seen: ownedCount > 0}) (0..3),<br/>everyCharacter, ownedTotal: 0..9,<br/>tip: isShown(gate, {chapter: 9, seen: false, requiresClear: true})}"])
 ```
 
 ## 7. Reports to HTML (render trees)
@@ -228,20 +239,18 @@ Each box is one small function in the feature's `view.ts`; the daisyUI classes i
 
 ```mermaid
 flowchart TB
-    rr["renderReport(report) → Node[]"] --> which{"report.story"}
-    which -- intermission --> notice["intermissionNotice()<br/>[alert alert-info]"]
-    which -- main --> grid["div.playlog-grid<br/>playLogSections(rows)"]
-    grid --> plr["rowDropdown(row) × 15<br/>[collapse] details"]
-    grid --> bls["battleLogSection(enemy-intel items)<br/>placed after 'Enemies Assessed'"]
+    rr["renderReport(report) → Node[]"] --> grid["div.playlog-grid<br/>playLogSections(rows)"]
+    grid --> plr["rowDropdown(row) × shown rows<br/>[collapse] details"]
+    grid --> bls["battleLogSection(battleLogContent(rows))<br/>enemy-intel items; the Skill column only<br/>with the Enemy Skills row; after 'Enemies Assessed'"]
     plr --> rs["rowSummary(row)<br/>rowCount(done, total) · progressBar [progress] · chevron"]
     plr --> det{"rowDetails(row)"}
     plr --> links["rowLinks(row.related) → tabLink<br/>dress rows → #/outfits<br/>Chapter 14 row → #/choices<br/>(only when the row shows an item)"]
-    det -- enemy-skills --> esd["enemySkillsDetails<br/>statusList(enemySkillItem)"]
-    det -- "enemy-intel,<br/>enemies-assessed" --> med["missingEnemiesDetails<br/>missingDetails(missingList(missingEnemy → areaChips))"]
+    det -- enemy-skills --> esd["enemySkillsDetails<br/>statusList(enemySkillItem) + row.prerequisite"]
+    det -- "enemy-intel,<br/>enemies-assessed" --> med["missingEnemiesDetails<br/>missingDetails(missingList(missingEnemy → areaChips))<br/>areaChips: null 'Area not listed in guides', [] nothing"]
     det -- other --> itd["itemsDetails"]
-    itd -- "total ≤ 4" --> sl["statusList(shortListItem)<br/>[list] · statusListItem<br/>(none shown: 'Nothing here yet.')"]
-    itd -- "total > 4" --> md["missingDetails(row, missingItems)<br/>missing shown: 'N missing' + their list<br/>else complete: 'Complete. Nothing missing.'<br/>else the done items shown, or 'Nothing here yet.'"]
-    bls --> blt["battleLogTable [table]<br/>battleLogRow × shown enemies → tick × 6"]
+    itd -- "total ≤ 4" --> sl["statusList(shortListItem)<br/>[list] · statusListItem<br/>(none shown: 'Nothing to show for this save.')"]
+    itd -- "total > 4" --> md["missingDetails(row, missingItems)<br/>missing shown: 'N missing' + their list<br/>else complete: 'Complete. Nothing missing.'<br/>else the done items shown, or 'Nothing to show for this save.'"]
+    bls --> blt["battleLogTable [table]<br/>battleLogRow × shown enemies → tick × 5 or 6"]
 ```
 
 ### Outfits view
@@ -249,13 +258,13 @@ flowchart TB
 ```mermaid
 flowchart TB
     rr["renderReport(report) → Node[]"] --> none{"any character shown?"}
-    none -- no --> es["'Nothing here yet.'<br/>(not the no-save note, which names a later place)"]
-    none -- yes --> sh["summaryHeader(report)<br/>'N of 9 dresses collected'<br/>+ tip or 'all obtained' (only when every character shows)"]
+    none -- no --> es["'Nothing to show for this save.'<br/>(a fallback: the tab shows only with a card)"]
+    none -- yes --> sh["summaryHeader(report), only when every character shows<br/>'N of 9 dresses collected'<br/>+ 'All nine dresses obtained.' or the tip (report.tip)"]
     none -- yes --> grid["grid of characterCard × shown characters [card]"]
-    grid --> head["cardHeader: name, decidedBy"]
+    grid --> head["cardHeader: name, decidedBy (showsMissing only)"]
     head --> ring["progressRing(owned, 3) [radial-progress]<br/>(CSSOM custom properties, no style attribute)"]
-    grid --> rows["dressList: dressRow × shownSlots [list]<br/>hint only while missing; none: 'None obtained yet.'"]
-    grid --> foot["thisRunFooter: upcomingDescription + badge"]
+    grid --> rows["dressList: dressRow × shownSlots [list]<br/>hint only while missing; none: 'None obtained.'"]
+    grid --> foot["thisRunFooter: upcomingDescription + badge<br/>(showsMissing, or this run gives an owned dress)"]
 ```
 
 ### Choices view

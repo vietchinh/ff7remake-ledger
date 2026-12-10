@@ -1,6 +1,6 @@
 # Developer documentation
 
-> **Spoiler warning:** these documents name chapters, scenes, odd jobs, outfits and outcomes from the whole game, including the Chapter 14 night visit and how it is decided.
+> **Spoiler warning:** covers the whole game.
 
 How the app is put together, from the `.sav` file a user drops in to the HTML they see.
 
@@ -24,9 +24,10 @@ The diagrams are [Mermaid](https://mermaid.js.org/), which GitHub renders inline
 
 | Word | Means |
 |---|---|
-| dress / Outfits | The same thing. The tab and its route are "Outfits" (`#/outfits`) so the tab name gives nothing away; the folder `features/dresses/`, its types and the report text say "dress". |
+| dress / Outfits | The same thing. The tab and its route are "Outfits" (`#/outfits`); the folder `features/dresses/`, its types and the report text say "dress". The nav offers the tab only where it has a card to show (or under "all"). |
 | current chapter | The chapter being played: its chapter-started flag (800 + n − 1), else the area byte. One definition, `currentChapter` in core, also after the ending (a Chapter Select replay of Chapter 3 is Chapter 3). |
-| spoiler scope / gate | The reader's "Show" level, `SpoilerScope = "seen" \| "missed" \| "all"`. `app/tabs.ts` turns it and the current chapter into a `SpoilerGate` once per render; `isShown(gate, {chapter, seen})` says whether an item shows; a shown item that isn't seen is marked as missed. Views never see the scope. |
+| spoiler scope / gate | The reader's "Show" level, `SpoilerScope = "seen" \| "missed" \| "all"`. `app/tabs.ts` turns it, the current chapter and whether the game is cleared into a `SpoilerGate` once per render; `isShown(gate, {chapter, seen, requiresClear})` says whether an item shows; a shown item that isn't seen is marked as missed. Views never see the scope. |
+| requires a clear | Content only a cleared game can have (Hard mode, the post-game simulator courses, Chapter Select hints): under "seen" and "missed" it also needs the game-cleared flag; the chapter cap still applies. |
 | seen / missed | What each feature decides for its items: a choice whose scene was played, a finished odd job, a done Play Log item (an enemy once its intel is collected), an owned dress. Missed is not seen, in a chapter the gate shows; only "missed" and "all" show it, marked. |
 | first chapter | Where a Play Log item first appears (`ItemChapter`: a chapter number, or `"intermission"` / `"unknown"`, which only "all" shows). |
 | row / item | Play Log: a row is one line of the in-game Play Log (`done/total`); its items are what it counts. |
@@ -41,8 +42,8 @@ flowchart LR
     file[/".sav file<br/>(9 434 752 bytes)"/] --> main["app/main.ts<br/>read file, events, hash"]
     main -- "Uint8Array" --> core["core/save.ts<br/>requireSlotSave<br/>(size, RESD, version 7)"]
     core -- "SlotSave" --> main
-    main -- "tab, save, settings" --> tabs["app/tabs.ts<br/>renderTab (route table)<br/>builds the spoiler gate"]
-    tabs -- "currentChapter, scope" --> gate["core/spoiler-gate.ts<br/>spoilerGate · isShown"]
+    main -- "hash, save, settings" --> tabs["app/tabs.ts<br/>shownTabs · renderTab (route table)<br/>builds the spoiler gate"]
+    tabs -- "currentChapter, scope, cleared" --> gate["core/spoiler-gate.ts<br/>spoilerGate · isShown"]
     tabs -- "save, gate" --> pl["features/playlog<br/>report → view"]
     tabs -- "save, gate" --> ch["features/choices<br/>report → view"]
     tabs -- "save, gate" --> dr["features/dresses<br/>report → view"]
@@ -52,8 +53,8 @@ flowchart LR
     main --> page["results section in index.html"]
 ```
 
-1. **`app/main.ts`** is the only module that touches the page, events, the hash or the file. It reads the file into memory, checks it is a slot save, and keeps the proven `SlotSave` so tabs and controls can redraw without reading the file again. One `render()` redraws the summary, the tab marks and the content after any change; the theme and the spoiler scope are remembered in `localStorage`.
+1. **`app/main.ts`** is the only module that touches the page, events, the hash or the file. It reads the file into memory, checks it is a slot save, and keeps the proven `SlotSave` so tabs and controls can redraw without reading the file again. One `render()` redraws the summary, the nav (only the tabs offered, the current one marked) and the content after any change; the theme and the spoiler scope are remembered in `localStorage`.
 2. **`core/`** holds what the features share: reading the save (validation, story flags, the dress flags, the current chapter, the game-cleared flag), the spoiler gate, and the `el()` / `icon()` DOM helpers.
 3. **`features/<name>/report.ts`** is pure: a `SlotSave` and a `SpoilerGate` in, a plain report out. Each report decides only what counts as *seen* for its items and asks the gate which ones show; the game's own totals stay whatever is shown.
 4. **`features/<name>/view.ts`** turns a report into detached DOM nodes and never touches the live page.
-5. **`app/tabs.ts`** picks the tab from the hash and looks up its content function in a route table (the feature's report and view, or its empty state); **`app/main.ts`** puts the nodes into the results section.
+5. **`app/tabs.ts`** says which tabs the nav offers, picks the tab from the hash (a hidden or unknown one falls back to the Play Log) and looks up its content function in a route table (the feature's report and view, its empty state, or one notice for a save with no main-game chapter); **`app/main.ts`** puts the nodes into the results section.

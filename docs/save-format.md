@@ -1,6 +1,6 @@
 # Save format (what the app reads)
 
-> **Spoiler warning:** this document covers events from the whole game.
+> **Spoiler warning:** covers the whole game.
 
 `ff7remake0NN.sav` (PC, FINAL FANTASY VII REMAKE INTERGRADE) is an unencrypted 9 434 752-byte image. All multi-byte values are little-endian. The shared offsets are `SAVE_LAYOUT` in `src/core/save-format.ts`; offsets only the Play Log reads are `PLAYLOG_LAYOUT` in `src/features/playlog/catalogue.ts`. Nothing else in the file is read.
 
