@@ -35,7 +35,7 @@ function dressRow(dress: Dress, isOwned: boolean): HTMLLIElement {
     el("div", { className: "min-w-0" }, [
       el("div", { className: "font-medium" }, [
         dress.label,
-        el("span", { className: "font-normal text-base-content/60", text: ` · ${dress.look}` }),
+        el("span", { className: "font-normal text-base-content/70", text: ` · ${dress.look}` }),
       ]),
       isOwned ? "" : el("div", { className: "text-xs text-base-content/70", text: dress.hint }),
     ]),
@@ -76,7 +76,7 @@ function cardHeader(character: CharacterReport): HTMLElement {
   return el("header", { className: "flex items-center justify-between gap-3" }, [
     el("div", {}, [
       el("h3", { className: "card-title text-xl", text: character.name }),
-      el("p", { className: "text-sm text-base-content/60", text: character.decidedBy }),
+      el("p", { className: "text-sm text-base-content/70", text: character.decidedBy }),
     ]),
     progressRing(character.ownedCount, character.dresses.length),
   ]);

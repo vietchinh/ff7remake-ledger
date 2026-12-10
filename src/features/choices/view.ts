@@ -48,7 +48,7 @@ function answerList(answers: readonly MarkedAnswer[], multiple: boolean): HTMLEl
   return el("p", { className: "text-base-content/70" }, separated);
 }
 
-const noteNode = (note: string | undefined): HTMLElement[] => (note ? [el("p", { className: "text-sm text-base-content/60", text: note })] : []);
+const noteNode = (note: string | undefined): HTMLElement[] => (note ? [el("p", { className: "text-sm text-base-content/70", text: note })] : []);
 
 // ---- Chapter 14 visitor explanation: the save's counts and the game's exact
 // rule, with the rule that applies to this save highlighted. Once Chapter
@@ -115,7 +115,7 @@ function plannerNode(plans: readonly Plan[] | null): HTMLElement[] {
   if (!plans) return [];
   return [disclosure("planner", "Plan a different visitor", [
     el("ul", { className: "flex list-disc flex-col gap-1 ps-5 text-sm text-base-content/70" }, plans.filter((plan) => !plan.already).map(planItem)),
-    el("p", { className: "text-xs text-base-content/60", text: "Use Chapter Select. A replay replaces that chapter's record: only the odd jobs cleared in the replay count, and its other answers are recorded again too." }),
+    el("p", { className: "text-xs text-base-content/70", text: "Use Chapter Select. A replay replaces that chapter's record: only the odd jobs cleared in the replay count, and its other answers are recorded again too." }),
   ])];
 }
 
@@ -131,7 +131,7 @@ function ruleGuide(rules: readonly RuleText[], matched: number): HTMLElement {
   return disclosure("guide mt-1", "How the game decides", [
     el("p", { className: "text-sm text-base-content/70", text: "No hidden points: the game counts the odd jobs you cleared for Tifa (Chapter 3) and for Aerith (Chapter 8), then takes the first rule that matches." }),
     el("ol", { className: "flex list-decimal flex-col gap-0.5 ps-5 text-sm text-base-content/70" }, rules.map((rule, index) => ruleItem(rule, index === matched))),
-    el("p", { className: "text-xs text-base-content/60", text: "Read from the game's own rule tables. Other answers (the flowers, the drink, Wall Market) don't count." }),
+    el("p", { className: "text-xs text-base-content/70", text: "Read from the game's own rule tables. Other answers (the flowers, the drink, Wall Market) don't count." }),
   ]);
 }
 
@@ -158,7 +158,7 @@ const choiceParts = (entry: ChoiceEntryReport, answers: HTMLElement): HTMLElemen
 
 // "Chapter 3 · Home Sweet Slum", with a badge when the save hasn't reached it.
 const chapterHeading = (chapter: ChapterReport): HTMLElement[] => [
-  el("span", { className: "text-base-content/60", text: `Chapter ${chapter.number}` }),
+  el("span", { className: "text-base-content/70", text: `Chapter ${chapter.number}` }),
   el("span", { className: "font-medium", text: chapter.title }),
   ...(chapter.reached ? [] : [notReachedBadge()]),
 ];
