@@ -63,6 +63,9 @@ test("seen lists owned dresses only; missed adds the unowned ones; all lists all
 });
 
 test("seen names nothing undecided or missing: no 'decided by' line, no 'Not chosen yet', no unowned dress in 'This run'", () => {
+  // Tifa's answer is set but she owns no dress: no card for her at all.
+  const undecided = makeSave(9, [seenDressFlag(CLOUD, 0), TIFA_COSTUME_FLAGS[1]]);
+  assert.doesNotMatch(textOf(undecided, "seen"), /This run:|Leopard|New dress|Tifa/);
   // Tifa owns her first dress; her answer leads to the (unowned) Leopard cheongsam.
   const save = makeSave(9, [seenDressFlag(TIFA, 0), seenDressFlag(CLOUD, 0), TIFA_COSTUME_FLAGS[1]]);
   assert.doesNotMatch(textOf(save, "seen"), /This run:|Leopard|New dress|Not chosen yet|bedroom answer|side quests|Sam's or Madam M's/);
