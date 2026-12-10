@@ -52,11 +52,8 @@ export const storyFlags = (save: SlotSave): FlagTest => (flag) =>
 /** The "seen this dress" flag of a character column (0-2) and dress slot (0-2). */
 export const seenDressFlag = (column: number, slot: number): number => SEEN_DRESS_FIRST_FLAG + 3 * slot + column;
 
-/**
- * The chapter whose "chapter started" flag is set (right during Chapter Select
- * replays too), or null. Features use currentChapter, which adds the fallback.
- */
-export const startedChapter = (isSet: FlagTest): ChapterNumber | null =>
+/** The chapter whose "chapter started" flag is set (right during Chapter Select replays too), or null. */
+const startedChapter = (isSet: FlagTest): ChapterNumber | null =>
   CHAPTER_NUMBERS.find((n) => isSet(PROGRESS_FLAGS.chapterStartedFirst + n - 1)) ?? null;
 
 /** Permanent once the ending has been seen. */

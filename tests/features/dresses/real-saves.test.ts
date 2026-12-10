@@ -4,7 +4,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { CHAPTER_COUNT } from "../../../src/core/save-format.ts";
 import { currentChapter, requireSlotSave, SaveFormatError } from "../../../src/core/save.ts";
 import { buildDressReport } from "../../../src/features/dresses/report.ts";
 import { EVERYTHING } from "../../fixtures/gates.ts";
@@ -28,9 +27,8 @@ test("every real slot save gives a plausible report", { skip }, async () => {
     const bytes = await readSave(name);
     const save = requireSlotSave(bytes);
     const report = buildDressReport(save, EVERYTHING);
-    const chapter = currentChapter(save) ?? 0;
     assert.ok(report.ownedTotal >= 0 && report.ownedTotal <= 9, `${name}: ownedTotal ${String(report.ownedTotal)}`);
-    assert.ok(chapter >= 1 && chapter <= CHAPTER_COUNT, `${name}: chapter ${String(chapter)}`);
+    assert.notEqual(currentChapter(save), null, `${name}: no current chapter`);
   }
 });
 

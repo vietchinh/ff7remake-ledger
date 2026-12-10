@@ -68,7 +68,7 @@ classDiagram
 
     class core["core/"] {
         <<pure>>
-        save-format.ts : SAVE_LAYOUT, CHAPTER_COUNT, CHAPTER_NUMBERS, ChapterNumber
+        save-format.ts : SAVE_LAYOUT, CHAPTER_NUMBERS, ChapterNumber
         save-format.ts : PROGRESS_FLAGS, SEEN_DRESS_FIRST_FLAG
         save.ts : requireSlotSave, SlotSave, storyFlags, uint32At
         save.ts : seenDressFlag(column, slot)

@@ -26,7 +26,6 @@ export const SAVE_LAYOUT = Object.freeze({
   storyFlagsOffset: 0x42780, // story flag n = byte offset + n/8, bit n%8
 });
 
-export const CHAPTER_COUNT = 18;
 /** One of the main story's 18 chapters. */
 export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
 export const CHAPTER_NUMBERS: readonly ChapterNumber[] = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] as const);

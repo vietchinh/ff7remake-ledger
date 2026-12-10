@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { PROGRESS_FLAGS, SAVE_LAYOUT } from "../../src/core/save-format.ts";
 import {
   chapterLabel, currentChapter, isGameCleared, readErrorMessage, requireSlotSave, SaveFormatError,
-  seenDressFlag, startedChapter, storyFlags,
+  seenDressFlag, storyFlags,
 } from "../../src/core/save.ts";
 import { makeSlotSave } from "../fixtures/slot-save.ts";
 
@@ -47,8 +47,6 @@ test("chapter: a Chapter Select replay is read from the chapter-started flag, no
   assert.equal(currentChapter(slot([813], 8)), 14);
   assert.equal(currentChapter(slot([], 8)), 9);
   assert.equal(currentChapter(slot([], 4)), 5);
-  assert.equal(startedChapter(storyFlags(slot([813], 8))), 14);
-  assert.equal(startedChapter(storyFlags(slot([], 8))), null);
   assert.equal(chapterLabel(slot([800], 8)), "Chapter 1");
 });
 
