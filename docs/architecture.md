@@ -34,7 +34,7 @@ classDiagram
         -rereadSave(reread, unlessModifiedAt) : none when unchanged
         -refresh(onlyIfChanged) Promise~void~ : Refresh button, 30 s timer
         -showRefreshState(idle, busy or done) void : arrow, daisyUI spinner, check
-        -setAutoRefresh(isOn) void
+        -setAutoRefresh(isOn) void : checks at once, then every 30 s
         -wireDropZone() void
         -setThemeAttribute(name) void : html data-theme
         -chooseTheme(choice) void : attribute + storage

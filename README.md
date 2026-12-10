@@ -7,7 +7,7 @@ A static web page that reads a FINAL FANTASY VII REMAKE INTERGRADE (PC) save fil
 - **Choices** (`#/choices`): the choices you made, chapter by chapter, and a planner for replays.
 - **Outfits** (`#/outfits`): what the save records for that tab.
 
-In Chrome, Edge and other Chromium-based browsers the page keeps a handle to the chosen save, so **Refresh** reads it again after you save in-game, and an opt-in switch does that every 30 seconds (only when the file changed, so open rows stay open). Other browsers only give the page a copy of the file, so there you choose the save again instead.
+In Chrome, Edge and other Chromium-based browsers the page keeps a handle to the chosen save, so **Refresh** reads it again after you save in-game, and an opt-in switch does that every 30 seconds (the button spins and ticks each time; the page redraws only when the file changed, so open rows stay open). Other browsers only give the page a copy of the file, so there you choose the save again instead.
 
 The page works before a save is loaded: under "Everything", Choices shows its full map; otherwise each tab says what it needs.
 

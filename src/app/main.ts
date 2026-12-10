@@ -168,44 +168,52 @@ const DONE_MS = 1500;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-function showRefreshState(state: RefreshState): void {
+// Screen readers hear a click's outcome, not every 30-second tick.
+function showRefreshState(state: RefreshState, { announce }: { readonly announce: boolean }): void {
   ui.refreshButton.dataset["state"] = state;
   ui.refreshButton.ariaBusy = String(state === "busy");
-  ui.refreshStatus.textContent = REFRESH_STATUS[state];
+  if (announce) ui.refreshStatus.textContent = REFRESH_STATUS[state];
 }
 
-// The Refresh button spins while it reads and ticks once the save is shown;
-// the timer, quiet while nothing changed, ticks when it brings in a new save.
+// Every refresh, clicked or timed, spins while it reads and ticks once done.
+// The timer redraws only a changed file, so open rows stay open.
 async function refresh({ onlyIfChanged }: { readonly onlyIfChanged: boolean }): Promise<void> {
   if (!loaded?.reread) return;
+  const announce = { announce: !onlyIfChanged };
+  showRefreshState("busy", announce);
   const pending = openSource(rereadSave(loaded.reread, onlyIfChanged ? loaded.lastModified : null), { focus: false });
-  if (!onlyIfChanged) showRefreshState("busy");
-  const [isShown] = await Promise.all([pending, pause(onlyIfChanged ? 0 : SPIN_MS)]);
-  showRefreshState(isShown ? "done" : "idle");
-  if (!isShown) return;
+  const [isRead] = await Promise.all([pending, pause(SPIN_MS)]);
+  showRefreshState(isRead ? "done" : "idle", announce);
+  if (!isRead) return;
   await pause(DONE_MS);
   // A newer refresh may be spinning by now; leave it be.
-  if (ui.refreshButton.dataset["state"] === "done") showRefreshState("idle");
+  if (ui.refreshButton.dataset["state"] === "done") showRefreshState("idle", announce);
 }
 
 const AUTO_REFRESH_MS = 30_000;
 let autoRefreshTimer: ReturnType<typeof setInterval> | undefined;
 
+const autoRefreshTick = (): void => { void refresh({ onlyIfChanged: true }); };
+
+// Switching it on checks once straight away, then every 30 seconds.
 function setAutoRefresh(isOn: boolean): void {
   clearInterval(autoRefreshTimer);
-  autoRefreshTimer = isOn ? setInterval(() => { void refresh({ onlyIfChanged: true }); }, AUTO_REFRESH_MS) : undefined;
+  autoRefreshTimer = undefined;
+  if (!isOn) return;
+  autoRefreshTick();
+  autoRefreshTimer = setInterval(autoRefreshTick, AUTO_REFRESH_MS);
 }
 
 function setDragging(isDragging: boolean): void {
   ui.dropZone.classList.toggle("is-dragging", isDragging);
 }
 
-// A picked, dropped or reread save (none: nothing new to show); true once one
-// is shown. Errors show on the page, so event handlers needn't wait on this.
+// A picked, dropped or reread save (none: nothing new to show); false only
+// when it failed. Errors show on the page, so event handlers needn't wait on this.
 async function openSource(pending: Promise<SaveSource | undefined>, options: { readonly focus: boolean }): Promise<boolean> {
   try {
     const source = await pending;
-    return source ? await loadSave(source, options) : false;
+    return source ? await loadSave(source, options) : true;
   } catch (error) {
     showError(readErrorMessage(error));
     return false;
