@@ -2,7 +2,7 @@
 // summary line and each tab's content. Builds detached nodes; never touches
 // the live page (main.ts does that).
 import { el, type Child } from "../core/dom.ts";
-import { currentChapter, type SlotSave } from "../core/save.ts";
+import { currentChapter, isGameCleared, storyFlags, type SlotSave } from "../core/save.ts";
 import { spoilerGate, type SpoilerGate, type SpoilerScope } from "../core/spoiler-gate.ts";
 import type { FileInfo } from "./file-info.ts";
 import { buildChoiceReport, buildFullMap } from "../features/choices/report.ts";
@@ -69,6 +69,6 @@ export function tabFromHash(hash: string): Tab {
  * current chapter and the reader's scope.
  */
 export function renderTab(tab: Tab, save: SlotSave | null, { spoilerScope, layout }: Settings): Child[] {
-  const gate = spoilerGate(save ? currentChapter(save) : null, spoilerScope);
+  const gate = save ? spoilerGate(currentChapter(save), spoilerScope, isGameCleared(storyFlags(save))) : spoilerGate(null, spoilerScope, false);
   return TAB_CONTENT[tab]({ save, gate, layout });
 }

@@ -264,5 +264,5 @@ export function buildChoiceReport(save: SlotSave, gate: SpoilerGate): ChoiceRepo
 
 /** The whole map with nothing marked, for browsing without a save (spoilers). */
 export function buildFullMap(): ChoiceReport {
-  return reportFromFlags(() => false, { gate: spoilerGate(null, "all"), current: null, fromSave: false });
+  return reportFromFlags(() => false, { gate: spoilerGate(null, "all", false), current: null, fromSave: false });
 }
