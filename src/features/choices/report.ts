@@ -263,10 +263,11 @@ export function consequenceShown(gate: SpoilerGate, { chapter, flags }: Conseque
     : chapterShown(gate, chapter) && (gate.scope === "all" || played !== false);
 }
 
-// The explainer an entry names, where the gate allows it: not under "seen" for
-// an outcome decided off screen, and only once its consequence is reached.
-function explainShown(entry: ChoiceEntry, { isSet, gate }: GateSource): boolean {
-  return !offScreenUnderSeen(entry, gate) && (entry.consequence === undefined || consequenceShown(gate, entry.consequence, isSet));
+// Whether the entry names an explainer and the gate shows it: not under "seen"
+// for an outcome decided off screen, and only once its consequence is reached.
+function explainShown(entry: Entry, { isSet, gate }: GateSource): boolean {
+  const named = entry.kind === "choice" && entry.explain !== undefined;
+  return named && !offScreenUnderSeen(entry, gate) && (entry.consequence === undefined || consequenceShown(gate, entry.consequence, isSet));
 }
 
 function groupByCategory(entries: readonly EntryReport[]): CategoryGroup[] {
@@ -287,10 +288,11 @@ interface ReportSource {
 function reportFromFlags(isSet: FlagTest, { gate, current, fromSave }: ReportSource): ChoiceReport {
   const gameCleared = isGameCleared(isSet);
   const explain = visitorExplanation(isSet, { fromSave, gameCleared });
+  const source = { isSet, gate };
   const entryReport = (entry: Entry, chapter: ChapterNumber): EntryReport[] => {
-    const shown = gatedEntry(entry, chapter, { isSet, gate });
+    const shown = gatedEntry(entry, chapter, source);
     if (!shown) return [];
-    return [entry.kind === "choice" && entry.explain !== undefined && explainShown(entry, { isSet, gate }) ? { ...shown, explain } : shown];
+    return [explainShown(entry, source) ? { ...shown, explain } : shown];
   };
   const chapterReport = (chapter: Chapter): ChapterReport => ({
     number: chapter.number,

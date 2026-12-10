@@ -2,7 +2,7 @@
 // page. The mosaic's own listeners change only the mosaic's nodes.
 import { el, icon, type Child, type IconName } from "../../core/dom.ts";
 import type { MarkedAnswer, CategoryGroup, ChapterReport, ChoiceReport, ChoiceEntryReport, EntryReport, Explanation, Extent, RuleText, TaskStatus, TaskEntryReport, YourVisitor } from "./report.ts";
-import { MOSAIC_GRID_CLASS, neighbourIndex, nextOpen, TILE_ORDER_CLASSES, tileOrderClasses } from "./mosaic.ts";
+import { MOSAIC_GRID_CLASS, neighbourIndex, TILE_ORDER_CLASSES, tileOrderClasses } from "./mosaic.ts";
 import { JOB_COUNT, type Plan, type Step } from "./planner.ts";
 
 /** The two layouts. */
@@ -244,7 +244,7 @@ const cellBox = (kind: CellKind, size: string): HTMLElement =>
 // One entry's cell; its name and status are its tooltip and its screen-reader text.
 function entryCell(entry: EntryReport): HTMLElement {
   const kind = cellKind(entry);
-  const text = `${entryName(entry)}: ${entry.kind === "choice" && entry.seen ? "chosen" : CELLS[kind].label}`;
+  const text = `${entryName(entry)}: ${kind === "chosen" ? "chosen" : CELLS[kind].label}`;
   return el("li", { className: "flex", attrs: { title: text } }, [cellBox(kind, "size-5 sm:size-6"), el("span", { className: "sr-only", text: `${text}.` })]);
 }
 
@@ -338,7 +338,7 @@ function focusTile(chapters: readonly ChapterParts[], target: number): void {
   chapters[target]?.tile.focus();
 }
 
-// Tap a tile to open or close its panel; arrow keys, Home and End move between
+// Tap a tile to open its panel, or to close it when it is the open one; arrow keys, Home and End move between
 // tiles; Escape or the close button closes the panel and returns to its tile.
 function wireMosaic(grid: HTMLElement, chapters: readonly ChapterParts[]): void {
   let open: number | null = null;
@@ -355,7 +355,7 @@ function wireMosaic(grid: HTMLElement, chapters: readonly ChapterParts[]): void 
     focusTile(chapters, target);
   };
   chapters.forEach(({ tile, close }, index) => {
-    tile.addEventListener("click", () => { focusTile(chapters, index); show(nextOpen(open, index)); });
+    tile.addEventListener("click", () => { focusTile(chapters, index); show(open === index ? null : index); });
     tile.addEventListener("keydown", (event) => { moveFocus(index, event); });
     close.addEventListener("click", () => { closeAndFocus(index); });
   });

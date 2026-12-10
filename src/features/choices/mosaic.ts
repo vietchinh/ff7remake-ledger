@@ -35,16 +35,13 @@ export const lastInRow = (index: number, columns: number): number => (Math.floor
 export const tileOrderClasses = (tile: number, open: number | null): string[] =>
   GRID_TIERS.map(({ columns, above, below }) => (open !== null && tile > lastInRow(open, columns) ? below : above));
 
-/** Tapping a tile opens it, or closes it when it is the open one. */
-export const nextOpen = (open: number | null, tapped: number): number | null => (open === tapped ? null : tapped);
-
 export interface GridShape {
   readonly count: number;
   readonly columns: number;
 }
 
 /** The keys that move between tiles. */
-export type GridKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
+type GridKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
 
 // Left and right step through the chapters in order; up and down keep the
 // column, or go to the last tile when the row below is short; Home and End go

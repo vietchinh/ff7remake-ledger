@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
-import { lastInRow, neighbourIndex, nextOpen, tileOrderClasses } from "../../../src/features/choices/mosaic.ts";
+import { lastInRow, neighbourIndex, tileOrderClasses } from "../../../src/features/choices/mosaic.ts";
 import type { ChoiceReport } from "../../../src/features/choices/report.ts";
 import { dispatch, elements, focusedElement, installDocumentShim, renderedText, type ShimElement } from "../../fixtures/dom-shim.ts";
 import { CH3_ALL_JOBS_CLEARED, makeSave, reportFor, started, visitedUpTo } from "./save-fixtures.ts";
@@ -67,12 +67,6 @@ test("order classes: tiles after the open tile's row move below its panel, per w
   assert.deepEqual(tileOrderClasses(1, 1), ["order-none", "md:order-none", "lg:order-none"]);
 });
 
-test("tapping: a tile opens, tapping it again closes, another tile switches", () => {
-  assert.equal(nextOpen(null, 2), 2);
-  assert.equal(nextOpen(2, 2), null);
-  assert.equal(nextOpen(2, 5), 5);
-});
-
 test("keyboard: arrows move like a calendar, stop at the edges; Home and End; other keys don't move", () => {
   const shape = { count: 7, columns: 3 };
   assert.equal(neighbourIndex(0, "ArrowRight", shape), 1);
@@ -133,7 +127,7 @@ test("a tile shows its chapter, the answers chosen and a cell per entry", () => 
   assert.match(text, /Tifa's question: chosen\./);
 });
 
-test("opening: the panel shows, the tiles after its row move below it, tapping again closes", () => {
+test("opening: the panel shows, the tiles after its row move below it, another tile switches, tapping again closes", () => {
   const { tiles, panels } = mosaic(reportFor(CLEARED, "all"));
   assert.ok(tiles.length > 6);
   assert.ok(panels.every(isHidden));
@@ -146,7 +140,11 @@ test("opening: the panel shows, the tiles after its row move below it, tapping a
   assert.ok(panels[0]?.classNames.includes("order-1"));
   assert.deepEqual(tiles.map((tile) => tile.classNames.includes("lg:order-2")), tiles.map((_, index) => index > 5));
   assert.deepEqual(tiles.map((tile) => tile.classNames.includes("order-2")), tiles.map((_, index) => index > 2));
-  dispatch(first, "click");
+  const [, second] = tiles;
+  assert.ok(second);
+  dispatch(second, "click");
+  assert.deepEqual(tiles.map(isOpen), tiles.map((_, index) => index === 1));
+  dispatch(second, "click");
   assert.ok(panels.every(isHidden));
   assert.ok(tiles.every((tile) => !isOpen(tile) && !tile.classNames.includes("order-2")));
 });
