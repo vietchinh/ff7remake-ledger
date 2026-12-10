@@ -389,6 +389,7 @@ classDiagram
 
     class ChoiceEntry {
         kind = "choice"
+        shortTitle : string
         answers : Answer[]
         reachedWhen? : number[]
         requires? : number[]
@@ -480,6 +481,7 @@ classDiagram
     }
 
     class ChoiceEntryReport {
+        shortTitle : string
         multiple : boolean
         answers : MarkedAnswer[]
         explain? : Explanation

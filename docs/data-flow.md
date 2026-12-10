@@ -47,7 +47,7 @@ sequenceDiagram
     Main->>Tabs: renderTab(tab, loaded?.save ?? null, settings)
     Note over Tabs: no save yet: the tab's empty state,<br/>or the Choices full map under "Everything"
 
-    User->>Ctl: pick List or Timeline
+    User->>Ctl: pick Mosaic or Timeline
     Ctl->>Main: "change" → render() (layouts cross-fade where View Transitions exist)
 
     User->>Ctl: pick What I've seen / What I missed / Everything
@@ -269,8 +269,11 @@ flowchart TB
 flowchart TB
     rr["renderReport(report, {layout}) → Node[]"] --> notes["EXTENT_NOTES[report.extent]: withMissedNote · fullMapNote<br/>· inProgressNote (current chapter) · replayNote (game cleared)"]
     rr --> body{"layout"}
-    body -- dropdowns --> list["chapterCard × n<br/>[collapse]"]
-    list --> cat["categoryBlock<br/>[list]"]
+    body -- mosaic --> mo["mosaicLayout: cellLegend + grid"]
+    mo --> tile["chapterTile × n<br/>[button: number, title, pickLine × choices made,<br/>visitorPill, entryCell × entries]"]
+    mo --> panel["chapterPanel × n<br/>[hidden until its tile opens it]"]
+    mo -.-> wire["wireMosaic: click opens/closes, arrows/Home/End move,<br/>Escape or close returns to the tile<br/>(order classes and neighbourIndex from mosaic.ts)"]
+    panel --> cat["categoryBlock<br/>[list]"]
     cat --> ci["choiceItem → choiceParts(entry, answerList)"]
     cat --> ti["taskItem<br/>[badge]"]
     body -- timeline --> tl["timelineChapter × n<br/>[timeline]"]
@@ -285,6 +288,8 @@ flowchart TB
     rr -.-> empty["emptyNote (no chapters to show)"]
 ```
 
-Both layouts get the same report, so the same spoiler rules and marks; `tests/features/choices/timeline.test.ts` checks that. A chapter or entry the save doesn't have (`seen: false` on a chapter or choice, `status: "notReached"` on a task) gets the "Not reached" badge and sits back; an offered task that isn't finished is marked by its own status badge.
+Both layouts get the same report, so the same spoiler rules and marks; `tests/features/choices/timeline.test.ts` checks that. The mosaic draws one tile per chapter of the report and nothing else (no placeholder tiles), and its key names only the cell kinds those chapters show; `tests/features/choices/mosaic.test.ts` checks that.
 
-No node gets an inline `style` attribute or an event handler: the CSP (`style-src 'self'`, `script-src 'self'`) would block them. Layout comes from classes in the built `app.css`, and rows open and close with native `<details>`.
+The mosaic opens a chapter's panel in the row under its tile with the CSS `order` trick: tiles have order 0, panels order 1, and the tiles after the open tile's row get order 2. The column count changes with the screen width (3 on phones, 4 on tablets, 6 on desktops), so `features/choices/mosaic.ts` gives each tile one order class per width tier (`order-2`, `md:order-2`, `lg:order-2`); no inline style is set. Arrow keys move one tab stop between tiles (`neighbourIndex`, reading the grid's current column count), so Tab goes from a tile straight into its open panel. A chapter or entry the save doesn't have (`seen: false` on a chapter or choice, `status: "notReached"` on a task) gets the "Not reached" badge and sits back; an offered task that isn't finished is marked by its own status badge.
+
+No node gets an inline `style` attribute or an inline event-handler attribute: the CSP (`style-src 'self'`, `script-src 'self'`) would block them. Layout comes from classes in the built `app.css`; rows open and close with native `<details>`, and the mosaic's tiles with listeners added by `addEventListener` in `view.ts`.

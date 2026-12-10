@@ -3,7 +3,7 @@
 A static web page that reads a FINAL FANTASY VII REMAKE INTERGRADE (PC) save file in your browser and shows it in three tabs:
 
 - **Play Log** (`#/playlog`, the default): the game's own Play Log, all 15 rows in the game's order with the same `done/total`, plus what's still missing, a per-enemy Battle Log and cross-checked "how to get" hints.
-- **Choices** (`#/choices`): the choices you made, chapter by chapter (story answers, odd jobs, minigame results, relationship scenes), the Chapter 14 night-visit rule and, after the ending, a Chapter Select replay planner.
+- **Choices** (`#/choices`): the choices you made, chapter by chapter (story answers, odd jobs, minigame results, relationship scenes), as a mosaic of chapter tiles or as a timeline, the Chapter 14 night-visit rule and, after the ending, a Chapter Select replay planner.
 - **Outfits** (`#/outfits`): which of the nine Wall Market dresses you have, what each missing one needs, and what your current playthrough will give.
 
 The tabs work before a save is loaded: under "Everything", Choices shows its full map; otherwise each tab says what it needs.

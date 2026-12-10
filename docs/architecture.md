@@ -17,7 +17,7 @@ classDiagram
         save-summary
         tabs : #/playlog #/choices #/outfits, the current one checked
         spoiler-scope : Show What I've seen / What I missed / Everything
-        layout-group : List / Timeline
+        layout-group : Mosaic / Timeline
         results : the active tab
         CSP: script-src 'self', connect-src 'none'
     }
@@ -94,6 +94,7 @@ classDiagram
     class choices["features/choices/"] {
         report.ts : buildChoiceReport(save, gate), buildFullMap()
         planner.ts : matchingRule, planAll
+        mosaic.ts : tileOrderClasses, neighbourIndex, nextOpen
         view.ts : renderReport(report, layout), renderEmptyState()
         catalogue.ts : CATEGORIES, CHAPTERS, CHAPTER_14_VISITOR
     }
@@ -136,8 +137,8 @@ The features never import each other or `app/`; what two features read (the dres
 | Module | May | Must not |
 |---|---|---|
 | `core/save-format.ts`, each feature's `catalogue.ts` and `data/` | export frozen constants (the Choices rule tests are tiny pure functions) | read bytes or touch the page |
-| `core/save.ts`, `core/spoiler-gate.ts`, each feature's `report.ts`, `choices/planner.ts`, `app/file-info.ts`, `app/preferences.ts` | read bytes, flags or file metadata and return new plain values | touch `document`, `window`, time, or the file API; have a chapter cap or "show missed" rule of their own (that is the gate's) |
-| `core/dom.ts`, each feature's `view.ts`, `app/tabs.ts` | create detached nodes with `document.createElement` | read or change the live page, or parse bytes |
+| `core/save.ts`, `core/spoiler-gate.ts`, each feature's `report.ts`, `choices/planner.ts`, `choices/mosaic.ts`, `app/file-info.ts`, `app/preferences.ts` | read bytes, flags or file metadata and return new plain values | touch `document`, `window`, time, or the file API; have a chapter cap or "show missed" rule of their own (that is the gate's) |
+| `core/dom.ts`, each feature's `view.ts`, `app/tabs.ts` | create detached nodes with `document.createElement`; the Choices mosaic also adds listeners that change only its own nodes | read or change the rest of the live page, or parse bytes |
 | `app/main.ts` | handle events, read files, follow the hash, put nodes into the page, format dates, set `<html data-theme>` and hand `localStorage` to `preferences.ts` | contain spoiler, save-format or rendering rules |
 
 `main.ts` validates a file once, when it is loaded (`requireSlotSave`), before it replaces what is shown, and keeps the proven `SlotSave` in memory for every tab. The report functions take that `SlotSave` (the branded type is the proof), so they never re-check the bytes and never throw a format error.
@@ -170,7 +171,7 @@ flowchart TB
     main --> tabrow["tabs row"]
     tabrow --> tabs["nav: tabs Play Log · Choices · Outfits<br/>(links #/playlog #/choices #/outfits)<br/>the current one filled and checked"]
     tabrow --> scope["Show: What I've seen · What I missed · Everything<br/>(radio group, the selected one filled and checked)<br/>+ hint 'Everything includes spoilers'"]
-    main --> controls["Display options<br/>View: List / Timeline (Choices only)"]
+    main --> controls["Display options<br/>View: Mosaic / Timeline (Choices only)"]
     main --> results["section results<br/>filled by main.ts"]
     main --> footer["footer<br/>'Where is my save file?' + disclaimer"]
     results -.-> generated["renderTab(tab, save, settings):<br/>Play Log rows, Choices map, outfit cards<br/>under the spoiler gate, or the tab's empty state"]
