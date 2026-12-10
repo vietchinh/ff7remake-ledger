@@ -57,6 +57,19 @@ export function visibility(gate: SpoilerGate, { chapter, seen }: GatedItem): Vis
   return gate.scope === "seen" ? "hidden" : "missed";
 }
 
+/** A piece of text that names a chapter's content ("or Chapter 15"), shown only with that chapter. */
+export interface ChapterText {
+  readonly chapter: ChapterNumber;
+  readonly text: string;
+}
+
+/** Text that names no chapter beyond its item's (a string), or that does, split into chapter parts. */
+export type GatedText = string | readonly ChapterText[];
+
+/** The text the gate shows: the parts of shown chapters, joined (under "all", the whole text). */
+export const shownText = (gate: SpoilerGate, text: GatedText): string =>
+  (typeof text === "string" ? text : text.filter((part) => chapterShown(gate, part.chapter)).map((part) => part.text).join(""));
+
 /** The items the gate shows, in order. */
 export const shownItems = <Item>(gate: SpoilerGate, items: readonly Item[], gated: (item: Item) => GatedItem): Item[] =>
   items.filter((item) => visibility(gate, gated(item)) !== "hidden");

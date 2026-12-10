@@ -167,3 +167,33 @@ test("seen never names a chapter after the current one or a hidden row, and keep
     }
   }
 });
+
+// An item's "how to get" line: its hint, or how to learn an enemy skill.
+function hintOf(item: PlayLogRow["items"][number]): string {
+  if ("howToLearn" in item) return item.howToLearn;
+  return "hint" in item ? item.hint ?? "" : "";
+}
+const hintLines = (report: PlayLogReport): string[] => report.rows.flatMap((row) => row.items.map(hintOf));
+
+test("missed: hints never name a chapter after the current one, nor its places", () => {
+  for (const chapter of [3, 8, 13, 14] as const) {
+    const report = reportFor(makeSave({ chapter }), "missed");
+    const later = CHAPTER_NUMBERS.filter((n) => n > chapter).join("|");
+    const laterChapter = new RegExp(String.raw`(Chapter|Ch) ?(${later})(?!\d)`);
+    for (const line of hintLines(report)) assert.doesNotMatch(line, laterChapter, `Chapter ${String(chapter)}`);
+    assert.doesNotMatch(renderedText(renderReport(report)), laterChapter, `Chapter ${String(chapter)}`);
+    if (chapter < 14) assert.ok(hintLines(report).every((line) => !/Corneo's Colosseum|Johnny/.test(line)), `Chapter ${String(chapter)}`);
+  }
+});
+
+const hintFor = (chapter: ChapterNumber, scope: SpoilerScope, name: string): string[] =>
+  reportFor(makeSave({ chapter }), scope).rows.flatMap((row) => row.items.filter((item) => item.name === name).map(hintOf));
+
+test("a hint split by chapter shows the parts within the cap; all shows it whole", () => {
+  assert.deepEqual(hintFor(3, "missed", "Algid Aura"), ["Get hit by a Cerulean Drake's Icy Aura (Chapter 3 “Just Flew In from the Graveyard”)."]);
+  assert.deepEqual(hintFor(3, "all", "Algid Aura"), ["Get hit by a Cerulean Drake's Icy Aura (Chapter 3 “Just Flew In from the Graveyard”, or Chapter 15)."]);
+  assert.deepEqual(hintFor(8, "missed", "Self-Destruct"), ["Get hit by a Smogger's self-destruct."]);
+  assert.deepEqual(hintFor(14, "missed", "Self-Destruct"), ["Get hit by a Smogger's self-destruct (Chapter 14, or Chadley's combat simulator). Also Bomb in Corneo's Colosseum."]);
+  assert.deepEqual(hintFor(8, "missed", "Descendant of Shinobi"), [""]);
+  assert.deepEqual(hintFor(14, "missed", "Descendant of Shinobi"), ["Ch14: next to Johnny at the Sector 5 Undercity Station."]);
+});

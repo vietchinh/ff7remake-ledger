@@ -4,7 +4,11 @@
 // Music discs: PowerPyx + Samurai Gamers. Manuscripts: PowerPyx + Samurai Gamers.
 // Weapons: PowerPyx + Samurai Gamers (Fextralife for Mythril Claws / Arcane Scepter).
 // Simulator: RPGSite, Inverse, Samurai Gamers, Fextralife, Gamer Guides. Chapter 14: Inverse, GameRant, TechTimes.
-export const ITEM_HINTS: Readonly<Record<string, string>> = Object.freeze({
+// A hint naming a chapter after the item's own is split into chapter parts
+// (core/spoiler-gate.ts), so it shows only as far as the spoiler gate does.
+import type { GatedText } from "../../../core/spoiler-gate.ts";
+
+export const ITEM_HINTS: Readonly<Record<string, GatedText>> = Object.freeze<Record<string, GatedText>>({
   "The Prelude": "Ch3: bought at the Sector 7 Slums item shop.",
   "Bombing Mission": "Ch7: vending machine in the Reactor 5 front-gate office (behind the three-switch door).",
   "Tifa's Theme": "Ch3: Seventh Heaven jukebox.",
@@ -27,7 +31,8 @@ export const ITEM_HINTS: Readonly<Record<string, string>> = Object.freeze({
   "Gold Saucer": "Ch8: Moogle shop in the Children's Hideout.",
   "Cait Sith's Theme": "Ch8: Sector 5 Undercity Station vending machine.",
   "Cosmo Canyon": "Ch9: Collapsed Expressway vending machine after the lift-arm puzzle.",
-  "Descendant of Shinobi": "Ch14: next to Johnny at the Sector 5 Undercity Station.",
+  // The disc is placed in Chapter 8 (Fextralife); PowerPyx's spot is Chapter 14's.
+  "Descendant of Shinobi": [{ chapter: 14, text: "Ch14: next to Johnny at the Sector 5 Undercity Station." }],
   "Wutai": "Ch14: man on a side path south of the Colosseum.",
   "Tango of Tears": "Ch8: jukebox in the building left of Aerith's house.",
   "Let the Battles Begin! -REMAKE-": "Ch9: Honeybee Inn dance tutorial, all 10 steps rated “Great”.",

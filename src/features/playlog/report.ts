@@ -8,7 +8,7 @@
 // later chapter's content (a character's dresses, Chapter 14) show only once
 // the gate shows that chapter.
 import { isIntermissionSave, seenDressFlag, storyFlags, uint32At, type FlagTest, type SlotSave } from "../../core/save.ts";
-import { chapterShown, shownItems, type ItemChapter, type SpoilerGate } from "../../core/spoiler-gate.ts";
+import { chapterShown, shownItems, shownText, type GatedText, type ItemChapter, type SpoilerGate } from "../../core/spoiler-gate.ts";
 import { BATTLE_REPORTS } from "./data/battle-reports.ts";
 import { COLOSSEUM_COURSES, type ColosseumCourse } from "./data/colosseum.ts";
 import { ENEMY_AREAS } from "./data/enemy-areas.ts";
@@ -108,7 +108,9 @@ export interface EnemyItem {
   readonly battleLog: BattleLog;
 }
 
-export interface EnemySkillItem extends EnemySkill {
+export interface EnemySkillItem extends Omit<EnemySkill, "howToLearn"> {
+  /** As far as the spoiler gate shows it. */
+  readonly howToLearn: string;
   readonly done: boolean;
 }
 
@@ -170,7 +172,7 @@ function playLogRow<Id extends string, Item extends Gated>({ id, label, related 
 function enemySkillsRow(save: SlotSave, gate: SpoilerGate): EnemySkillsRow {
   const learned = learnedSkillIds(save);
   return playLogRow({ id: "enemy-skills", label: "Enemy Skills Learned" }, gate,
-    ENEMY_SKILLS.map((skill) => ({ ...skill, done: learned.has(skill.id) })));
+    ENEMY_SKILLS.map((skill) => ({ ...skill, howToLearn: shownText(gate, skill.howToLearn), done: learned.has(skill.id) })));
 }
 
 // Enemies without a known number go last.
@@ -190,8 +192,14 @@ function enemyBookRow(save: SlotSave, gate: SpoilerGate, heading: RowHeading<Ene
 /** A list number as the game prints it: "007". */
 export const pad3 = (n: number | string): string => String(n).padStart(3, "0");
 
-const withHint = <Item extends { readonly name: string; readonly hint?: string }>(item: Item): Omit<Item, "hint"> & { readonly hint: string | undefined } =>
-  ({ ...item, hint: item.hint ?? ITEM_HINTS[item.name] });
+/** An item's own hint, else its cross-checked one, as far as the gate shows it; undefined when none shows. */
+function hintShown(gate: SpoilerGate, item: { readonly name: string; readonly hint?: GatedText }): string | undefined {
+  const hint = item.hint ?? ITEM_HINTS[item.name];
+  return (hint === undefined ? "" : shownText(gate, hint)) || undefined;
+}
+
+const withHint = <Item extends { readonly name: string; readonly hint?: string }>(gate: SpoilerGate, item: Item): Omit<Item, "hint"> & { readonly hint: string | undefined } =>
+  ({ ...item, hint: hintShown(gate, item) });
 
 /** What a flag row is built from: an item without its done state, and with an optional hint of its own. */
 type FlagSource = Omit<FlagItem, "done" | "hint"> & { readonly hint?: string };
@@ -203,7 +211,7 @@ interface FlagRowSource {
 }
 
 function flagRow({ isSet, gate }: FlagRowSource, heading: RowHeading<FlagItemRow["id"]>, items: readonly FlagSource[]): FlagItemRow {
-  return playLogRow(heading, gate, items.map((item) => withHint({ ...item, done: isSet(item.flag) })));
+  return playLogRow(heading, gate, items.map((item) => withHint(gate, { ...item, done: isSet(item.flag) })));
 }
 
 function battleReportsRow(source: FlagRowSource): FlagItemRow {
@@ -227,10 +235,10 @@ function oddJobsRow(source: FlagRowSource): FlagItemRow {
 type HeldSource = Omit<HeldItem, "count" | "done" | "hint">;
 
 /** Inventory items, each with the count held; an item is done once it is held. */
-function heldItems(counts: ReadonlyMap<number, number>, items: readonly HeldSource[]): HeldItem[] {
+function heldItems(counts: ReadonlyMap<number, number>, gate: SpoilerGate, items: readonly HeldSource[]): HeldItem[] {
   return items.map((item) => {
     const count = counts.get(item.id) ?? 0;
-    return withHint({ ...item, count, done: count > 0 });
+    return withHint(gate, { ...item, count, done: count > 0 });
   });
 }
 
@@ -238,7 +246,7 @@ function heldItems(counts: ReadonlyMap<number, number>, items: readonly HeldSour
 // the number of distinct ones, and prints it unclamped next to the row count
 // (0x140b07e40). Mirror that: done is the summed quantity.
 function manuscriptsRow(counts: ReadonlyMap<number, number>, gate: SpoilerGate): HeldItemRow {
-  const items = heldItems(counts, MANUSCRIPTS.map(([id, name, owner, chapter]) => ({ id, name, note: owner, chapter })));
+  const items = heldItems(counts, gate, MANUSCRIPTS.map(([id, name, owner, chapter]) => ({ id, name, note: owner, chapter })));
   return { ...playLogRow({ id: "manuscripts", label: "Manuscripts Obtained" }, gate, items), done: items.reduce((sum, item) => sum + item.count, 0) };
 }
 
@@ -251,7 +259,7 @@ function musicDisc([id, title, chapter]: MusicDisc): HeldSource {
 }
 
 function musicDiscsRow(counts: ReadonlyMap<number, number>, gate: SpoilerGate): HeldItemRow {
-  return playLogRow({ id: "music-discs", label: "Music Discs Collected" }, gate, heldItems(counts, MUSIC_DISCS.map((disc) => musicDisc(disc))));
+  return playLogRow({ id: "music-discs", label: "Music Discs Collected" }, gate, heldItems(counts, gate, MUSIC_DISCS.map((disc) => musicDisc(disc))));
 }
 
 function weaponAbilitiesRow(source: FlagRowSource): FlagItemRow {

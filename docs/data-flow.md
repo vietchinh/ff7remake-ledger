@@ -98,7 +98,7 @@ flowchart TB
     fork --> inv["inventory rows (heldItems)<br/>manuscripts, music discs<br/>counts = inventoryCounts(save), read once for both<br/>done = count > 0"]
     fork --> enemies["enemy rows (enemyBookRow)<br/>intel collected (bit 0x01), assessed (bit 0x02)<br/>record = enemyRecord(save, index)<br/>+ battleLog(record), sorted by Intel number"]
     fork --> skills["enemy skills (enemySkillsRow)<br/>done = learnedSkillIds(save).has(id)"]
-    flags --> hint["withHint: add a cross-checked hint<br/>from ITEM_HINTS by item name"]
+    flags --> hint["withHint: add a cross-checked hint<br/>from ITEM_HINTS by item name,<br/>as far as the gate shows it (shownText)"]
     inv --> hint
     hint --> row["playLogRow(heading, gate, items)<br/>done/total/complete over every item;<br/>manuscripts replace done with the summed count<br/>items = shownItems(gate, items, {chapter, seen: done})<br/>related tab only with a shown item"]
     enemies --> row
@@ -254,7 +254,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     rr["renderReport(report) → Node[]"] --> none{"any character shown?"}
-    none -- no --> es["renderEmptyState()<br/>(the same note as before a save)"]
+    none -- no --> es["'Nothing here yet.'<br/>(not the no-save note, which names a later place)"]
     none -- yes --> sh["summaryHeader(report)<br/>'N of 9 dresses collected'<br/>+ tip or 'all obtained' (only when every character shows)"]
     none -- yes --> grid["grid of characterCard × shown characters [card]"]
     grid --> head["cardHeader: name, decidedBy"]

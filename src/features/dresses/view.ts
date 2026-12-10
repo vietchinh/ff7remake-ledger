@@ -128,9 +128,13 @@ function summaryHeader(report: DressReport): HTMLDivElement {
   ]);
 }
 
-/** The dresses; before any character shows, the same neutral note as without a save. */
+// Before any character shows (Chapters 1 and 2): a save is loaded, so not the
+// no-save note, and nothing that names a later chapter or place.
+const NOTHING_YET = { className: "text-base-content/70", text: "Nothing here yet." } as const;
+
+/** The dresses; before any character shows, a neutral line. */
 export function renderReport(report: DressReport): HTMLElement[] {
-  if (report.characters.length === 0) return renderEmptyState();
+  if (report.characters.length === 0) return [el("p", NOTHING_YET)];
   return [
     summaryHeader(report),
     el("div", { className: "grid gap-4 md:grid-cols-3" }, report.characters.map((character) => characterCard(character))),

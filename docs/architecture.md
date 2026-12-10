@@ -86,6 +86,7 @@ classDiagram
         +visibility(gate, chapter + seen) seen | missed | hidden
         +chapterShown(gate, chapter) boolean
         +shownItems(gate, items, gated) items
+        +shownText(gate, text) string
     }
 
     class playlog["features/playlog/"] {

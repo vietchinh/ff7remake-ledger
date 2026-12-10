@@ -4,6 +4,7 @@
 // the values the in-game Play Log screen rendered (2026-12-06 and 2026-12-08).
 
 import type { ChapterNumber } from "../../core/save-format.ts";
+import type { GatedText } from "../../core/spoiler-gate.ts";
 
 // Offsets only the Play Log reads; the shared ones are in core/save-format.ts.
 export const PLAYLOG_LAYOUT = Object.freeze({
@@ -52,7 +53,8 @@ export interface EnemySkill {
   readonly id: number;
   readonly name: string;
   readonly description: string;
-  readonly howToLearn: string;
+  /** Parts that name a later chapter show only with it. */
+  readonly howToLearn: GatedText;
   /** Where the enemy that teaches it is first met (Fextralife's chapter pages, RPG Site). */
   readonly chapter: ChapterNumber;
 }
@@ -61,7 +63,12 @@ export const ENEMY_SKILLS: readonly EnemySkill[] = Object.freeze([
     id: 1_728_964,
     name: "Self-Destruct",
     description: "Deal a large amount of damage to enemies in the surrounding area while incapacitating self. Costs 2 ATB.",
-    howToLearn: "Get hit by a Smogger's self-destruct (Chapter 14, or Chadley's combat simulator). Also Bomb in Corneo's Colosseum.",
+    howToLearn: [
+      { chapter: 8, text: "Get hit by a Smogger's self-destruct" },
+      { chapter: 14, text: " (Chapter 14, or Chadley's combat simulator)" },
+      { chapter: 8, text: "." },
+      { chapter: 14, text: " Also Bomb in Corneo's Colosseum." },
+    ],
     chapter: 8,
   },
   {
@@ -75,7 +82,11 @@ export const ENEMY_SKILLS: readonly EnemySkill[] = Object.freeze([
     id: 785_011,
     name: "Algid Aura",
     description: "Imbue with a magical aura that deals ice damage on contact.",
-    howToLearn: "Get hit by a Cerulean Drake's Icy Aura (Chapter 3 “Just Flew In from the Graveyard”, or Chapter 15).",
+    howToLearn: [
+      { chapter: 3, text: "Get hit by a Cerulean Drake's Icy Aura (Chapter 3 “Just Flew In from the Graveyard”" },
+      { chapter: 15, text: ", or Chapter 15" },
+      { chapter: 3, text: ")." },
+    ],
     chapter: 3,
   },
   {

@@ -42,7 +42,6 @@ test("a hidden character is not named anywhere, and the count stays the game's",
   // Early (Chapter 2) and a replay of Chapter 3 after the ending: Cloud and Aerith are hidden.
   for (const save of [makeSave(2, ALL_NINE), makeSave(3, ALL_NINE, true)]) {
     for (const scope of ["seen", "missed"] as const) {
-      // (The empty state before Chapter 3 is the page's own, the same as before a save.)
       assert.doesNotMatch(textOf(save, scope), /Cloud|Aerith|Chapter (8|9)/);
     }
   }
@@ -50,11 +49,12 @@ test("a hidden character is not named anywhere, and the count stays the game's",
   for (const scope of SPOILER_SCOPES) assert.match(textOf(makeSave(8, TWO), scope), /2 of 9 dresses collected/);
 });
 
-test("seen before Chapter 3: the neutral empty state, as before a save", () => {
+test("a save before Chapter 3: a neutral line, not the no-save note (which names a later place)", () => {
   for (const chapter of [1, 2] as const) {
-    assert.equal(textOf(makeSave(chapter, ALL_NINE), "seen"), renderedText(renderEmptyState()));
-    assert.equal(textOf(makeSave(chapter, []), "missed"), renderedText(renderEmptyState()));
+    assert.equal(textOf(makeSave(chapter, ALL_NINE), "seen"), "Nothing here yet.");
+    assert.equal(textOf(makeSave(chapter, []), "missed"), "Nothing here yet.");
   }
+  assert.match(renderedText(renderEmptyState()), /^Load a save to see which of the nine Wall Market dresses/);
 });
 
 test("seen lists owned dresses only; missed adds the unowned ones of shown characters; all lists all", () => {
