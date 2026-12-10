@@ -104,6 +104,8 @@ test("tiles: one per chapter of the report, in its order, at every scope, early,
   assert.deepEqual(mosaic(reportFor(EARLY)).tiles.map(chapterOf), [3]);
   assert.ok(mosaic(reportFor(MID, "missed")).tiles.map(chapterOf).every((n) => n <= 9));
   assert.deepEqual(mosaic(reportFor(REPLAY_CH3)).tiles.map(chapterOf), [3]);
+  // Cleared, but replaying Chapter 3: no Chapter 14 tile under "missed" either.
+  assert.deepEqual(mosaic(reportFor(REPLAY_CH3, "missed")).tiles.map(chapterOf), [1, 3]);
   assert.ok(mosaic(reportFor(EARLY, "all")).tiles.map(chapterOf).includes(14));
 });
 

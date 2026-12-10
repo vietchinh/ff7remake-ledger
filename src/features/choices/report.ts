@@ -10,9 +10,9 @@
 //      marked; under "all" every chapter.
 //   3. Nothing in the report hints that more exists: no totals, no
 //      placeholders. Empty categories and empty chapters are dropped.
-//   4. One exception: once the game is cleared, the Chapter 14 night visit and
-//      its replay planner show whenever missed content does ("missed", "all"),
-//      since the planner is for the very replays that lower the current chapter.
+//   4. No exceptions: the Chapter 14 night visit and its replay planner keep
+//      the chapter cap too, even after the ending, so a replay of an earlier
+//      chapter shows them only under "all".
 import type { ChapterNumber } from "../../core/save-format.ts";
 import { currentChapter, isGameCleared, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
 import { isShown, spoilerGate, type SpoilerGate } from "../../core/spoiler-gate.ts";
@@ -227,11 +227,6 @@ function groupByCategory(entries: readonly EntryReport[]): CategoryGroup[] {
     .filter((group) => group.entries.length > 0);
 }
 
-// Rule 4: after the ending, the planner's entry shows wherever missed content
-// does, whatever the current chapter ("seen" keeps its chapter cap).
-const plannerGate = (gate: SpoilerGate, gameCleared: boolean): SpoilerGate =>
-  (gameCleared && gate.scope !== "seen" ? spoilerGate(14, gate.scope) : gate);
-
 const EXTENTS = { seen: "seen", missed: "withMissed", all: "everything" } as const;
 
 interface ReportSource {
@@ -245,10 +240,9 @@ function reportFromFlags(isSet: FlagTest, { gate, current, fromSave }: ReportSou
   const gameCleared = isGameCleared(isSet);
   const explain = visitorExplanation(isSet, { fromSave, gameCleared });
   const entryReport = (entry: Entry, chapter: ChapterNumber): EntryReport[] => {
-    const explained = entry.kind === "choice" && entry.explain !== undefined;
-    const shown = gatedEntry(entry, chapter, { isSet, gate: explained ? plannerGate(gate, gameCleared) : gate });
+    const shown = gatedEntry(entry, chapter, { isSet, gate });
     if (!shown) return [];
-    return [explained ? { ...shown, explain } : shown];
+    return [entry.kind === "choice" && entry.explain !== undefined ? { ...shown, explain } : shown];
   };
   const chapterReport = (chapter: Chapter): ChapterReport => ({
     number: chapter.number,

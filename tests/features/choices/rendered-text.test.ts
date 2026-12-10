@@ -60,11 +60,11 @@ interface ScopeCase {
 }
 
 // No hint words; Wall Market only from Chapter 9 or after the ending; no later
-// chapter heading but Chapter 14's night visit under "missed" after the ending.
+// chapter heading, even after the ending.
 function assertSpoilerSafe(text: string, { chapter, cleared, scope }: ScopeCase): void {
   assertNone(text, NEVER);
   if (!cleared && chapter < 9) assertNone(text, BEFORE_CH9_CLEARED);
-  const later = CHAPTER_NUMBERS.filter((n) => n > chapter && !(cleared && scope === "missed" && n === 14)).join("|");
+  const later = CHAPTER_NUMBERS.filter((n) => n > chapter).join("|");
   if (later) assert.doesNotMatch(text, new RegExp(String.raw`^Chapter (${later})(?!\d)`, "m"), `${scope} Chapter ${String(chapter)}`);
 }
 

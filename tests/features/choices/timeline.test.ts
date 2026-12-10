@@ -62,8 +62,8 @@ test("after replays: now, the route record, the planner and the replay notes, in
   // The route record still says Aerith; Chapter 8 was replayed with 2 jobs, Chapter 10 being played again.
   const save = makeSave([PROGRESS_FLAGS.gameCleared, ...visitedUpTo(10), started(10), ...CH3_ALL_JOBS_CLEARED, 7203, 7208, 5926, 6241, 6246]);
   for (const layout of LAYOUTS) {
-    // Replaying Chapter 10 caps the chapters; "missed" still shows the planner (cleared game).
-    const t = text(reportFor(save, "missed"), layout);
+    // Replaying Chapter 10 caps the chapters, so only "all" shows the planner.
+    const t = text(reportFor(save, "all"), layout);
     assert.match(t, /If you play Chapter 14 now: Tifa/);
     assert.match(t, /The game's own route record still says Aerith\. It's refreshed as you play on/);
     assert.match(t, /Barret: Replay Chapter 3 and clear at most 2 of Tifa's odd jobs, then play Chapter 14\./);
@@ -76,7 +76,7 @@ test("after replays: now, the route record, the planner and the replay notes, in
 
 test("the route record agreeing with the rule is shown as a check", () => {
   const save = makeSave([PROGRESS_FLAGS.gameCleared, ...visitedUpTo(10), started(10), 7019, 7203, 7208, 5926, 6242, 6244]);
-  const t = text(reportFor(save, "missed"), "mosaic");
+  const t = text(reportFor(save, "all"), "mosaic");
   assert.match(t, /If you play Chapter 14 now: Barret/);
   assert.match(t, /The game's own route record agrees: Barret\./);
 });

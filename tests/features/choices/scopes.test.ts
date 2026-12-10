@@ -1,7 +1,7 @@
 // The Choices tab under each spoiler scope: "seen" (the default) shows only
 // seen entries of chapters up to the current one; "missed" adds the rest of
 // those chapters, marked; "all" lists every chapter. The cap holds after the
-// ending too, except for the Chapter 14 night visit and its replay planner.
+// ending too, for the Chapter 14 night visit and its replay planner as well.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildFullMap, type ChoiceReport } from "../../../src/features/choices/report.ts";
@@ -81,16 +81,20 @@ test("replay after the ending (Chapter 3): seen and missed stop at Chapter 3", (
   assert.ok(reportFor(REPLAY_CH3, "all").chapters.every((chapter) => chapter.seen));
 });
 
-test("planner exception: after the ending, missed (and all) also show the Chapter 14 night visit with its planner", () => {
-  const missed = reportFor(REPLAY_CH3, "missed");
-  assert.deepEqual(chapterNumbers(missed), [...CHAPTERS.map((c) => c.number).filter((n) => n <= 3), 14]);
-  const ch14 = missed.chapters.find((chapter) => chapter.number === 14);
-  assert.deepEqual(ch14?.categories.flatMap((group) => group.entries.map((entry) => entry.id)), ["ch14-night-visit"]);
-  const visit = asChoice(findEntry(missed, "ch14-night-visit"));
+test("no planner exception: cleared but replaying Chapter 3, seen and missed show nothing from Chapter 14", () => {
+  for (const scope of ["seen", "missed"] as const) {
+    const report = reportFor(REPLAY_CH3, scope);
+    assert.ok(chapterNumbers(report).every((n) => n <= 3), scope);
+    assert.equal(findEntry(report, "ch14-night-visit"), undefined, scope);
+    assert.ok(allEntries(report).every((entry) => entry.explain === undefined), scope);
+    const text = renderedText(renderReport(report));
+    assert.doesNotMatch(text, /Chapter 14|In Search of Hope|night|Plan a different visitor|How the game decides/i, scope);
+  }
+  // Only "all" shows it then, with the planner.
+  const visit = asChoice(findEntry(reportFor(REPLAY_CH3, "all"), "ch14-night-visit"));
   assert.equal(visit.explain?.chapterSelect, true);
   assert.equal(visit.explain.plans?.length, 3);
-  assert.ok(findEntry(reportFor(REPLAY_CH3, "all"), "ch14-night-visit"));
-  // Not before the ending: a first playthrough in Chapter 3 never names Chapter 14.
+  // Nor before the ending: a first playthrough in Chapter 3 never names Chapter 14.
   assert.ok(chapterNumbers(reportFor(CH3_OPEN_JOBS, "missed")).every((n) => n <= 3));
 });
 

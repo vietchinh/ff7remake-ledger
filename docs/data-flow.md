@@ -79,7 +79,7 @@ What each feature counts as seen, and what else it gates:
 
 | Tab | Seen | Item chapter | Also gated |
 |---|---|---|---|
-| Choices | a choice whose scene was played; an odd job or challenge once finished | its chapter | the night visit with its planner also shows under "missed" once the game is cleared |
+| Choices | a choice whose scene was played; an odd job or challenge once finished | its chapter | nothing else: the night visit and its planner keep the chapter cap too, even after the ending |
 | Play Log | a done item (an enemy once its intel is collected) | its first chapter (`data/*.ts`, `ENEMY_SKILLS`); odd jobs and hard chapters their own | each row keeps the game's `done/total`; the three dress rows (Chapters 3, 8, 9) and Chapter 14 Resolutions hide while their chapter is after the cap; the links to Outfits and Choices show only with a shown item |
 | Outfits | an owned dress | the character's chapter: Tifa 3, Aerith 8, Cloud 9 | a character hides entirely while that chapter is after the cap; "N of 9" stays the game's |
 
@@ -127,10 +127,7 @@ flowchart TB
     prog --> expl["visitorExplanation(isSet, {fromSave, gameCleared})<br/>(once per report, see section 5)"]
     expl --> each["for each chapter in CHAPTERS<br/>seen = gameCleared or chapter ≤ current<br/>(the view marks a chapter not seen 'Not reached')"]
     each --> entries["for each entry: gatedEntry(entry, chapter, {isSet, gate})"]
-    entries --> planner{"entry.explain<br/>(the night visit)?"}
-    planner -- "yes, game cleared,<br/>scope not 'seen'" --> lift["gate = spoilerGate(14, scope):<br/>the planner shows whatever the current chapter"]
-    planner -- no --> kind
-    lift --> kind{"entry.kind"}
+    entries --> kind{"entry.kind"}
     kind -- choice --> scene{"scenePlayed:<br/>any reachedWhen bit (default: any answer bit)<br/>and every requires bit set?"}
     scene -- no --> unseen["seen = false"]
     scene -- yes --> chosen["chosenAnswers: answers whose bits are set;<br/>fallback bits only if none are"]
@@ -156,7 +153,7 @@ flowchart TB
 
 What the rules guarantee:
 
-- Under "seen" and "missed", no chapter after the current one appears, even after the ending; the one exception is the night visit with its planner under "missed" once the game is cleared.
+- Under "seen" and "missed", no chapter after the current one appears, even after the ending, and with no exception: a cleared game replaying an earlier chapter shows the night visit and its planner only under "all".
 - Under "seen", only played scenes and finished odd jobs show. An odd job that was offered but not finished shows only under "missed" (with "Not finished" or "Missed").
 - No totals, counts of what's left or placeholders: an empty category or chapter is dropped, not shown empty.
 - A shown choice always lists every answer, with the player's marked; an entry the save doesn't have is never marked.

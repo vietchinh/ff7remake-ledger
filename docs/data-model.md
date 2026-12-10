@@ -557,20 +557,20 @@ Notes:
 - An entry's `seen` is the feature's half of the gate: a choice whose scene was played, or a task with `status: "done"`. The gate decides the rest: under "seen" only seen entries of chapters up to the current one; under "missed" also the unseen ones of those chapters; under "all" every entry. An entry the save doesn't have lists every answer with `chosen: false`; such a task gets `status: "notReached"`. An offered task that isn't finished keeps `status: "open"` or `"missed"` with `seen: false`.
 - A chapter's `seen` is `gameCleared` or `number ≤` the current chapter; only "all" (or the full map) can list a chapter with `seen: false`.
 - `extent` tells the view which note to show; the view never sees the scope.
-- Once the game is cleared, the entry with `explain` (the night visit) is gated with a cap of 14 under "missed" and "all", so the planner shows during Chapter Select replays of earlier chapters.
+- The entry with `explain` (the night visit) is gated like any other: under "seen" and "missed" it needs the current chapter to be 14 or later, also after the ending; during a Chapter Select replay of an earlier chapter only "all" shows it and its planner.
 - Every entry with `explain` in one report shares the same `Explanation` value, computed once per report.
 - `Step.min` / `max` are set for `kind: "jobs"` only. `who` is whose odd jobs to clear, or whom to check on first.
 
 ### Example (UML object diagram)
 
-The report for a synthetic save used in `tests/features/choices/timeline.test.ts`, under "missed": the game finished, Chapter 10 being replayed, all six Chapter 3 odd jobs cleared, two Chapter 8 odd jobs cleared, Tifa checked on first, the route record still on Aerith. Under "seen" the same save gives chapters `[3, 8, 10]` and no night visit (Chapter 14 is after the current chapter).
+The report for a synthetic save used in `tests/features/choices/timeline.test.ts`, under "all": the game finished, Chapter 10 being replayed, all six Chapter 3 odd jobs cleared, two Chapter 8 odd jobs cleared, Tifa checked on first, the route record still on Aerith. Under "seen" the same save gives chapters `[3, 8, 10]`, and under "missed" `[1, 3, 7, 8, 9, 10]`: no night visit (Chapter 14 is after the current chapter).
 
 ```mermaid
 classDiagram
     direction LR
     class report["report : ChoiceReport"] {
         fromSave = true
-        extent = "withMissed"
+        extent = "everything"
         gameCleared = true
         inProgressChapter = 10
         chapters = [1, 3, 7, 8, 9, 10, 14]
