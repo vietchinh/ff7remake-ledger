@@ -27,7 +27,9 @@ export const SAVE_LAYOUT = Object.freeze({
 });
 
 export const CHAPTER_COUNT = 18;
-export const CHAPTER_NUMBERS: readonly number[] = Object.freeze(Array.from({ length: CHAPTER_COUNT }, (_, index) => index + 1));
+/** One of the main story's 18 chapters. */
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
+export const CHAPTER_NUMBERS: readonly ChapterNumber[] = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] as const);
 
 // stfSeeChangeCloth_00.._08: one permanent flag per Wall Market dress,
 // interleaved by character column (Cloud 0, Tifa 1, Aerith 2) across three

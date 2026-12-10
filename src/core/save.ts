@@ -1,6 +1,6 @@
 // Pure functions over a slot save's bytes: validation, story flags and where
 // the save is in the story. Every feature reads the save through these.
-import { CHAPTER_COUNT, CHAPTER_NUMBERS, PROGRESS_FLAGS, SAVE_LAYOUT, SEEN_DRESS_FIRST_FLAG } from "./save-format.ts";
+import { CHAPTER_NUMBERS, PROGRESS_FLAGS, SAVE_LAYOUT, SEEN_DRESS_FIRST_FLAG, type ChapterNumber } from "./save-format.ts";
 
 /** A file that is not a readable slot save; its message is shown as is. */
 export class SaveFormatError extends Error {}
@@ -52,8 +52,11 @@ export const storyFlags = (save: SlotSave): FlagTest => (flag) =>
 /** The "seen this dress" flag of a character column (0-2) and dress slot (0-2). */
 export const seenDressFlag = (column: number, slot: number): number => SEEN_DRESS_FIRST_FLAG + 3 * slot + column;
 
-/** The chapter whose "chapter started" flag is set (right during Chapter Select replays too), or null. */
-export const startedChapter = (isSet: FlagTest): number | null =>
+/**
+ * The chapter whose "chapter started" flag is set (right during Chapter Select
+ * replays too), or null. Features use currentChapter, which adds the fallback.
+ */
+export const startedChapter = (isSet: FlagTest): ChapterNumber | null =>
   CHAPTER_NUMBERS.find((n) => isSet(PROGRESS_FLAGS.chapterStartedFirst + n - 1)) ?? null;
 
 /** Permanent once the ending has been seen. */
@@ -72,11 +75,13 @@ export function isIntermissionSave(save: SlotSave): boolean {
 
 /**
  * The chapter being played: its "chapter started" flag, else the area byte;
- * null when neither is a main-game chapter.
+ * null when neither is a main-game chapter. The one definition of the current
+ * chapter: the page's chapter badge and the spoiler gate's chapter cap both use
+ * it, also after the ending (a Chapter Select replay of Chapter 3 is Chapter 3).
  */
-export function currentChapter(save: SlotSave): number | null {
+export function currentChapter(save: SlotSave): ChapterNumber | null {
   const fromByte = areaByte(save) + 1;
-  return startedChapter(storyFlags(save)) ?? (fromByte <= CHAPTER_COUNT ? fromByte : null);
+  return startedChapter(storyFlags(save)) ?? CHAPTER_NUMBERS.find((n) => n === fromByte) ?? null;
 }
 
 /** "Chapter 10", "INTERmission", or null when the save is in neither. */
