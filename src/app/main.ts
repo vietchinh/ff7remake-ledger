@@ -3,6 +3,34 @@ import { describeFile, SAVED_TIME_FORMAT, type FileInfo } from "./file-info.ts";
 import { chapterLabel, readErrorMessage, requireSlotSave, type SlotSave } from "../core/save.ts";
 import type { Layout } from "../features/choices/view.ts";
 import { renderTab, saveSummary, tabFromHash, type Settings } from "./tabs.ts";
+import { parseThemeChoice, readStoredTheme, resolveTheme, storeTheme, themeAttribute, type ThemeChoice, type ThemeName, type ThemeStorage } from "./theme.ts";
+
+// The saved theme goes on first, before any other work, so a page set to Light
+// or Dark flashes the system theme as briefly as possible. (The CSP allows no
+// inline script in <head>, which could apply it before the first paint.)
+const themeStorage = pageStorage();
+const theme = resolveTheme(readStoredTheme(themeStorage), matchMedia("(prefers-color-scheme: dark)").matches);
+setThemeAttribute(theme.attribute);
+
+// Where storage is blocked, even reading localStorage throws; the choice then lasts this visit only.
+function pageStorage(): ThemeStorage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function setThemeAttribute(attribute: ThemeName | null): void {
+  const root = document.documentElement;
+  if (attribute) root.dataset["theme"] = attribute;
+  else delete root.dataset["theme"];
+}
+
+function chooseTheme(choice: ThemeChoice): void {
+  setThemeAttribute(themeAttribute(choice));
+  storeTheme(themeStorage, choice);
+}
 
 interface LoadedSave {
   readonly save: SlotSave;
@@ -28,6 +56,7 @@ const ui = {
   layoutRadios: [...document.querySelectorAll<HTMLInputElement>('input[name="layout"]')],
   showAll: pageElement("show-all", HTMLInputElement),
   results: pageElement("results", HTMLElement),
+  themeRadios: [...document.querySelectorAll<HTMLInputElement>('input[name="theme"]')],
 };
 
 const asLayout = (value: string | undefined): Layout => (value === "timeline" ? "timeline" : "dropdowns");
@@ -111,6 +140,14 @@ function wireDropZone(): void {
   ui.dropZone.addEventListener("drop", (event) => { openFile(event.dataTransfer?.files[0]); });
 }
 
+function wireThemeSwitch(): void {
+  for (const radio of ui.themeRadios) {
+    radio.checked = radio.value === theme.choice;
+    radio.addEventListener("change", () => { chooseTheme(parseThemeChoice(radio.value)); });
+  }
+}
+
+wireThemeSwitch();
 wireDropZone();
 addEventListener("hashchange", () => { render(); });
 ui.showAll.addEventListener("change", () => { render(); });

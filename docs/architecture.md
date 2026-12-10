@@ -29,6 +29,8 @@ classDiagram
         -render(focus) void : summary, tabs, content
         -handleFile(file) Promise~void~
         -wireDropZone() void
+        -setThemeAttribute(name) void : html data-theme
+        -chooseTheme(choice) void : attribute + storage
     }
 
     class tabs_ts["app/tabs.ts"] {
@@ -44,6 +46,15 @@ classDiagram
         <<pure>>
         +FileInfo, SAVED_TIME_FORMAT
         +describeFile(file, dateFormat) FileInfo
+    }
+
+    class theme_ts["app/theme.ts"] {
+        <<pure · storage passed in>>
+        +ThemeChoice, ThemeName
+        +resolveTheme(stored, prefersDark) ResolvedTheme
+        +themeAttribute(choice) ThemeName or null
+        +readStoredTheme(storage) string or null
+        +storeTheme(storage, choice) boolean
     }
 
     class core["core/"] {
@@ -87,6 +98,7 @@ classDiagram
     index_html ..> app_css : stylesheet
     main_ts ..> tabs_ts : renderTab, saveSummary, tabFromHash
     main_ts ..> file_info : describeFile
+    main_ts ..> theme_ts : resolveTheme, storeTheme
     main_ts ..> core : requireSlotSave, chapterLabel
     tabs_ts ..> playlog
     tabs_ts ..> choices
@@ -103,9 +115,9 @@ The features never import each other or `app/`; what two features read (the dres
 | Module | May | Must not |
 |---|---|---|
 | `core/save-format.ts`, each feature's `catalogue.ts` and `data/` | export frozen constants (the Choices rule tests are tiny pure functions) | read bytes or touch the page |
-| `core/save.ts`, each feature's `report.ts`, `choices/planner.ts`, `app/file-info.ts` | read bytes, flags or file metadata and return new plain values | touch `document`, `window`, time, or the file API |
+| `core/save.ts`, each feature's `report.ts`, `choices/planner.ts`, `app/file-info.ts`, `app/theme.ts` | read bytes, flags or file metadata and return new plain values | touch `document`, `window`, time, or the file API |
 | `core/dom.ts`, each feature's `view.ts`, `app/tabs.ts` | create detached nodes with `document.createElement` | read or change the live page, or parse bytes |
-| `app/main.ts` | handle events, read files, follow the hash, put nodes into the page, format dates | contain spoiler, save-format or rendering rules |
+| `app/main.ts` | handle events, read files, follow the hash, put nodes into the page, format dates, set `<html data-theme>` and hand `localStorage` to `theme.ts` | contain spoiler, save-format or rendering rules |
 
 `main.ts` validates a file once, when it is loaded (`requireSlotSave`), before it replaces what is shown, and keeps the proven `SlotSave` in memory for every tab. The report functions take that `SlotSave` (the branded type is the proof), so they never re-check the bytes and never throw a format error.
 

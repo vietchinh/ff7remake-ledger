@@ -28,6 +28,12 @@ test("display controls are labelled: view options with visible text, spoiler swi
   assert.match(visibleText, /Show chapters ahead of you too/);
 });
 
+test("theme switch: one labelled radio group, System (the default), Light, Dark", () => {
+  assert.match(html, /role="radiogroup" aria-label="Theme"/);
+  const options = Array.from(html.matchAll(/name="theme" value="(\w+)"( checked)?>[\s\S]*?<span class="sr-only">([^<]+)<\/span>/g), (match) => `${match[1] ?? ""}=${match[3] ?? ""}${match[2] ? " (checked)" : ""}`);
+  assert.deepEqual(options, ["system=System (checked)", "light=Light", "dark=Dark"]);
+});
+
 test("CSP stays strict: no inline styles or scripts, no outside fonts or connections", () => {
   assert.match(html, /default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src data:; font-src 'none'/);
   assert.doesNotMatch(html, /\sstyle="/);
