@@ -26,7 +26,7 @@ The diagrams are [Mermaid](https://mermaid.js.org/), which GitHub renders inline
 |---|---|
 | dress / Outfits | The same thing. The tab and its route are "Outfits" (`#/outfits`) so the tab name gives nothing away; the folder `features/dresses/`, its types and the report text say "dress". |
 | current chapter | The chapter being played: its chapter-started flag (800 + n − 1), else the area byte. One definition, `currentChapter` in core, also after the ending (a Chapter Select replay of Chapter 3 is Chapter 3). |
-| spoiler scope / gate | The reader's "Show" level, `SpoilerScope = "seen" \| "missed" \| "all"`. `app/tabs.ts` turns it and the current chapter into a `SpoilerGate` once per render; `visibility(gate, {chapter, seen})` says whether an item shows as seen, as missed, or not at all. Views never see the scope. |
+| spoiler scope / gate | The reader's "Show" level, `SpoilerScope = "seen" \| "missed" \| "all"`. `app/tabs.ts` turns it and the current chapter into a `SpoilerGate` once per render; `isShown(gate, {chapter, seen})` says whether an item shows; a shown item that isn't seen is marked as missed. Views never see the scope. |
 | seen / missed | What each feature decides for its items: a choice whose scene was played, a finished odd job, a done Play Log item (an enemy once its intel is collected), an owned dress. Missed is not seen, in a chapter the gate shows; only "missed" and "all" show it, marked. |
 | first chapter | Where a Play Log item first appears (`ItemChapter`: a chapter number, or `"intermission"` / `"unknown"`, which only "all" shows). |
 | row / item | Play Log: a row is one line of the in-game Play Log (`done/total`); its items are what it counts. |
@@ -42,12 +42,12 @@ flowchart LR
     main -- "Uint8Array" --> core["core/save.ts<br/>requireSlotSave<br/>(size, RESD, version 7)"]
     core -- "SlotSave" --> main
     main -- "tab, save, settings" --> tabs["app/tabs.ts<br/>renderTab (route table)<br/>builds the spoiler gate"]
-    tabs -- "currentChapter, scope" --> gate["core/spoiler-gate.ts<br/>spoilerGate · visibility"]
+    tabs -- "currentChapter, scope" --> gate["core/spoiler-gate.ts<br/>spoilerGate · isShown"]
     tabs -- "save, gate" --> pl["features/playlog<br/>report → view"]
     tabs -- "save, gate" --> ch["features/choices<br/>report → view"]
     tabs -- "save, gate" --> dr["features/dresses<br/>report → view"]
     pl & ch & dr -. "story flags, dress flags" .-> core
-    pl & ch & dr -. "visibility(gate, item)" .-> gate
+    pl & ch & dr -. "isShown(gate, item)" .-> gate
     tabs -- "Node[]" --> main
     main --> page["results section in index.html"]
 ```

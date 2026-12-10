@@ -36,7 +36,7 @@ sequenceDiagram
         Main->>Tabs: renderTab(tabFromHash(location.hash), save, settings)
         Tabs->>Core: gate = spoilerGate(currentChapter(save), settings.spoilerScope)
         Tabs->>Feature: TAB_CONTENT[tab]: build…Report(save, gate) then renderReport(report)
-        Feature->>Core: visibility(gate, {chapter, seen}) per item
+        Feature->>Core: isShown(gate, {chapter, seen}) per item
         Feature-->>Tabs: Node[] (detached)
         Tabs-->>Main: Node[]
         Main->>Page: results.replaceChildren(nodes), focus()
@@ -63,17 +63,15 @@ The bytes live only in `loaded`, in memory. The CSP (`connect-src 'none'`) means
 
 ```mermaid
 flowchart TB
-    build(["spoilerGate(currentChapter(save) or null, scope)<br/>→ {scope, lastChapter}"]) --> item(["visibility(gate, {chapter, seen})"])
+    build(["spoilerGate(currentChapter(save) or null, scope)<br/>→ {scope, lastChapter}"]) --> item(["isShown(gate, {chapter, seen})"])
     item --> all{"scope = 'all'?"}
-    all -- yes --> s1{"seen?"}
+    all -- yes --> shown(["true: shown<br/>(marked as missed when not seen)"])
     all -- no --> cap{"chapter is a number<br/>and ≤ lastChapter?<br/>('intermission', 'unknown' and<br/>no current chapter: never)"}
-    cap -- no --> hidden(["'hidden'"])
+    cap -- no --> hidden(["false: hidden"])
     cap -- yes --> s2{"seen?"}
-    s1 -- yes --> seen(["'seen'"])
-    s1 -- no --> missed(["'missed' (marked)"])
-    s2 -- yes --> seen
+    s2 -- yes --> shown
     s2 -- no --> scope{"scope = 'missed'?"}
-    scope -- yes --> missed
+    scope -- yes --> shown
     scope -- no --> hidden
 ```
 
@@ -144,9 +142,9 @@ flowchart TB
     offered -- yes --> status["status: done (doneWhen) / missed (missedWhen) / open<br/>seen = (status is done)"]
     seenChoice --> vis
     status --> vis
-    unseen --> vis{"visibility(gate, {chapter, seen})"}
-    vis -- hidden --> dropE(["entry left out (null)"])
-    vis -- "seen or missed" --> shown["the evaluated entry, or unplayedEntry:<br/>every answer, none marked (task status notReached)"]
+    unseen --> vis{"isShown(gate, {chapter, seen})"}
+    vis -- no --> dropE(["entry left out (null)"])
+    vis -- yes --> shown["the evaluated entry, or unplayedEntry:<br/>every answer, none marked (task status notReached)"]
     shown --> attach{"entry.explain?"}
     attach -- yes --> withExpl["add the report's explanation"]
     attach -- no --> group
@@ -216,7 +214,7 @@ flowchart TB
     out -- null --> und["upcoming = 'undecided'"]
     out -- "owned" --> own["upcoming = 'owned'"]
     out -- "not owned" --> new["upcoming = 'new'"]
-    owned --> shownSlots["shownSlots = slots where<br/>visibility(gate, {chapter: character.chapter, seen: owned}) ≠ hidden"]
+    owned --> shownSlots["shownSlots = shownItems(gate, slots,<br/>{chapter: character.chapter, seen: owned})"]
     shownSlots --> rep
     inchapter --> rep
     und --> rep

@@ -15,7 +15,7 @@
 //      since the planner is for the very replays that lower the current chapter.
 import type { ChapterNumber } from "../../core/save-format.ts";
 import { currentChapter, isGameCleared, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
-import { spoilerGate, visibility, type SpoilerGate } from "../../core/spoiler-gate.ts";
+import { isShown, spoilerGate, type SpoilerGate } from "../../core/spoiler-gate.ts";
 import {
   CATEGORIES,
   CHAPTER_14_VISITOR,
@@ -216,8 +216,8 @@ function unplayedEntry(entry: Entry): EntryReport {
 // The entry as the save has it, or unmarked; null when the gate hides it.
 function gatedEntry(entry: Entry, chapter: ChapterNumber, { isSet, gate }: { readonly isSet: FlagTest; readonly gate: SpoilerGate }): EntryReport | null {
   const evaluated = evaluateEntry(entry, isSet);
-  const hidden = visibility(gate, { chapter, seen: evaluated?.seen ?? false }) === "hidden";
-  return hidden ? null : (evaluated ?? unplayedEntry(entry));
+  const shown = isShown(gate, { chapter, seen: evaluated?.seen ?? false });
+  return shown ? (evaluated ?? unplayedEntry(entry)) : null;
 }
 
 function groupByCategory(entries: readonly EntryReport[]): CategoryGroup[] {

@@ -83,7 +83,7 @@ classDiagram
         +SpoilerGate : scope, lastChapter
         +ItemChapter : ChapterNumber | "intermission" | "unknown"
         +spoilerGate(currentChapter, scope) SpoilerGate
-        +visibility(gate, chapter + seen) seen | missed | hidden
+        +isShown(gate, chapter + seen) boolean
         +chapterShown(gate, chapter) boolean
         +shownItems(gate, items, gated) items
         +shownText(gate, text) string
@@ -131,9 +131,9 @@ classDiagram
     playlog ..> core
     choices ..> core
     dresses ..> core
-    playlog ..> gate : visibility
-    choices ..> gate : visibility
-    dresses ..> gate : visibility
+    playlog ..> gate : shownItems
+    choices ..> gate : isShown
+    dresses ..> gate : shownItems
 ```
 
 The features never import each other or `app/`; what two features read (the dress flags, the current chapter, the spoiler gate) lives in `core/`. The spoiler gate is built in one place, `renderTab`, once per render, from `currentChapter(save)` and the reader's scope, and passed to every report builder as a value; each report decides only which of its items count as seen. Views get only report data: they never see the scope or the save. The Play Log links to the other tabs with plain `href`s (`#/outfits`, `#/choices`), which `tabFromHash` turns into a tab. Adding a tab means one entry in `TAB_CONTENT` and one link in `index.html`'s nav (the labels stay in the HTML, so the nav works before the script runs).

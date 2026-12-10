@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS, type ChapterNumber } from "../../src/core/save-format.ts";
 import { currentChapter, requireSlotSave } from "../../src/core/save.ts";
-import { chapterShown, shownItems, spoilerGate, visibility, type ItemChapter, type SpoilerScope } from "../../src/core/spoiler-gate.ts";
+import { chapterShown, isShown, shownItems, shownText, spoilerGate, type ItemChapter, type SpoilerScope } from "../../src/core/spoiler-gate.ts";
 import { makeSlotSave } from "../fixtures/slot-save.ts";
 
 const STARTED_3 = PROGRESS_FLAGS.chapterStartedFirst + 2;
@@ -23,21 +23,15 @@ test("the cap is the current chapter: a Chapter Select replay after the ending i
 });
 
 const ITEMS: readonly ItemChapter[] = [2, 3, 4, 18, "intermission", "unknown"];
-const row = (scope: SpoilerScope, cap: ChapterNumber | null, seen: boolean): string[] =>
-  ITEMS.map((chapter) => visibility(spoilerGate(cap, scope), { chapter, seen }));
+// One character per item of ITEMS: "+" shown, "-" hidden.
+const row = (scope: SpoilerScope, cap: ChapterNumber | null, seen: boolean): string =>
+  ITEMS.map((chapter) => (isShown(spoilerGate(cap, scope), { chapter, seen }) ? "+" : "-")).join("");
 
-test("visibility: 3 scopes × each kind of save × seen or not", () => {
-  const expected: Readonly<Record<string, Readonly<Record<SpoilerScope, readonly [string[], string[]]>>>> = {
-    capped: {
-      seen: [["seen", "seen", "hidden", "hidden", "hidden", "hidden"], ["hidden", "hidden", "hidden", "hidden", "hidden", "hidden"]],
-      missed: [["seen", "seen", "hidden", "hidden", "hidden", "hidden"], ["missed", "missed", "hidden", "hidden", "hidden", "hidden"]],
-      all: [["seen", "seen", "seen", "seen", "seen", "seen"], ["missed", "missed", "missed", "missed", "missed", "missed"]],
-    },
-    none: {
-      seen: [Array.from({ length: 6 }, () => "hidden"), Array.from({ length: 6 }, () => "hidden")],
-      missed: [Array.from({ length: 6 }, () => "hidden"), Array.from({ length: 6 }, () => "hidden")],
-      all: [Array.from({ length: 6 }, () => "seen"), Array.from({ length: 6 }, () => "missed")],
-    },
+test("isShown: 3 scopes × each kind of save × seen or not", () => {
+  // [seen items, unseen items] per scope, for a save with a current chapter (3) and one without.
+  const expected: Readonly<Record<string, Readonly<Record<SpoilerScope, readonly [string, string]>>>> = {
+    capped: { seen: ["++----", "------"], missed: ["++----", "++----"], all: ["++++++", "++++++"] },
+    none: { seen: ["------", "------"], missed: ["------", "------"], all: ["++++++", "++++++"] },
   };
   for (const [name, cap] of Object.entries(SAVES)) {
     const table = expected[cap === null ? "none" : "capped"];
@@ -60,4 +54,12 @@ test("shownItems keeps order and drops what the gate hides", () => {
   assert.deepEqual(shownItems(spoilerGate(3, "seen"), items, gated), [items[1]]);
   assert.deepEqual(shownItems(spoilerGate(3, "missed"), items, gated), [items[0], items[1]]);
   assert.deepEqual(shownItems(spoilerGate(3, "all"), items, gated), items);
+});
+
+test("shownText keeps the parts of shown chapters, in order; a plain string is shown whole", () => {
+  const text = [{ chapter: 3, text: "Ch3 spot" }, { chapter: 15, text: ", or Ch15" }, { chapter: 3, text: "." }] as const;
+  assert.equal(shownText(spoilerGate(3, "missed"), text), "Ch3 spot.");
+  assert.equal(shownText(spoilerGate(14, "seen"), text), "Ch3 spot.");
+  assert.equal(shownText(spoilerGate(3, "all"), text), "Ch3 spot, or Ch15.");
+  assert.equal(shownText(spoilerGate(null, "seen"), "plain"), "plain");
 });

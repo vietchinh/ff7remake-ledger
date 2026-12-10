@@ -6,7 +6,7 @@
 // before that); within it, the gate decides which dresses show. The owned
 // total is the game's, over all nine dresses.
 import { seenDressFlag, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
-import { chapterShown, visibility, type SpoilerGate } from "../../core/spoiler-gate.ts";
+import { chapterShown, shownItems, type SpoilerGate } from "../../core/spoiler-gate.ts";
 import { CHARACTERS, DRESS_SLOTS } from "./catalogue.ts";
 import type { Character, DressSlot, PerSlot } from "./catalogue.ts";
 
@@ -53,7 +53,7 @@ function characterReport(isSet: FlagTest, gate: SpoilerGate, character: Characte
     ...character,
     owned,
     ownedCount: owned.filter(Boolean).length,
-    shownSlots: DRESS_SLOTS.filter((slot) => visibility(gate, { chapter: character.chapter, seen: owned[slot] }) !== "hidden"),
+    shownSlots: shownItems(gate, DRESS_SLOTS, (slot) => ({ chapter: character.chapter, seen: owned[slot] })),
     upcomingSlot,
     upcoming: character.choiceFlags ? upcomingOutcome(owned, upcomingSlot) : "in-chapter",
   };

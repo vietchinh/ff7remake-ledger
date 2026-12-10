@@ -92,13 +92,6 @@ classDiagram
         text : string
     }
 
-    class Visibility {
-        <<enumeration · visibility(gate, item)>>
-        seen
-        missed
-        hidden
-    }
-
     SaveLayout ..> SlotSave : checked by requireSlotSave()
     SlotSave ..> FlagTest : storyFlags()
     ProgressFlags ..> FlagTest : isGameCleared()
@@ -106,11 +99,11 @@ classDiagram
     ChapterNumber ..> SpoilerGate : lastChapter
     SpoilerGate --> SpoilerScope
     GatedItem --> ItemChapter
-    SpoilerGate ..> Visibility : visibility(gate, GatedItem)
+    SpoilerGate ..> GatedItem : isShown(gate, item)
     SpoilerGate ..> ChapterText : shownText(gate, text)
 ```
 
-`currentChapter(save)` is the one definition of the chapter being played (flag 800 + *n* − 1, else the area byte): the chapter badge and the gate's cap both use it, also after the ending. `app/tabs.ts` builds one `SpoilerGate` per render from it and the reader's `SpoilerScope`; `lastChapter` is ignored under `"all"`. `visibility` returns `"seen"` for a seen item within the cap, `"missed"` for an unseen one within the cap under `"missed"` (or any unseen one under `"all"`), and `"hidden"` otherwise; `"intermission"` and `"unknown"` items and saves with no current chapter show only under `"all"`. A hint that names a chapter after its item's own ("…, or Chapter 15") is a `GatedText`: chapter parts, of which `shownText` keeps those the gate shows, joined (under `"all"`, the whole hint).
+`currentChapter(save)` is the one definition of the chapter being played (flag 800 + *n* − 1, else the area byte): the chapter badge and the gate's cap both use it, also after the ending. `app/tabs.ts` builds one `SpoilerGate` per render from it and the reader's `SpoilerScope`; `lastChapter` is ignored under `"all"`. `isShown` is true for a seen item within the cap, for an unseen one within the cap under `"missed"`, and for any item under `"all"`; a shown item that isn't seen is the one the views mark as missed. `"intermission"` and `"unknown"` items and saves with no current chapter show only under `"all"`. A hint that names a chapter after its item's own ("…, or Chapter 15") is a `GatedText`: chapter parts, of which `shownText` keeps those the gate shows, joined (under `"all"`, the whole hint).
 
 `FileInfo` is built in `app/main.ts`, the only place that formats dates (`describeFile(file, dateFormat)`), so the views stay independent of the clock and locale. The page shell shows it, with `chapterLabel(save)`, once above the tabs.
 

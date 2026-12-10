@@ -2,8 +2,9 @@
 // The reader picks a scope; the app builds a gate from it and the save's
 // current chapter once per render, and each feature asks it about its items.
 // The feature decides whether an item is *seen* (a scene played, a job
-// finished, an item done, a dress owned); the gate decides whether it is shown,
-// and how. Pure: no save, DOM or storage in here.
+// finished, an item done, a dress owned); the gate decides whether it is
+// shown. A shown item that is not seen is missed, and the views mark it. Pure:
+// no save, DOM or storage in here.
 import type { ChapterNumber } from "./save-format.ts";
 
 /**
@@ -37,9 +38,6 @@ export interface GatedItem {
   readonly seen: boolean;
 }
 
-/** Shown as seen, shown as missed (marked), or not shown at all. */
-export type Visibility = "seen" | "missed" | "hidden";
-
 /** The gate for a save's current chapter (null: none, or no save) and the reader's scope. */
 export const spoilerGate = (currentChapter: ChapterNumber | null, scope: SpoilerScope): SpoilerGate =>
   ({ scope, lastChapter: currentChapter });
@@ -50,12 +48,9 @@ export function chapterShown(gate: SpoilerGate, chapter: ItemChapter): boolean {
   return gate.scope === "all" || withinCap;
 }
 
-/** How one item shows under the gate. */
-export function visibility(gate: SpoilerGate, { chapter, seen }: GatedItem): Visibility {
-  if (!chapterShown(gate, chapter)) return "hidden";
-  if (seen) return "seen";
-  return gate.scope === "seen" ? "hidden" : "missed";
-}
+/** Whether one item shows: within the cap, and seen unless the scope adds what was missed. */
+export const isShown = (gate: SpoilerGate, { chapter, seen }: GatedItem): boolean =>
+  chapterShown(gate, chapter) && (seen || gate.scope !== "seen");
 
 /** A piece of text that names a chapter's content ("or Chapter 15"), shown only with that chapter. */
 export interface ChapterText {
@@ -72,4 +67,4 @@ export const shownText = (gate: SpoilerGate, text: GatedText): string =>
 
 /** The items the gate shows, in order. */
 export const shownItems = <Item>(gate: SpoilerGate, items: readonly Item[], gated: (item: Item) => GatedItem): Item[] =>
-  items.filter((item) => visibility(gate, gated(item)) !== "hidden");
+  items.filter((item) => isShown(gate, gated(item)));
