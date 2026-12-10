@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
 import type { FlagTest } from "../../../src/core/save.ts";
-import { buildChoiceReport, evaluateEntry, progress, type ChoiceReport, type ChoiceEntryReport } from "../../../src/features/choices/report.ts";
+import { evaluateEntry, type ChoiceReport, type ChoiceEntryReport } from "../../../src/features/choices/report.ts";
 import { CATEGORIES, CHAPTERS, type Flag } from "../../../src/features/choices/catalogue.ts";
 import {
   ALL_CATALOGUE_FLAGS,
@@ -15,11 +15,11 @@ import {
   CH3_ALL_JOBS_CLEARED,
   defined,
   findEntry,
-  flagsOf,
   makeSave,
   started,
   visited,
   visitedUpTo,
+  reportFor,
 } from "./save-fixtures.ts";
 
 const chapterNumbers = (report: ChoiceReport): number[] => report.chapters.map((chapter) => chapter.number);
@@ -29,31 +29,28 @@ const choiceIn = (report: ChoiceReport, id: string): ChoiceEntryReport => asChoi
 const evaluateChoice = (id: string, isSet: FlagTest): ChoiceEntryReport => asChoice(evaluateEntry(catalogueEntry(id), isSet));
 const statusOf = (id: string, isSet: FlagTest) => asTask(evaluateEntry(catalogueEntry(id), isSet)).status;
 
-test("a chapter is reached when its Visited flag is set, or after the ending", () => {
-  assert.deepEqual(progress(flagsOf(makeSave([...visitedUpTo(3), started(3)]))).reached, [1, 2, 3]);
-  assert.equal(progress(flagsOf(makeSave([started(3)]))).current, 3);
-  assert.equal(progress(flagsOf(makeSave([PROGRESS_FLAGS.gameCleared]))).reached.length, 18);
-});
-
-test("unreached chapters are absent even when their flags are set", () => {
-  // A Chapter 3 save whose bitfield also holds later chapters' flags.
-  const report = buildChoiceReport(makeSave([...visitedUpTo(3), ...ALL_CATALOGUE_FLAGS]));
-  assert.deepEqual(chapterNumbers(report), [3]);
+test("the chapter cap is the current chapter, even after the ending (a Chapter Select replay)", () => {
+  // A save in Chapter 3 whose bitfield also holds later chapters' flags.
+  assert.deepEqual(chapterNumbers(reportFor(makeSave([...visitedUpTo(3), started(3), ...ALL_CATALOGUE_FLAGS]))), [3]);
+  const replay = makeSave([PROGRESS_FLAGS.gameCleared, started(3), ...ALL_CATALOGUE_FLAGS]);
+  assert.deepEqual(chapterNumbers(reportFor(replay)), [3]);
+  // Without a chapter-started flag the area byte (0 here: Chapter 1) is the fallback.
+  assert.deepEqual(chapterNumbers(reportFor(makeSave([PROGRESS_FLAGS.gameCleared, ...ALL_CATALOGUE_FLAGS]))), []);
 });
 
 test("a fresh save shows nothing and gives no hint of what exists", () => {
-  const report = buildChoiceReport(makeSave([visited(1), started(1)]));
+  const report = reportFor(makeSave([visited(1), started(1)]));
   assert.deepEqual(report.chapters, []);
   assert.equal(/\d+ (more|left|remaining)|total/i.exec(JSON.stringify(report)), null);
 });
 
-test("inside a reached chapter, unreached choices are absent", () => {
-  const report = buildChoiceReport(makeSave([...visitedUpTo(9), 7005, 7024]));
+test("inside a shown chapter, choices whose scene wasn't played are absent", () => {
+  const report = reportFor(makeSave([...visitedUpTo(9), started(9), 7005, 7024]));
   assert.deepEqual(entryIds(report), ["ch3-chadleys-report"]);
 });
 
 test("a reached choice lists every answer and marks the player's", () => {
-  const report = buildChoiceReport(makeSave([...visitedUpTo(4), ...CH3_ALL_JOBS_CLEARED, 7063]));
+  const report = reportFor(makeSave([...visitedUpTo(4), started(4), ...CH3_ALL_JOBS_CLEARED, 7063]));
   const choice = choiceIn(report, "ch3-tifa-outfit");
   assert.deepEqual(choice.answers.map((a) => a.label), ["Something refined", "Something… sporty?", "Something exotic?"]);
   assert.deepEqual(marks(choice), [false, true, false]);
@@ -64,22 +61,24 @@ test("multi-answer entries can mark several answers", () => {
   assert.deepEqual(marks(seen), [true, false, true]);
 });
 
-test("odd jobs appear once offered, with done / missed / open status", () => {
+test("odd jobs: offered ones have a done / missed / open status, seen only once done", () => {
   const id = "ch8-paying-respects";
   assert.equal(evaluateEntry(catalogueEntry(id), () => false), null);
   assert.equal(statusOf(id, (f) => f === 7225), "open");
   assert.equal(statusOf(id, (f) => f === 7225 || f === 7229), "missed");
   assert.equal(statusOf(id, (f) => f === 7225 || f === 7228), "done");
+  const seenOf = (isSet: FlagTest): boolean => defined(evaluateEntry(catalogueEntry(id), isSet), id).seen;
+  assert.deepEqual([seenOf((f) => f === 7225), seenOf((f) => f === 7225 || f === 7229), seenOf((f) => f === 7225 || f === 7228)], [false, false, true]);
 });
 
 test("empty categories are dropped, and categories keep catalogue order", () => {
-  const report = buildChoiceReport(makeSave([PROGRESS_FLAGS.gameCleared, 7457, 6244]));
+  const report = reportFor(makeSave([PROGRESS_FLAGS.gameCleared, started(14), 7457, 7407, 6244]));
   const ch14 = defined(report.chapters.find((c) => c.number === 14), "Chapter 14");
   assert.deepEqual(ch14.categories.map((g) => g.id), ["sideQuests", "relationships"]);
 });
 
 test("the chapter in progress is reported so the view can explain the delay", () => {
-  assert.equal(buildChoiceReport(makeSave([...visitedUpTo(5), started(5)])).inProgressChapter, 5);
+  assert.equal(reportFor(makeSave([...visitedUpTo(5), started(5)])).inProgressChapter, 5);
 });
 
 test("catalogue: ids unique, categories known, every bit inside the story bitfield", () => {
@@ -92,9 +91,9 @@ test("catalogue: ids unique, categories known, every bit inside the story bitfie
 
 test("Tifa's question is hidden unless her scene could play (every Chapter 3 odd job cleared)", () => {
   // The game may set the first answer as a default without asking.
-  const defaultOnly = buildChoiceReport(makeSave([...visitedUpTo(4), 7062, 7019, 7021, 7022, 7023, 7024]));
+  const defaultOnly = reportFor(makeSave([...visitedUpTo(4), started(4), 7062, 7019, 7021, 7022, 7023, 7024]));
   assert.equal(findEntry(defaultOnly, "ch3-tifa-outfit"), undefined);
-  const asked = buildChoiceReport(makeSave([...visitedUpTo(4), 7062, ...CH3_ALL_JOBS_CLEARED]));
+  const asked = reportFor(makeSave([...visitedUpTo(4), started(4), 7062, ...CH3_ALL_JOBS_CLEARED]));
   assert.deepEqual(marks(choiceIn(asked, "ch3-tifa-outfit")), [true, false, false]);
 });
 
@@ -111,7 +110,7 @@ test("a single-answer choice never has two answers marked", () => {
 });
 
 test("pull-up levels appear one by one, only once won", () => {
-  const report = buildChoiceReport(makeSave([PROGRESS_FLAGS.gameCleared, 7557]));
+  const report = reportFor(makeSave([PROGRESS_FLAGS.gameCleared, started(14), 7557]));
   const ids = entryIds(report).filter((id) => id.startsWith("ch14-pullups"));
   assert.deepEqual(ids, ["ch14-pullups-easy"]);
   assert.equal(asTask(findEntry(report, "ch14-pullups-easy")).status, "done");
@@ -133,7 +132,7 @@ test("Chapter 1: the bomb timer shows once set, with both lengths listed", () =>
     { label: "20 minutes", chosen: false },
     { label: "30 minutes", chosen: true },
   ]);
-  const report = buildChoiceReport(makeSave([...visitedUpTo(2), started(2), 1024]));
+  const report = reportFor(makeSave([...visitedUpTo(2), started(2), 1024]));
   assert.deepEqual(chapterNumbers(report), [1]);
   assert.equal(choiceIn(report, "ch1-bomb-timer").answers[0]?.chosen, true);
 });
@@ -147,18 +146,18 @@ test("Chapter 8: the Leaf House mural marks the one colour set, and hides a save
 
 test("Chapter 10: who Cloud checked on first shows only once Chapter 10 is reached", () => {
   assert.deepEqual(marks(evaluateChoice("ch10-checked-first", (f) => f === 5926)), [true, false]);
-  assert.equal(findEntry(buildChoiceReport(makeSave([...visitedUpTo(9), started(9), 5925])), "ch10-checked-first"), undefined);
-  assert.equal(choiceIn(buildChoiceReport(makeSave([...visitedUpTo(11), started(11), 5925])), "ch10-checked-first").answers[1]?.chosen, true);
+  assert.equal(findEntry(reportFor(makeSave([...visitedUpTo(9), started(9), 5925])), "ch10-checked-first"), undefined);
+  assert.equal(choiceIn(reportFor(makeSave([...visitedUpTo(11), started(11), 5925])), "ch10-checked-first").answers[1]?.chosen, true);
 });
 
 test("Chapter 7: the Airbuster parts result marks the one kind set, and needs Chapter 7 reached", () => {
   assert.equal(evaluateEntry(catalogueEntry("ch7-airbuster-parts"), () => false), null);
   assert.deepEqual(marks(evaluateChoice("ch7-airbuster-parts", (f) => f === 5653)), [false, false, false, true]);
-  assert.equal(findEntry(buildChoiceReport(makeSave([...visitedUpTo(6), started(6), 5650])), "ch7-airbuster-parts"), undefined);
-  assert.equal(choiceIn(buildChoiceReport(makeSave([...visitedUpTo(8), started(8), 5650])), "ch7-airbuster-parts").answers[0]?.chosen, true);
+  assert.equal(findEntry(reportFor(makeSave([...visitedUpTo(6), started(6), 5650])), "ch7-airbuster-parts"), undefined);
+  assert.equal(choiceIn(reportFor(makeSave([...visitedUpTo(8), started(8), 5650])), "ch7-airbuster-parts").answers[0]?.chosen, true);
 });
 
-const chapter2Report = (flags: readonly Flag[]): ChoiceReport => buildChoiceReport(makeSave([...visitedUpTo(2), started(2), ...flags]));
+const chapter2Report = (flags: readonly Flag[]): ChoiceReport => reportFor(makeSave([...visitedUpTo(2), started(2), ...flags]));
 
 test("bomb timer: a Hard run's result flag counts as 20 minutes only when no normal flag is set", () => {
   const bomb = (flags: readonly Flag[]): ChoiceEntryReport => choiceIn(chapter2Report(flags), "ch1-bomb-timer");

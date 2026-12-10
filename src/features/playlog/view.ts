@@ -1,6 +1,6 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
 import { el, icon, type Child } from "../../core/dom.ts";
-import { pad3, type EnemyItem, type EnemyRow, type EnemySkillItem, type EnemySkillsRow, type PlayLogItem, type PlayLogReport, type PlayLogRow } from "./report.ts";
+import { pad3, type EnemyItem, type EnemyRow, type EnemySkillItem, type EnemySkillsRow, type PlayLogItem, type PlayLogReport, type PlayLogRow, type RelatedTab, type Row } from "./report.ts";
 import { BATTLE_LOG_ENTRIES, ENEMY_SKILL_PREREQUISITE, type BattleLogEntryId } from "./catalogue.ts";
 
 const srOnly = (text: string): HTMLSpanElement => el("span", { className: "sr-only", text });
@@ -58,9 +58,12 @@ function rowSummary(row: PlayLogRow): HTMLElement {
   ]);
 }
 
-// Short rows list every item with its status icon, its name and the lines below it.
-const statusList = <Item>(items: readonly Item[], renderItem: (item: Item) => Node): HTMLUListElement =>
-  el("ul", { className: "list rounded-box border border-outline bg-base-100" }, items.map((item) => renderItem(item)));
+// Shown where a row or the Battle Log has nothing to list yet; it says nothing about what exists.
+const nothingYet = (): HTMLParagraphElement => el("p", { className: "text-sm text-base-content/70", text: "Nothing here yet." });
+
+// Short rows list every shown item with its status icon, its name and the lines below it.
+const statusList = <Item>(items: readonly Item[], renderItem: (item: Item) => Node): HTMLElement =>
+  (items.length === 0 ? nothingYet() : el("ul", { className: "list rounded-box border border-outline bg-base-100" }, items.map((item) => renderItem(item))));
 
 function statusListItem(isDone: boolean, name: string, lines: readonly Child[]): HTMLLIElement {
   return el("li", { className: "list-row items-start py-2" }, [
@@ -78,10 +81,11 @@ function enemySkillItem(skill: EnemySkillItem): HTMLLIElement {
   ]);
 }
 
+// How enemy skills are learned at all, below the skills shown (none shown: nothing to explain).
 function enemySkillsDetails(row: EnemySkillsRow): HTMLDivElement {
   return el("div", { className: "flex flex-col gap-2" }, [
     statusList(row.items, enemySkillItem),
-    el("p", { className: "text-xs text-base-content/70", text: ENEMY_SKILL_PREREQUISITE }),
+    ...(row.items.length > 0 ? [el("p", { className: "text-xs text-base-content/70", text: ENEMY_SKILL_PREREQUISITE })] : []),
   ]);
 }
 
@@ -107,17 +111,26 @@ function missingList<Item>(items: readonly Item[], renderItem: (item: Item) => N
   return el("ul", { className: `gap-x-8 text-sm ${columnsClass}` }, items.map((item) => renderItem(item)));
 }
 
-// "N missing" above the list of missing items, or a "complete" line when there are none.
+/** A long row's shown items, and whether every item of the row (shown or not) is done. */
+interface LongRow<Item> {
+  readonly items: readonly Item[];
+  readonly complete: boolean;
+}
+
+// "N missing" above the list of the missing items shown; a "complete" line when
+// the whole row is done; otherwise the done items shown (where missing ones
+// are not shown), or a neutral line when there are none.
 function missingDetails<Item extends { readonly done: boolean }>(
-  items: readonly Item[], renderMissing: (missing: Item[]) => Node, footer: readonly Node[] = [],
+  { items, complete }: LongRow<Item>, renderList: (items: Item[]) => Node, footer: readonly Node[] = [],
 ): HTMLElement {
   const missing = items.filter((item) => !item.done);
   if (missing.length === 0) {
-    return el("p", { className: "text-sm text-success", text: "Complete. Nothing missing." });
+    if (complete) return el("p", { className: "text-sm text-success", text: "Complete. Nothing missing." });
+    return items.length === 0 ? nothingYet() : el("div", { className: "flex flex-col gap-2" }, [renderList([...items]), ...footer]);
   }
   return el("div", { className: "flex flex-col gap-2" }, [
     el("p", { className: "text-sm font-medium text-base-content/80", text: `${String(missing.length)} missing` }),
-    renderMissing(missing),
+    renderList(missing),
     ...footer,
   ]);
 }
@@ -133,7 +146,7 @@ function missingEnemy(item: EnemyItem): HTMLLIElement {
 }
 
 function missingEnemiesDetails(row: EnemyRow): HTMLElement {
-  return missingDetails(row.items, (missing) => missingList(missing, missingEnemy, "@lg:columns-2 @3xl:columns-3"), [
+  return missingDetails(row, (missing) => missingList(missing, missingEnemy, "@lg:columns-2 @3xl:columns-3"), [
     el("p", { className: "text-xs text-base-content/70", text: "Areas from GameWith's enemy list, cross-checked against in-game Enemy Intel screens." }),
   ]);
 }
@@ -191,7 +204,8 @@ function battleLogRow(item: EnemyItem): HTMLTableRowElement {
 
 const battleLogBody = (items: readonly EnemyItem[]): HTMLTableSectionElement => el("tbody", {}, items.map((item) => battleLogRow(item)));
 
-function battleLogTable(items: readonly EnemyItem[]): HTMLDivElement {
+function battleLogTable(items: readonly EnemyItem[]): HTMLElement {
+  if (items.length === 0) return nothingYet();
   const header = el("tr", {}, [
     el("th", { className: `${BATTLE_LOG.th} text-end`, text: "#" }), el("th", { className: BATTLE_LOG.th, text: "Enemy" }),
     el("th", { className: `${BATTLE_LOG.th} text-end`, text: "Defeated" }),
@@ -234,13 +248,14 @@ interface NoteOptions {
   readonly showNote?: boolean;
 }
 
-// Secondary lines of an item: its group (chapter / character), the game's own
-// mastery condition for weapons, and a cross-checked "how to get" hint.
+// Secondary lines of an item: its group (chapter / character), and for one not
+// done yet the game's own mastery condition for weapons and a cross-checked
+// "how to get" hint.
 function itemLines(item: PlayLogItem, { showNote = true }: NoteOptions = {}): Child[] {
   return [
     showNote && item.note ? el("span", { className: "text-xs text-base-content/70", text: item.note }) : "",
-    item.mastery ? el("span", { className: "block text-xs text-base-content/70", text: `Ability mastery: ${item.mastery}` }) : "",
-    item.hint ? el("span", { className: "block text-xs text-base-content/80", text: item.hint }) : "",
+    !item.done && item.mastery ? el("span", { className: "block text-xs text-base-content/70", text: `Ability mastery: ${item.mastery}` }) : "",
+    !item.done && item.hint ? el("span", { className: "block text-xs text-base-content/80", text: item.hint }) : "",
   ];
 }
 
@@ -250,6 +265,7 @@ function itemNumber(item: PlayLogItem): Child {
 }
 
 // Inside a note group (e.g. "Cloud") the note is the heading, so it isn't repeated per item.
+// A done item is listed only where missing ones are not shown.
 function missingItem(item: PlayLogItem, { showNote = true }: NoteOptions = {}): HTMLLIElement {
   return el("li", { className: "flex break-inside-avoid items-baseline gap-2 pb-2" }, [
     itemNumber(item),
@@ -259,7 +275,7 @@ function missingItem(item: PlayLogItem, { showNote = true }: NoteOptions = {}): 
 
 type NotedItem = PlayLogItem & { readonly note: string };
 
-// Missing items sharing a note (the character, for manuscripts) are listed under it.
+// Items sharing a note (the character, for manuscripts) are listed under it.
 function noteGroup([note, items]: readonly [string, readonly NotedItem[]]): HTMLElement {
   return el("section", { className: "flex min-w-0 flex-col gap-1.5" }, [
     el("h3", { className: "text-sm font-semibold", text: `${note} (${String(items.length)})` }),
@@ -278,12 +294,13 @@ function missingItems(missing: readonly PlayLogItem[]): HTMLElement {
 
 const shortListItem = (item: PlayLogItem): HTMLLIElement => statusListItem(item.done, item.name, item.done ? [] : itemLines(item));
 
-// Short rows (dresses, resolutions) list every item with its status, like the
-// enemy skills; long rows list only what is missing.
+// Short rows (dresses, resolutions) list every shown item with its status, like
+// the enemy skills; long rows list only what is missing (by the game's count,
+// so hiding items never turns a long row into a short one).
 const SHORT_ROW_MAX = 4;
 
-function itemsDetails(items: readonly PlayLogItem[]): HTMLElement {
-  return items.length <= SHORT_ROW_MAX ? statusList(items, shortListItem) : missingDetails(items, missingItems);
+function itemsDetails(row: Row<string, PlayLogItem>): HTMLElement {
+  return row.total <= SHORT_ROW_MAX ? statusList(row.items, shortListItem) : missingDetails(row, missingItems);
 }
 
 const isEnemyRow = (row: PlayLogRow): row is EnemyRow => row.id === "enemy-intel" || row.id === "enemies-assessed";
@@ -291,7 +308,7 @@ const isEnemyRow = (row: PlayLogRow): row is EnemyRow => row.id === "enemy-intel
 function rowDetails(row: PlayLogRow): HTMLElement {
   if (row.id === "enemy-skills") return enemySkillsDetails(row);
   if (isEnemyRow(row)) return missingEnemiesDetails(row);
-  return itemsDetails(row.items);
+  return itemsDetails(row);
 }
 
 interface TabLink {
@@ -300,11 +317,12 @@ interface TabLink {
 }
 
 // Rows another tab covers in depth link to it (the app's hash routes).
-function rowLinks(row: PlayLogRow): TabLink[] {
-  if (row.id.startsWith("dresses-")) return [{ href: "#/outfits", text: "See the Outfits tab" }];
-  if (row.id === "chapter-14") return [{ href: "#/choices", text: "See the Choices tab" }];
-  return [];
-}
+const TAB_LINKS: Readonly<Record<RelatedTab, TabLink>> = {
+  outfits: { href: "#/outfits", text: "See the Outfits tab" },
+  choices: { href: "#/choices", text: "See the Choices tab" },
+};
+
+const rowLinks = (row: PlayLogRow): TabLink[] => (row.related ? [TAB_LINKS[row.related]] : []);
 
 const tabLink = ({ href, text }: TabLink): HTMLParagraphElement =>
   el("p", { className: "mt-2 text-sm" }, [el("a", { className: "link link-primary", text, attrs: { href } })]);

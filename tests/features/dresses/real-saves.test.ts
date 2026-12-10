@@ -7,6 +7,7 @@ import path from "node:path";
 import { CHAPTER_COUNT } from "../../../src/core/save-format.ts";
 import { currentChapter, requireSlotSave, SaveFormatError } from "../../../src/core/save.ts";
 import { buildDressReport } from "../../../src/features/dresses/report.ts";
+import { EVERYTHING } from "../../fixtures/gates.ts";
 
 const saveDirectory = process.env["FF7R_SAVE_DIR"] ?? "";
 const skip = saveDirectory === "" ? "FF7R_SAVE_DIR is not set" : false;
@@ -26,7 +27,7 @@ test("every real slot save gives a plausible report", { skip }, async () => {
   for (const name of names) {
     const bytes = await readSave(name);
     const save = requireSlotSave(bytes);
-    const report = buildDressReport(save);
+    const report = buildDressReport(save, EVERYTHING);
     const chapter = currentChapter(save) ?? 0;
     assert.ok(report.ownedTotal >= 0 && report.ownedTotal <= 9, `${name}: ownedTotal ${String(report.ownedTotal)}`);
     assert.ok(chapter >= 1 && chapter <= CHAPTER_COUNT, `${name}: chapter ${String(chapter)}`);
@@ -37,6 +38,6 @@ test("the common and device saves are rejected", { skip }, async () => {
   const names = await saveNames(OTHER_SAVE);
   for (const name of names) {
     const bytes = await readSave(name);
-    assert.throws(() => buildDressReport(requireSlotSave(bytes)), SaveFormatError, name);
+    assert.throws(() => buildDressReport(requireSlotSave(bytes), EVERYTHING), SaveFormatError, name);
   }
 });

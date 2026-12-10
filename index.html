@@ -69,7 +69,7 @@
 
     <!-- Hash-routed tabs (#/playlog, #/choices, #/outfits): plain links, so they
          work before a save is loaded; main.ts marks the current one. -->
-    <!-- Tabs and the spoiler switch share one row: the switch applies to the
+    <!-- Tabs and the spoiler control share one row: the control applies to the
          whole page, not to one tab's content. -->
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <nav aria-label="Sections">
@@ -79,15 +79,31 @@
           <a class="tab" href="#/outfits" data-tab="outfits">Outfits</a>
         </div>
       </nav>
-      <!-- The one spoiler switch. For now only the Choices tab follows it. -->
-      <label class="flex min-h-11 w-fit cursor-pointer items-center gap-3">
-        <!-- M3 switch: a fully round track, 32px tall from --size-selector. -->
-        <input id="show-all" type="checkbox" role="switch" class="toggle toggle-primary [--radius-selector:1rem] outline-primary" aria-describedby="show-all-hint">
-        <span class="flex flex-col">
-          <span class="text-sm font-medium">Show chapters ahead of you too</span>
-          <span id="show-all-hint" class="text-sm text-base-content/70">Spoilers, for trophy hunting</span>
-        </span>
-      </label>
+      <!-- The one spoiler control, for every tab: what I've seen (the default),
+           also what I missed in those chapters, or everything. The same M3
+           segmented button as View (the selected option filled and checked,
+           native radios underneath); main.ts remembers the choice. -->
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span id="spoiler-label" class="text-sm font-medium text-base-content/80">Show</span>
+        <div class="join" role="radiogroup" aria-labelledby="spoiler-label" aria-describedby="spoiler-hint">
+          <label class="spoiler-option btn join-item gap-1.5 px-3 font-medium [--btn-border:var(--color-outline)] outline-primary -outline-offset-4 has-checked:btn-secondary">
+            <input class="peer sr-only" type="radio" name="spoiler-scope" value="seen" checked>
+            <svg class="hidden size-[1.125rem] shrink-0 peer-checked:block" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>
+            <span>What I've seen</span>
+          </label>
+          <label class="spoiler-option btn join-item gap-1.5 px-3 font-medium [--btn-border:var(--color-outline)] outline-primary -outline-offset-4 has-checked:btn-secondary">
+            <input class="peer sr-only" type="radio" name="spoiler-scope" value="missed">
+            <svg class="hidden size-[1.125rem] shrink-0 peer-checked:block" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>
+            <span>What I missed</span>
+          </label>
+          <label class="spoiler-option btn join-item gap-1.5 px-3 font-medium [--btn-border:var(--color-outline)] outline-primary -outline-offset-4 has-checked:btn-secondary">
+            <input class="peer sr-only" type="radio" name="spoiler-scope" value="all">
+            <svg class="hidden size-[1.125rem] shrink-0 peer-checked:block" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>
+            <span>Everything</span>
+          </label>
+        </div>
+        <span id="spoiler-hint" class="basis-full text-sm text-base-content/70">Everything includes spoilers</span>
+      </div>
     </div>
 
     <!-- Only the Choices tab has two layouts; main.ts hides this bar on the others. -->

@@ -1,11 +1,11 @@
 // The Chapter 14 visitor rule, as read from the game's data: one case per rule.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildChoiceReport, buildFullMap, chapter14Visitor, type ChoiceReport, type Explanation, type YourVisitor } from "../../../src/features/choices/report.ts";
+import { buildFullMap, chapter14Visitor, type ChoiceReport, type Explanation, type YourVisitor } from "../../../src/features/choices/report.ts";
 import { planAll, visitorOf, type CheckedFirst, type JobsStep, type Plan, type Step, type VisitorState } from "../../../src/features/choices/planner.ts";
 import { CHAPTER_14_VISITOR, type Flag, type Visitor } from "../../../src/features/choices/catalogue.ts";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
-import { asChoice, defined, findEntry, flagsOf, makeSave, started, visitedUpTo } from "./save-fixtures.ts";
+import { asChoice, defined, findEntry, flagsOf, makeSave, started, visitedUpTo, reportFor } from "./save-fixtures.ts";
 
 const { tifaJobs, aerithJobs, checkedFirst } = CHAPTER_14_VISITOR;
 const visitor = (flags: readonly Flag[]): YourVisitor => chapter14Visitor(flagsOf(makeSave(flags)));
@@ -38,18 +38,18 @@ const byVisitor = (plans: readonly Plan[]): Map<Visitor, Plan> => new Map(plans.
 const optionsOf = (plans: Map<Visitor, Plan>, who: Visitor) => defined(plans.get(who), who).options;
 
 test("the night-visit entry carries the rule; counts only when there is a save", () => {
-  const cleared = buildChoiceReport(makeSave([PROGRESS_FLAGS.gameCleared, 6244, ...tifaJobs, ...jobs(aerithJobs, 2), checkedFirst.tifa]));
+  const cleared = reportFor(makeSave([PROGRESS_FLAGS.gameCleared, started(14), 6244, ...tifaJobs, ...jobs(aerithJobs, 2), checkedFirst.tifa]));
   assert.equal(explainOf(cleared).rules.length, 5);
   const yours = yoursOf(cleared);
   assert.deepEqual([yours.tifa, yours.aerith, yours.visitor], [6, 2, "Tifa"]);
   assert.equal(explainOf(buildFullMap()).yours, null);
 });
 
-test("chapters ahead (spoiler switch): the Chapter 14 entry shows the counts so far", () => {
+test("everything (spoilers): the Chapter 14 entry shows the counts so far", () => {
   const early = makeSave([...visitedUpTo(9), started(9), ...jobs(tifaJobs, 5), ...jobs(aerithJobs, 1)]);
-  assert.equal(nightVisit(buildChoiceReport(early)), undefined);
-  const ahead = buildChoiceReport(early, { showAll: true });
-  assert.equal(nightVisit(ahead)?.reached, false);
+  assert.equal(nightVisit(reportFor(early)), undefined);
+  const ahead = reportFor(early, "all");
+  assert.equal(nightVisit(ahead)?.seen, false);
   const yours = yoursOf(ahead);
   assert.deepEqual([yours.tifa, yours.aerith, yours.visitor], [5, 1, "Tifa"]);
 });
@@ -103,12 +103,12 @@ test("planner: every suggested range really gives that visitor", () => {
 });
 
 test("the game's route record is read alongside the counts; plans only after the ending", () => {
-  const replayed = makeSave([PROGRESS_FLAGS.gameCleared, 6243, 6244, ...tifaJobs, ...jobs(aerithJobs, 2)]);
+  const replayed = makeSave([PROGRESS_FLAGS.gameCleared, started(14), 6243, 6244, ...tifaJobs, ...jobs(aerithJobs, 2)]);
   assert.deepEqual([visitor([6243, 6244, ...tifaJobs]).route, visitor([6242]).route, visitor([]).route], ["Tifa", "Barret", null]);
-  const explain = explainOf(buildChoiceReport(replayed));
+  const explain = explainOf(reportFor(replayed));
   assert.equal(explain.chapterSelect, true);
   assert.equal(explain.plans?.length, 3);
   // Before the ending there is no Chapter Select, so no plans.
-  const firstRun = explainOf(buildChoiceReport(makeSave([...visitedUpTo(14), started(14), 6243, 6244, ...tifaJobs])));
+  const firstRun = explainOf(reportFor(makeSave([...visitedUpTo(14), started(14), 6243, 6244, ...tifaJobs])));
   assert.deepEqual([firstRun.chapterSelect, firstRun.plans], [false, null]);
 });

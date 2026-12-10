@@ -1,5 +1,14 @@
-// Pure functions: a validated SlotSave in, plain report values out. No DOM, no I/O.
+// Pure functions: a validated SlotSave and the spoiler gate in, plain report
+// values out. No DOM, no I/O.
+//
+// Spoilers: an item is seen once done (an enemy once its intel is collected,
+// for the Battle Log too), and each item has the chapter it first appears in;
+// the shared gate (core/spoiler-gate.ts) decides which items show. Every row
+// keeps the game's own done/total whatever is shown. Rows whose label names a
+// later chapter's content (a character's dresses, Chapter 14) show only once
+// the gate shows that chapter.
 import { isIntermissionSave, seenDressFlag, storyFlags, uint32At, type FlagTest, type SlotSave } from "../../core/save.ts";
+import { chapterShown, shownItems, type ItemChapter, type SpoilerGate } from "../../core/spoiler-gate.ts";
 import { BATTLE_REPORTS } from "./data/battle-reports.ts";
 import { COLOSSEUM_COURSES, type ColosseumCourse } from "./data/colosseum.ts";
 import { ENEMY_AREAS } from "./data/enemy-areas.ts";
@@ -12,7 +21,7 @@ import { ODD_JOBS } from "./data/odd-jobs.ts";
 import { WEAPONS } from "./data/weapons.ts";
 import { enemyIntelEntry } from "./enemy-names.ts";
 import {
-  BATTLE_LOG_ENTRIES, CHAPTER_14_RESOLUTIONS, CHAPTER_TITLES, DRESSES, ENEMY_RECORD_BITS, ENEMY_SKILLS,
+  BATTLE_LOG_ENTRIES, CHAPTER_14_RESOLUTIONS, CHAPTER_14_RESOLUTIONS_CHAPTER, CHAPTER_TITLES, DRESSES, ENEMY_RECORD_BITS, ENEMY_SKILLS,
   PLAYLOG_LAYOUT,
   type BattleLogEntryId, type DressCharacter, type EnemySkill,
 } from "./catalogue.ts";
@@ -65,7 +74,10 @@ export function inventoryCounts(save: SlotSave): Map<number, number> {
 /** What every listed item has: a name, whether it is done, and a cross-checked "how to get" hint if there is one. */
 export interface PlayLogItem {
   readonly name: string;
+  /** Counted by the game; also whether the item is seen, for the spoiler gate. */
   readonly done: boolean;
+  /** Where it first appears. */
+  readonly chapter: ItemChapter;
   readonly hint: string | undefined;
   /** Zero-padded list number ("007") where the game shows one; null for a disc title without one. */
   readonly number?: string | null;
@@ -92,6 +104,7 @@ export interface EnemyItem {
   readonly name: string;
   readonly areas: readonly string[];
   readonly done: boolean;
+  readonly chapter: ItemChapter;
   readonly battleLog: BattleLog;
 }
 
@@ -99,13 +112,22 @@ export interface EnemySkillItem extends EnemySkill {
   readonly done: boolean;
 }
 
-/** A Play Log row: done/total plus the items behind it, each marked done or not. */
+/** Another tab that covers a row in depth. */
+export type RelatedTab = "outfits" | "choices";
+
+/** A Play Log row: the game's done/total plus the items the spoiler gate shows, each marked done or not. */
 export interface Row<Id extends string, Item> {
   readonly id: Id;
   readonly label: string;
+  /** The game's own counts, over every item, shown or not. */
   readonly done: number;
   readonly total: number;
+  /** Every item is done, shown or not. */
+  readonly complete: boolean;
+  /** Only the items the gate shows. */
   readonly items: readonly Item[];
+  /** The tab that covers this row, when it has something of it to show; else null. */
+  readonly related: RelatedTab | null;
 }
 
 export type EnemySkillsRow = Row<"enemy-skills", EnemySkillItem>;
@@ -126,17 +148,28 @@ export interface PlayLogReport {
 interface RowHeading<Id extends string> {
   readonly id: Id;
   readonly label: string;
+  readonly related?: RelatedTab;
 }
 
-const countDone = (items: readonly { readonly done: boolean }[]): number => items.filter((item) => item.done).length;
-
-function playLogRow<Id extends string, Item extends { readonly done: boolean }>({ id, label }: RowHeading<Id>, items: readonly Item[]): Row<Id, Item> {
-  return { id, label, done: countDone(items), total: items.length, items };
+/** What the gate reads of an item: its chapter, and done as seen. */
+interface Gated {
+  readonly done: boolean;
+  readonly chapter: ItemChapter;
 }
 
-function enemySkillsRow(save: SlotSave): EnemySkillsRow {
+const countDone = (items: readonly Gated[]): number => items.filter((item) => item.done).length;
+
+function playLogRow<Id extends string, Item extends Gated>({ id, label, related }: RowHeading<Id>, gate: SpoilerGate, items: readonly Item[]): Row<Id, Item> {
+  const shown = shownItems(gate, items, ({ chapter, done }) => ({ chapter, seen: done }));
+  return {
+    id, label, done: countDone(items), total: items.length, complete: items.every((item) => item.done),
+    items: shown, related: related !== undefined && shown.length > 0 ? related : null,
+  };
+}
+
+function enemySkillsRow(save: SlotSave, gate: SpoilerGate): EnemySkillsRow {
   const learned = learnedSkillIds(save);
-  return playLogRow({ id: "enemy-skills", label: "Enemy Skills Learned" },
+  return playLogRow({ id: "enemy-skills", label: "Enemy Skills Learned" }, gate,
     ENEMY_SKILLS.map((skill) => ({ ...skill, done: learned.has(skill.id) })));
 }
 
@@ -145,13 +178,13 @@ const byIntelNumber = (a: EnemyItem, b: EnemyItem): number => (a.number ?? Infin
 
 const enemyAreas = (number: number | null): readonly string[] => (number === null ? [] : ENEMY_AREAS[number] ?? []);
 
-function enemyBookRow(save: SlotSave, heading: RowHeading<EnemyRow["id"]> & { readonly bit: number }): EnemyRow {
-  const items = ENEMY_BOOK.map(([key, recordIndex]): EnemyItem => {
+function enemyBookRow(save: SlotSave, gate: SpoilerGate, heading: RowHeading<EnemyRow["id"]> & { readonly bit: number }): EnemyRow {
+  const items = ENEMY_BOOK.map(([key, recordIndex, chapter]): EnemyItem => {
     const record = enemyRecord(save, recordIndex);
     const entry = enemyIntelEntry(key);
-    return { key, ...entry, areas: enemyAreas(entry.number), done: (record.flags & heading.bit) !== 0, battleLog: battleLog(record) };
+    return { key, ...entry, areas: enemyAreas(entry.number), done: (record.flags & heading.bit) !== 0, chapter, battleLog: battleLog(record) };
   });
-  return playLogRow(heading, items.toSorted(byIntelNumber));
+  return playLogRow(heading, gate, items.toSorted(byIntelNumber));
 }
 
 /** A list number as the game prints it: "007". */
@@ -163,25 +196,31 @@ const withHint = <Item extends { readonly name: string; readonly hint?: string }
 /** What a flag row is built from: an item without its done state, and with an optional hint of its own. */
 type FlagSource = Omit<FlagItem, "done" | "hint"> & { readonly hint?: string };
 
-function flagRow(isSet: FlagTest, heading: RowHeading<FlagItemRow["id"]>, items: readonly FlagSource[]): FlagItemRow {
-  return playLogRow(heading, items.map((item) => withHint({ ...item, done: isSet(item.flag) })));
+/** The story flags and the gate: what every flag row reads. */
+interface FlagRowSource {
+  readonly isSet: FlagTest;
+  readonly gate: SpoilerGate;
 }
 
-function battleReportsRow(isSet: FlagTest): FlagItemRow {
-  return flagRow(isSet, { id: "battle-reports", label: "Battle Intel Reports Completed" },
-    BATTLE_REPORTS.map(([number, flag, name, condition]) => ({ number: pad3(number), flag, name, hint: condition })));
+function flagRow({ isSet, gate }: FlagRowSource, heading: RowHeading<FlagItemRow["id"]>, items: readonly FlagSource[]): FlagItemRow {
+  return playLogRow(heading, gate, items.map((item) => withHint({ ...item, done: isSet(item.flag) })));
+}
+
+function battleReportsRow(source: FlagRowSource): FlagItemRow {
+  return flagRow(source, { id: "battle-reports", label: "Battle Intel Reports Completed" },
+    BATTLE_REPORTS.map(([number, flag, name, condition, chapter]) => ({ number: pad3(number), flag, name, hint: condition, chapter })));
 }
 
 // One table feeds two rows: venue 0 is Corneo's Colosseum, venue 1 Chadley's
 // Shinra Combat Simulator. INTERmission-only courses are not counted in the main game.
-function colosseumRow(isSet: FlagTest, heading: RowHeading<"colosseum" | "combat-simulator"> & { readonly venue: ColosseumCourse[1] }): FlagItemRow {
+function colosseumRow(source: FlagRowSource, heading: RowHeading<"colosseum" | "combat-simulator"> & { readonly venue: ColosseumCourse[1] }): FlagItemRow {
   const courses = COLOSSEUM_COURSES.filter(([, courseVenue, intermissionOnly]) => courseVenue === heading.venue && !intermissionOnly);
-  return flagRow(isSet, heading, courses.map(([flag, , , name]) => ({ flag, name })));
+  return flagRow(source, heading, courses.map(([flag, , , name, chapter]) => ({ flag, name, chapter })));
 }
 
-function oddJobsRow(isSet: FlagTest): FlagItemRow {
-  return flagRow(isSet, { id: "odd-jobs", label: "Odd Jobs Completed" },
-    ODD_JOBS.map(([chapter, flag, name]) => ({ flag, name, note: `Chapter ${String(chapter)}` })));
+function oddJobsRow(source: FlagRowSource): FlagItemRow {
+  return flagRow(source, { id: "odd-jobs", label: "Odd Jobs Completed" },
+    ODD_JOBS.map(([chapter, flag, name]) => ({ flag, name, note: `Chapter ${String(chapter)}`, chapter })));
 }
 
 /** What a held-item row is built from: an item without its count and done state. */
@@ -198,70 +237,83 @@ function heldItems(counts: ReadonlyMap<number, number>, items: readonly HeldSour
 // The game's count (0x140b07f00) adds the quantity held of each manuscript, not
 // the number of distinct ones, and prints it unclamped next to the row count
 // (0x140b07e40). Mirror that: done is the summed quantity.
-function manuscriptsRow(counts: ReadonlyMap<number, number>): HeldItemRow {
-  const items = heldItems(counts, MANUSCRIPTS.map(([id, name, owner]) => ({ id, name, note: owner })));
-  return { ...playLogRow({ id: "manuscripts", label: "Manuscripts Obtained" }, items), done: items.reduce((sum, item) => sum + item.count, 0) };
+function manuscriptsRow(counts: ReadonlyMap<number, number>, gate: SpoilerGate): HeldItemRow {
+  const items = heldItems(counts, MANUSCRIPTS.map(([id, name, owner, chapter]) => ({ id, name, note: owner, chapter })));
+  return { ...playLogRow({ id: "manuscripts", label: "Manuscripts Obtained" }, gate, items), done: items.reduce((sum, item) => sum + item.count, 0) };
 }
 
 const JUKEBOX_TITLE = /^(\d+)\. (.*)$/;
 
 // Disc titles carry their jukebox number ("14. Main Theme of FFVII"): split it off as the item number.
-function musicDisc([id, title]: MusicDisc): HeldSource {
+function musicDisc([id, title, chapter]: MusicDisc): HeldSource {
   const [, number, name] = JUKEBOX_TITLE.exec(title) ?? [];
-  return number === undefined || name === undefined ? { id, number: null, name: title } : { id, number: pad3(number), name };
+  return number === undefined || name === undefined ? { id, number: null, name: title, chapter } : { id, number: pad3(number), name, chapter };
 }
 
-function musicDiscsRow(counts: ReadonlyMap<number, number>): HeldItemRow {
-  return playLogRow({ id: "music-discs", label: "Music Discs Collected" }, heldItems(counts, MUSIC_DISCS.map((disc) => musicDisc(disc))));
+function musicDiscsRow(counts: ReadonlyMap<number, number>, gate: SpoilerGate): HeldItemRow {
+  return playLogRow({ id: "music-discs", label: "Music Discs Collected" }, gate, heldItems(counts, MUSIC_DISCS.map((disc) => musicDisc(disc))));
 }
 
-function weaponAbilitiesRow(isSet: FlagTest): FlagItemRow {
-  return flagRow(isSet, { id: "weapon-abilities", label: "Weapon Abilities Learned" },
-    WEAPONS.map(([character, flag, name, learn]) => ({
-      flag, name, note: character, mastery: learn === "---" ? null : learn,
+function weaponAbilitiesRow(source: FlagRowSource): FlagItemRow {
+  return flagRow(source, { id: "weapon-abilities", label: "Weapon Abilities Learned" },
+    WEAPONS.map(([character, flag, name, learn, chapter]) => ({
+      flag, name, note: character, mastery: learn === "---" ? null : learn, chapter,
     })));
 }
 
-function dressRow(isSet: FlagTest, character: DressCharacter): FlagItemRow {
-  return flagRow(isSet, { id: `dresses-${character.id}`, label: character.label },
+// The row names the character's dresses, so it shows only with the chapter that decides them.
+function dressRows(source: FlagRowSource): FlagItemRow[] {
+  return DRESSES.filter((character) => chapterShown(source.gate, character.chapter)).map((character) => dressRow(source, character));
+}
+
+function dressRow(source: FlagRowSource, character: DressCharacter): FlagItemRow {
+  return flagRow(source, { id: `dresses-${character.id}`, label: character.label, related: "outfits" },
     character.dresses.map((dress, slot) => ({
-      flag: seenDressFlag(character.column, slot), name: `Dress ${String(slot + 1)} · ${dress.look}`, hint: dress.hint,
+      flag: seenDressFlag(character.column, slot), name: `Dress ${String(slot + 1)} · ${dress.look}`, hint: dress.hint, chapter: character.chapter,
     })));
 }
 
-function hardChaptersRow(isSet: FlagTest): FlagItemRow {
-  return flagRow(isSet, { id: "hard-chapters", label: "Chapters Cleared on Hard Difficulty" },
-    HARD_CHAPTERS.map(([chapter, flag]) => ({ flag, number: pad3(chapter), name: `Chapter ${String(chapter)}: ${String(CHAPTER_TITLES[chapter])}` })));
+// Its label names Chapter 14's scenes, so it shows only with that chapter.
+function chapter14Rows(source: FlagRowSource): FlagItemRow[] {
+  if (!chapterShown(source.gate, CHAPTER_14_RESOLUTIONS_CHAPTER)) return [];
+  return [flagRow(source, { id: "chapter-14", label: "Chapter 14 Resolutions Witnessed", related: "choices" },
+    CHAPTER_14_RESOLUTIONS.map((resolution) => ({ ...resolution, chapter: CHAPTER_14_RESOLUTIONS_CHAPTER })))];
+}
+
+// Each line names its chapter's title, so each is gated by its own chapter.
+function hardChaptersRow(source: FlagRowSource): FlagItemRow {
+  return flagRow(source, { id: "hard-chapters", label: "Chapters Cleared on Hard Difficulty" },
+    HARD_CHAPTERS.map(([chapter, flag]) => ({ flag, number: pad3(chapter), name: `Chapter ${String(chapter)}: ${String(CHAPTER_TITLES[chapter])}`, chapter })));
 }
 
 /**
- * The save's Play Log. INTERmission saves get no rows: the game counts
- * different things for them (its second Play Log table), which are not
- * decoded yet.
+ * The save's Play Log, as far as the spoiler gate lets it show. INTERmission
+ * saves get no rows: the game counts different things for them (its second
+ * Play Log table), which are not decoded yet.
  */
-export function buildPlayLogReport(save: SlotSave): PlayLogReport {
+export function buildPlayLogReport(save: SlotSave, gate: SpoilerGate): PlayLogReport {
   if (isIntermissionSave(save)) {
     return { story: "intermission", rows: [] };
   }
   const counts = inventoryCounts(save);
-  const isSet = storyFlags(save);
+  const source = { isSet: storyFlags(save), gate };
   // Rows in the order of the in-game Play Log (menu_mainmenu_playlog_item_000..014).
   return {
     story: "main",
     rows: [
-      battleReportsRow(isSet),
-      colosseumRow(isSet, { id: "colosseum", label: "Colosseum Challenges Completed", venue: 0 }),
-      colosseumRow(isSet, { id: "combat-simulator", label: "Shinra Combat Simulation Battles Completed", venue: 1 }),
-      oddJobsRow(isSet),
-      enemyBookRow(save, { id: "enemy-intel", label: "Enemy Intel Collected", bit: ENEMY_RECORD_BITS.intelCollected }),
-      enemyBookRow(save, { id: "enemies-assessed", label: "Enemies Assessed", bit: ENEMY_RECORD_BITS.assessed }),
-      enemySkillsRow(save),
-      manuscriptsRow(counts),
-      musicDiscsRow(counts),
-      weaponAbilitiesRow(isSet),
-      ...DRESSES.map((character) => dressRow(isSet, character)),
-      flagRow(isSet, { id: "chapter-14", label: "Chapter 14 Resolutions Witnessed" }, CHAPTER_14_RESOLUTIONS),
-      hardChaptersRow(isSet),
+      battleReportsRow(source),
+      colosseumRow(source, { id: "colosseum", label: "Colosseum Challenges Completed", venue: 0 }),
+      colosseumRow(source, { id: "combat-simulator", label: "Shinra Combat Simulation Battles Completed", venue: 1 }),
+      oddJobsRow(source),
+      enemyBookRow(save, gate, { id: "enemy-intel", label: "Enemy Intel Collected", bit: ENEMY_RECORD_BITS.intelCollected }),
+      enemyBookRow(save, gate, { id: "enemies-assessed", label: "Enemies Assessed", bit: ENEMY_RECORD_BITS.assessed }),
+      enemySkillsRow(save, gate),
+      manuscriptsRow(counts, gate),
+      musicDiscsRow(counts, gate),
+      weaponAbilitiesRow(source),
+      ...dressRows(source),
+      ...chapter14Rows(source),
+      hardChaptersRow(source),
     ],
   };
 }

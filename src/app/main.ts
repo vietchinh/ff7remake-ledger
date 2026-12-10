@@ -2,18 +2,19 @@
 import { describeFile, SAVED_TIME_FORMAT, type FileInfo } from "./file-info.ts";
 import { chapterLabel, readErrorMessage, requireSlotSave, type SlotSave } from "../core/save.ts";
 import type { Layout } from "../features/choices/view.ts";
+import { parseSpoilerScope, readStoredScope, storeScope } from "./spoiler-scope.ts";
 import { renderTab, saveSummary, tabFromHash, type Settings } from "./tabs.ts";
-import { parseThemeChoice, readStoredTheme, resolveTheme, storeTheme, themeAttribute, type ThemeChoice, type ThemeName, type ThemeStorage } from "./theme.ts";
+import { parseThemeChoice, readStoredTheme, resolveTheme, storeTheme, themeAttribute, type ThemeChoice, type ThemeName } from "./theme.ts";
 
 // The saved theme goes on first, before any other work, so a page set to Light
 // or Dark flashes the system theme as briefly as possible. (The CSP allows no
 // inline script in <head>, which could apply it before the first paint.)
-const themeStorage = pageStorage();
-const theme = resolveTheme(readStoredTheme(themeStorage), matchMedia("(prefers-color-scheme: dark)").matches);
+const storage = pageStorage();
+const theme = resolveTheme(readStoredTheme(storage), matchMedia("(prefers-color-scheme: dark)").matches);
 setThemeAttribute(theme.attribute);
 
-// Where storage is blocked, even reading localStorage throws; the choice then lasts this visit only.
-function pageStorage(): ThemeStorage | null {
+// Where storage is blocked, even reading localStorage throws; a choice then lasts this visit only.
+function pageStorage(): Pick<Storage, "getItem" | "setItem"> | null {
   try {
     return localStorage;
   } catch {
@@ -29,7 +30,7 @@ function setThemeAttribute(attribute: ThemeName | null): void {
 
 function chooseTheme(choice: ThemeChoice): void {
   setThemeAttribute(themeAttribute(choice));
-  storeTheme(themeStorage, choice);
+  storeTheme(storage, choice);
 }
 
 interface LoadedSave {
@@ -54,7 +55,7 @@ const ui = {
   tabLinks: [...document.querySelectorAll<HTMLAnchorElement>("a[data-tab]")],
   layoutGroup: pageElement("layout-group", HTMLElement),
   layoutRadios: [...document.querySelectorAll<HTMLInputElement>('input[name="layout"]')],
-  showAll: pageElement("show-all", HTMLInputElement),
+  scopeRadios: [...document.querySelectorAll<HTMLInputElement>('input[name="spoiler-scope"]')],
   results: pageElement("results", HTMLElement),
   themeRadios: [...document.querySelectorAll<HTMLInputElement>('input[name="theme"]')],
 };
@@ -62,7 +63,7 @@ const ui = {
 const asLayout = (value: string | undefined): Layout => (value === "timeline" ? "timeline" : "dropdowns");
 
 const currentSettings = (): Settings => ({
-  showAll: ui.showAll.checked,
+  spoilerScope: parseSpoilerScope(ui.scopeRadios.find((radio) => radio.checked)?.value),
   layout: asLayout(ui.layoutRadios.find((radio) => radio.checked)?.value),
 });
 
@@ -147,9 +148,21 @@ function wireThemeSwitch(): void {
   }
 }
 
+// The spoiler scope: the stored one checked at start, and each change remembered and drawn.
+function wireSpoilerScope(): void {
+  const stored = readStoredScope(storage);
+  for (const radio of ui.scopeRadios) {
+    radio.checked = radio.value === stored;
+    radio.addEventListener("change", () => {
+      storeScope(storage, parseSpoilerScope(radio.value));
+      render();
+    });
+  }
+}
+
 wireThemeSwitch();
+wireSpoilerScope();
 wireDropZone();
 addEventListener("hashchange", () => { render(); });
-ui.showAll.addEventListener("change", () => { render(); });
 for (const radio of ui.layoutRadios) radio.addEventListener("change", () => { withTransition(() => { render(); }); });
 render();

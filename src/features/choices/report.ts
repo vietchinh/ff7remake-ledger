@@ -1,16 +1,21 @@
-// Pure functions: a validated SlotSave in, plain report values out. No DOM, no I/O.
+// Pure functions: a validated SlotSave and the spoiler gate in, plain report
+// values out. No DOM, no I/O.
 //
-// Spoiler rules (the user's decisions):
-//   1. A chapter the save hasn't reached is left out entirely.
-//   2. Inside a reached chapter, only entries whose scene was reached appear.
+// Spoiler rules (the user's decisions), applied through the shared gate
+// (core/spoiler-gate.ts) built for the save's current chapter:
+//   1. This feature decides only whether an entry is seen: a choice once its
+//      scene was played, an odd job or challenge once finished.
+//   2. The gate decides what shows: under "seen" only seen entries of chapters
+//      up to the current one; under "missed" also the rest of those chapters,
+//      marked; under "all" every chapter.
 //   3. Nothing in the report hints that more exists: no totals, no
 //      placeholders. Empty categories and empty chapters are dropped.
-// The one exception is opt-in: with { showAll: true } (the page's spoiler
-// switch, "Show chapters ahead of you too") every catalogued chapter and entry
-// is included, and what the save hasn't reached is flagged `reached: false`
-// with nothing marked.
-import { CHAPTER_NUMBERS, PROGRESS_FLAGS } from "../../core/save-format.ts";
-import { isGameCleared, startedChapter, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
+//   4. One exception: once the game is cleared, the Chapter 14 night visit and
+//      its replay planner show whenever missed content does ("missed", "all"),
+//      since the planner is for the very replays that lower the current chapter.
+import type { ChapterNumber } from "../../core/save-format.ts";
+import { currentChapter, isGameCleared, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
+import { spoilerGate, visibility, type SpoilerGate } from "../../core/spoiler-gate.ts";
 import {
   CATEGORIES,
   CHAPTER_14_VISITOR,
@@ -24,14 +29,6 @@ import {
   type Visitor,
 } from "./catalogue.ts";
 import { matchingRule, planAll, type CheckedFirst, type Plan, type VisitorState } from "./planner.ts";
-
-export interface Progress {
-  readonly gameCleared: boolean;
-  /** Chapter numbers reached, in order. */
-  readonly reached: readonly number[];
-  /** The chapter being played, or null. */
-  readonly current: number | null;
-}
 
 /** The Chapter 14 visitor rule applied to a save (the view's "Your save" line). */
 export interface YourVisitor extends VisitorState {
@@ -63,6 +60,7 @@ export interface MarkedAnswer {
   readonly chosen: boolean;
 }
 
+/** "notReached": never offered (shown only with missed content). */
 export type TaskStatus = "done" | "missed" | "open" | "notReached";
 
 interface EntryReportBase {
@@ -70,8 +68,8 @@ interface EntryReportBase {
   readonly category: CategoryId;
   readonly title: string;
   readonly note: string | undefined;
-  /** False only with showAll: an entry the save hasn't reached, nothing marked. */
-  readonly reached: boolean;
+  /** A choice whose scene was played, or a finished task. Unseen entries show only with missed content. */
+  readonly seen: boolean;
   readonly explain?: Explanation;
 }
 
@@ -96,43 +94,27 @@ export interface CategoryGroup {
 }
 
 export interface ChapterReport {
-  readonly number: number;
+  readonly number: ChapterNumber;
   readonly title: string;
-  readonly reached: boolean;
+  /** Played in some playthrough: up to the current chapter, or any once the game is cleared. */
+  readonly seen: boolean;
   readonly categories: readonly CategoryGroup[];
 }
+
+/** What the list holds beyond seen entries, for the view's note: missed ones of the shown chapters, or every chapter. */
+export type Extent = "seen" | "withMissed" | "everything";
 
 export interface ChoiceReport {
   /** False for the full map shown without a save. */
   readonly fromSave: boolean;
-  readonly showAll: boolean;
+  readonly extent: Extent;
   readonly gameCleared: boolean;
   /**
    * The chapter being played. Many of its flags only reach the save's story
    * flags when it is cleared, so the view mentions the delay.
    */
-  readonly inProgressChapter: number | null;
+  readonly inProgressChapter: ChapterNumber | null;
   readonly chapters: readonly ChapterReport[];
-}
-
-export interface ReportOptions {
-  /** Include unreached chapters and entries, unmarked (spoilers). */
-  readonly showAll?: boolean;
-}
-
-interface Gate {
-  readonly reached: boolean;
-  readonly showAll: boolean;
-}
-
-// Visited flags follow the current timeline (Chapter Select rewinds them), but
-// Chapter Select only exists after the ending, so a cleared game has reached
-// every chapter.
-export function progress(isSet: FlagTest): Progress {
-  const gameCleared = isGameCleared(isSet);
-  const visited = (n: number): boolean => isSet(PROGRESS_FLAGS.chapterVisitedFirst + n - 1);
-  const reached = CHAPTER_NUMBERS.filter((n) => gameCleared || visited(n));
-  return { gameCleared, reached, current: startedChapter(isSet) };
 }
 
 const reachedWhen = (entry: ChoiceEntry): readonly Flag[] =>
@@ -153,11 +135,11 @@ function chosenAnswers(entry: ChoiceEntry, isSet: FlagTest): ChosenAnswers {
   return { chosen: fallback, note: used?.fallbackNote ?? null };
 }
 
-const sceneReached = (entry: ChoiceEntry, isSet: FlagTest): boolean =>
+const scenePlayed = (entry: ChoiceEntry, isSet: FlagTest): boolean =>
   reachedWhen(entry).some(isSet) && (entry.requires ?? []).every(isSet);
 
 function evaluateChoice(entry: ChoiceEntry, isSet: FlagTest): ChoiceEntryReport | null {
-  if (!sceneReached(entry, isSet)) return null;
+  if (!scenePlayed(entry, isSet)) return null;
   const picked = chosenAnswers(entry, isSet);
   const answers = entry.answers.map(({ label }, index) => ({ label, chosen: picked.chosen[index] ?? false }));
   const note = [entry.note, picked.note].filter(Boolean).join(" ") || undefined;
@@ -166,7 +148,7 @@ function evaluateChoice(entry: ChoiceEntry, isSet: FlagTest): ChoiceEntryReport 
   const ambiguous = !entry.multiple && answers.filter((answer) => answer.chosen).length > 1;
   return ambiguous
     ? null
-    : { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note, multiple: Boolean(entry.multiple), answers, reached: true };
+    : { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note, multiple: Boolean(entry.multiple), answers, seen: true };
 }
 
 function taskStatus(entry: TaskEntry, isSet: FlagTest): TaskStatus {
@@ -177,12 +159,12 @@ function taskStatus(entry: TaskEntry, isSet: FlagTest): TaskStatus {
 
 function evaluateTask(entry: TaskEntry, isSet: FlagTest): TaskEntryReport | null {
   const offered = [...entry.offeredWhen, ...entry.doneWhen].some(isSet);
-  return offered
-    ? { kind: "task", id: entry.id, category: entry.category, title: entry.title, note: entry.note, status: taskStatus(entry, isSet), reached: true }
-    : null;
+  if (!offered) return null;
+  const status = taskStatus(entry, isSet);
+  return { kind: "task", id: entry.id, category: entry.category, title: entry.title, note: entry.note, status, seen: status === "done" };
 }
 
-/** The entry as the player has seen it, or null if not reached. */
+/** The entry as the save has it (its `seen` says whether it counts as seen), or null when its scene wasn't played or it was never offered. */
 export function evaluateEntry(entry: Entry, isSet: FlagTest): EntryReport | null {
   return entry.kind === "choice" ? evaluateChoice(entry, isSet) : evaluateTask(entry, isSet);
 }
@@ -223,19 +205,19 @@ function visitorExplanation(isSet: FlagTest, { fromSave, gameCleared }: Explanat
   return { rules: VISITOR_RULES, yours, chapterSelect, plans: chapterSelect ? planAll(yours) : null };
 }
 
-// Spoiler view of an entry the save hasn't reached: every answer, none marked.
-function notReachedEntry(entry: Entry): EntryReport {
-  const shared = { id: entry.id, category: entry.category, title: entry.title, note: entry.note, reached: false };
+// An entry the save doesn't have (scene not played, task never offered): every answer, none marked.
+function unplayedEntry(entry: Entry): EntryReport {
+  const shared = { id: entry.id, category: entry.category, title: entry.title, note: entry.note, seen: false };
   return entry.kind === "choice"
     ? { kind: entry.kind, ...shared, multiple: Boolean(entry.multiple), answers: entry.answers.map(({ label }) => ({ label, chosen: false })) }
     : { kind: entry.kind, ...shared, status: "notReached" };
 }
 
-// The spoiler gate for one entry: as the save has it when its chapter and
-// scene are reached, unmarked when showAll, otherwise left out (null).
-function gatedEntry(entry: Entry, isSet: FlagTest, { reached, showAll }: Gate): EntryReport | null {
-  const seen = reached ? evaluateEntry(entry, isSet) : null;
-  return seen ?? (showAll ? notReachedEntry(entry) : null);
+// The entry as the save has it, or unmarked; null when the gate hides it.
+function gatedEntry(entry: Entry, chapter: ChapterNumber, { isSet, gate }: { readonly isSet: FlagTest; readonly gate: SpoilerGate }): EntryReport | null {
+  const evaluated = evaluateEntry(entry, isSet);
+  const hidden = visibility(gate, { chapter, seen: evaluated?.seen ?? false }) === "hidden";
+  return hidden ? null : (evaluated ?? unplayedEntry(entry));
 }
 
 function groupByCategory(entries: readonly EntryReport[]): CategoryGroup[] {
@@ -244,36 +226,48 @@ function groupByCategory(entries: readonly EntryReport[]): CategoryGroup[] {
     .filter((group) => group.entries.length > 0);
 }
 
+// Rule 4: after the ending, the planner's entry shows wherever missed content
+// does, whatever the current chapter ("seen" keeps its chapter cap).
+const plannerGate = (gate: SpoilerGate, gameCleared: boolean): SpoilerGate =>
+  (gameCleared && gate.scope !== "seen" ? spoilerGate(14, gate.scope) : gate);
+
+const EXTENTS = { seen: "seen", missed: "withMissed", all: "everything" } as const;
+
 interface ReportSource {
-  readonly showAll?: boolean;
-  readonly fromSave?: boolean;
+  readonly gate: SpoilerGate;
+  /** Null for the full map without a save. */
+  readonly current: ChapterNumber | null;
+  readonly fromSave: boolean;
 }
 
-function reportFromFlags(isSet: FlagTest, { showAll = false, fromSave = true }: ReportSource = {}): ChoiceReport {
-  const { gameCleared, reached, current } = progress(isSet);
+function reportFromFlags(isSet: FlagTest, { gate, current, fromSave }: ReportSource): ChoiceReport {
+  const gameCleared = isGameCleared(isSet);
   const explain = visitorExplanation(isSet, { fromSave, gameCleared });
-  const entryReport = (entry: Entry, gate: Gate): EntryReport[] => {
-    const shown = gatedEntry(entry, isSet, gate);
+  const entryReport = (entry: Entry, chapter: ChapterNumber): EntryReport[] => {
+    const explained = entry.kind === "choice" && entry.explain !== undefined;
+    const shown = gatedEntry(entry, chapter, { isSet, gate: explained ? plannerGate(gate, gameCleared) : gate });
     if (!shown) return [];
-    return [entry.kind === "choice" && entry.explain ? { ...shown, explain } : shown];
+    return [explained ? { ...shown, explain } : shown];
   };
-  const chapterReport = (chapter: Chapter): ChapterReport => {
-    const gate = { reached: reached.includes(chapter.number), showAll };
-    const entries = chapter.entries.flatMap((entry) => entryReport(entry, gate));
-    return { number: chapter.number, title: chapter.title, reached: gate.reached, categories: groupByCategory(entries) };
-  };
-  // An unreached chapter without showAll gates every entry out, so it drops here (rule 1).
+  const chapterReport = (chapter: Chapter): ChapterReport => ({
+    number: chapter.number,
+    title: chapter.title,
+    seen: gameCleared || (current !== null && chapter.number <= current),
+    categories: groupByCategory(chapter.entries.flatMap((entry) => entryReport(entry, chapter.number))),
+  });
+  // A chapter the gate hides gates every entry out, so it drops here.
   const chapters = CHAPTERS
     .map(chapterReport)
     .filter((chapter) => chapter.categories.length > 0);
-  return { fromSave, showAll, gameCleared, inProgressChapter: current, chapters };
+  return { fromSave, extent: EXTENTS[gate.scope], gameCleared, inProgressChapter: current, chapters };
 }
 
-export function buildChoiceReport(save: SlotSave, options?: ReportOptions): ChoiceReport {
-  return reportFromFlags(storyFlags(save), options);
+/** The save's choices, as far as the spoiler gate lets them show. */
+export function buildChoiceReport(save: SlotSave, gate: SpoilerGate): ChoiceReport {
+  return reportFromFlags(storyFlags(save), { gate, current: currentChapter(save), fromSave: true });
 }
 
 /** The whole map with nothing marked, for browsing without a save (spoilers). */
 export function buildFullMap(): ChoiceReport {
-  return reportFromFlags(() => false, { showAll: true, fromSave: false });
+  return reportFromFlags(() => false, { gate: spoilerGate(null, "all"), current: null, fromSave: false });
 }

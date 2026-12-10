@@ -5,14 +5,14 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { requireSlotSave } from "../../../src/core/save.ts";
-import { buildChoiceReport } from "../../../src/features/choices/report.ts";
 import { installDocumentShim, renderedText } from "../../fixtures/dom-shim.ts";
-import { CH3_ALL_JOBS_CLEARED, defined, makeSave, started, visitedUpTo } from "./save-fixtures.ts";
+import { CHAPTER_NUMBERS, PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
+import { ALL_CATALOGUE_FLAGS, CH3_ALL_JOBS_CLEARED, defined, makeSave, started, visitedUpTo, reportFor } from "./save-fixtures.ts";
 
 installDocumentShim();
 const { renderReport } = await import("../../../src/features/choices/view.ts");
 
-const pageText = (bytes: Uint8Array): string => renderedText(renderReport(buildChoiceReport(requireSlotSave(bytes))));
+const pageText = (bytes: Uint8Array): string => renderedText(renderReport(reportFor(requireSlotSave(bytes))));
 
 // Words that would hint at unseen content, anywhere on the page.
 const NEVER = [/\bsix\b/i, /\d+\s*(–|-|to)?\s*\d*\s*odd jobs/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i, /\ball \d+\b/i];
@@ -51,6 +51,35 @@ test("start of Chapter 9 (Chapter 8 finished, four jobs seen): Aerith shows, not
   assert.doesNotMatch(text, /^Chapter (9|14)/m);
   assert.equal(markedLines(text).length, 2);
   assertNone(text, [...NEVER, ...BEFORE_CH9_CLEARED]);
+});
+
+interface ScopeCase {
+  readonly chapter: (typeof CHAPTER_NUMBERS)[number];
+  readonly cleared: boolean;
+  readonly scope: "seen" | "missed";
+}
+
+// No hint words; Wall Market only from Chapter 9 or after the ending; no later
+// chapter heading but Chapter 14's night visit under "missed" after the ending.
+function assertSpoilerSafe(text: string, { chapter, cleared, scope }: ScopeCase): void {
+  assertNone(text, NEVER);
+  if (!cleared && chapter < 9) assertNone(text, BEFORE_CH9_CLEARED);
+  const later = CHAPTER_NUMBERS.filter((n) => n > chapter && !(cleared && scope === "missed" && n === 14)).join("|");
+  if (later) assert.doesNotMatch(text, new RegExp(String.raw`^Chapter (${later})(?!\d)`, "m"), `${scope} Chapter ${String(chapter)}`);
+}
+
+const SCOPE_CASES: readonly ScopeCase[] = CHAPTER_NUMBERS.flatMap((chapter) =>
+  [false, true].flatMap((cleared) => (["seen", "missed"] as const).map((scope) => ({ chapter, cleared, scope }))));
+
+test("seen and missed, at every chapter: no hint words; Wall Market only from Chapter 9 or after the ending", () => {
+  const variants = [[], CH3_ALL_JOBS_CLEARED, ALL_CATALOGUE_FLAGS];
+  for (const scopeCase of SCOPE_CASES) {
+    for (const flags of variants) {
+      const { chapter, cleared, scope } = scopeCase;
+      const save = makeSave([...visitedUpTo(chapter), started(chapter), ...(cleared ? [PROGRESS_FLAGS.gameCleared] : []), ...flags]);
+      assertSpoilerSafe(renderedText(renderReport(reportFor(save, scope))), scopeCase);
+    }
+  }
 });
 
 // A real save folder, if given (FF7R_SAVE_DIR=... npm test); skipped otherwise, e.g. in CI.

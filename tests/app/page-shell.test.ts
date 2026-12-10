@@ -1,6 +1,6 @@
 // The static page shell around every tab: its visible words must not hint at
-// unseen Choices content either (it stays on screen on the Choices tab), and
-// its CSP must stay strict.
+// unseen content either (they stay on screen on every tab, whatever the
+// spoiler scope), and its CSP must stay strict.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -19,13 +19,21 @@ test("page words and control labels carry no hints", () => {
   for (const pattern of NEVER) assert.doesNotMatch(`${visibleText}\n${labels}`, pattern);
 });
 
-test("display controls are labelled: view options with visible text, spoiler switch and its hint", () => {
+test("display controls are labelled: view options with visible text, spoiler scope with its group label and hint", () => {
   assert.match(html, /aria-labelledby="layout-label"/);
   const options = Array.from(html.matchAll(/<label class="view-option[^"]*">[\s\S]*?value="(\w+)"[\s\S]*?<span>([^<]+)<\/span>/g), (match) => `${match[1] ?? ""}=${match[2] ?? ""}`);
   assert.deepEqual(options, ["dropdowns=List", "timeline=Timeline"]);
-  assert.match(html, /id="show-all" type="checkbox" role="switch"/);
-  assert.match(html, /aria-describedby="show-all-hint"/);
-  assert.match(visibleText, /Show chapters ahead of you too/);
+  assert.match(html, /<span id="spoiler-label"[^>]*>Show<\/span>/);
+  assert.match(html, /role="radiogroup" aria-labelledby="spoiler-label" aria-describedby="spoiler-hint"/);
+  assert.match(html, /<span id="spoiler-hint"[^>]*>Everything includes spoilers<\/span>/);
+});
+
+test("spoiler scope: one radio group, What I've seen (the default), What I missed, Everything, each checked like View", () => {
+  const options = Array.from(
+    html.matchAll(/<label class="spoiler-option[^"]*has-checked:btn-secondary">\s*<input class="peer sr-only" type="radio" name="spoiler-scope" value="(\w+)"( checked)?>\s*<svg class="hidden[^"]*peer-checked:block"[\s\S]*?<span>([^<]+)<\/span>/g),
+    (match) => `${match[1] ?? ""}=${match[3] ?? ""}${match[2] ? " (checked)" : ""}`,
+  );
+  assert.deepEqual(options, ["seen=What I've seen (checked)", "missed=What I missed", "all=Everything"]);
 });
 
 test("theme switch: one labelled radio group, System (the default), Light, Dark", () => {
@@ -40,11 +48,12 @@ test("CSP stays strict: no inline styles or scripts, no outside fonts or connect
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)/);
 });
 
-test("one page: the Ledger title, three hash-routed tabs, one spoiler switch, the disclaimer", () => {
+test("one page: the Ledger title, three hash-routed tabs, one spoiler control, the disclaimer", () => {
   assert.match(html, /<title>FF7Remake Ledger<\/title>/);
   const tabs = Array.from(html.matchAll(/<a class="tab[^"]*" href="(#\/\w+)" data-tab="(\w+)"[^>]*>([^<]+)<\/a>/g), (match) => match.slice(1).join(" "));
   assert.deepEqual(tabs, ["#/playlog playlog Play Log", "#/choices choices Choices", "#/outfits outfits Outfits"]);
-  assert.equal(html.match(/role="switch"/g)?.length, 1);
+  assert.equal(html.match(/name="spoiler-scope"/g)?.length, 3);
+  assert.doesNotMatch(html, /role="switch"/);
   assert.equal(html.match(/type="file"/g)?.length, 1);
   assert.match(visibleText, /Unofficial fan tool, not affiliated with Square Enix\. GPL-3\.0\./);
   assert.match(visibleText, /Where is my save file\?/);

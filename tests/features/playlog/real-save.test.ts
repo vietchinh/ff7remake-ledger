@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { chapterLabel, requireSlotSave } from "../../../src/core/save.ts";
 import { buildPlayLogReport, type PlayLogReport } from "../../../src/features/playlog/report.ts";
 import { carve, parseFixture, rebuild } from "../../fixtures/save-fixture.ts";
+import { EVERYTHING } from "../../fixtures/gates.ts";
 
 const IN_GAME = [
   "19/20", "11/11", "6/15", "26/26", "111/115", "92/115", "3/4", "13/56", "31/31", "24/24",
@@ -20,7 +21,7 @@ const summaries = (report: PlayLogReport): string[] => report.rows.map((row) => 
 
 test("real-save fixture matches the in-game Play Log", () => {
   const save = requireSlotSave(rebuild(FIXTURE));
-  const report = buildPlayLogReport(save);
+  const report = buildPlayLogReport(save, EVERYTHING);
   assert.deepEqual(summaries(report), IN_GAME);
   assert.equal(report.story, "main");
   assert.equal(chapterLabel(save), "Chapter 10");
@@ -32,14 +33,14 @@ test("decoding works for a Uint8Array view with a non-zero (unaligned) byteOffse
   backing.set(save, 5);
   const view = backing.subarray(5, 5 + save.length);
   assert.equal(view.byteOffset, 5);
-  assert.deepEqual(buildPlayLogReport(requireSlotSave(view)), buildPlayLogReport(save));
+  assert.deepEqual(buildPlayLogReport(requireSlotSave(view), EVERYTHING), buildPlayLogReport(save, EVERYTHING));
 });
 
 test("full real save: matches the in-game Play Log and the fixture carved from it",
   { skip: !existsSync(SAVE) && "no test save" }, () => {
     const bytes = new Uint8Array(readFileSync(SAVE));
-    const report = buildPlayLogReport(requireSlotSave(bytes));
+    const report = buildPlayLogReport(requireSlotSave(bytes), EVERYTHING);
     assert.deepEqual(summaries(report), IN_GAME);
-    assert.deepEqual(buildPlayLogReport(requireSlotSave(rebuild(carve(bytes)))), report);
+    assert.deepEqual(buildPlayLogReport(requireSlotSave(rebuild(carve(bytes))), EVERYTHING), report);
     assert.deepEqual(carve(bytes), FIXTURE);
   });

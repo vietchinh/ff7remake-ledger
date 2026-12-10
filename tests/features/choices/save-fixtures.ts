@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
 import { CHAPTERS, type Entry, type Flag } from "../../../src/features/choices/catalogue.ts";
-import type { ChoiceReport, ChoiceEntryReport, EntryReport, TaskEntryReport } from "../../../src/features/choices/report.ts";
+import { buildChoiceReport, type ChoiceReport, type ChoiceEntryReport, type EntryReport, type TaskEntryReport } from "../../../src/features/choices/report.ts";
+import type { SpoilerScope } from "../../../src/core/spoiler-gate.ts";
+import { gateFor } from "../../fixtures/gates.ts";
 import { requireSlotSave, storyFlags, type FlagTest, type SlotSave } from "../../../src/core/save.ts";
 import { makeSlotSave } from "../../fixtures/slot-save.ts";
 
@@ -12,6 +14,9 @@ export const started = (n: number): Flag => PROGRESS_FLAGS.chapterStartedFirst +
 export const visitedUpTo = (n: number): Flag[] => Array.from({ length: n }, (_, index) => visited(index + 1));
 
 export const makeSave = (flags: readonly Flag[] = []): SlotSave => requireSlotSave(makeSlotSave({ flags }));
+
+/** The Choices report as the page builds it for this save and scope ("seen", the default, unless given). */
+export const reportFor = (save: SlotSave, scope: SpoilerScope = "seen"): ChoiceReport => buildChoiceReport(save, gateFor(save, scope));
 
 const entryFlags = (entry: Entry): Flag[] =>
   entry.kind === "choice"

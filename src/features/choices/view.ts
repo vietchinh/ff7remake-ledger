@@ -1,6 +1,6 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
 import { el, type Child } from "../../core/dom.ts";
-import type { MarkedAnswer, CategoryGroup, ChapterReport, ChoiceReport, ChoiceEntryReport, EntryReport, Explanation, RuleText, TaskStatus, TaskEntryReport, YourVisitor } from "./report.ts";
+import type { MarkedAnswer, CategoryGroup, ChapterReport, ChoiceReport, ChoiceEntryReport, EntryReport, Explanation, Extent, RuleText, TaskStatus, TaskEntryReport, YourVisitor } from "./report.ts";
 import { JOB_COUNT, type Plan, type Step } from "./planner.ts";
 
 /** The two layouts; the page labels "dropdowns" as "List". */
@@ -55,22 +55,22 @@ const noteNode = (note: string | undefined): HTMLElement[] => (note ? [el("p", {
 // Select is open the counts are what a replay of Chapter 14 would use (replays
 // of Chapters 3, 8 and 10 replace their records).
 
-function yoursLabel(chapterSelect: boolean, reached: boolean): string {
+function yoursLabel(chapterSelect: boolean, seen: boolean): string {
   if (chapterSelect) return "If you play Chapter 14 now: ";
-  return reached ? "Your save: " : "Your save so far: ";
+  return seen ? "Your save: " : "Your save so far: ";
 }
 
 const FIRST_NAMES = { aerith: "Aerith", tifa: "Tifa" } as const;
 
 interface YoursContext {
-  readonly reached: boolean;
+  readonly seen: boolean;
   readonly chapterSelect: boolean;
 }
 
-function yoursLine(yours: YourVisitor, { reached, chapterSelect }: YoursContext): HTMLElement {
+function yoursLine(yours: YourVisitor, { seen, chapterSelect }: YoursContext): HTMLElement {
   const first = yours.first === null ? "nobody yet" : FIRST_NAMES[yours.first];
   return el("p", { className: "rounded-lg bg-secondary px-3 py-1.5 text-sm text-secondary-content" }, [
-    el("span", { className: "font-medium", text: yoursLabel(chapterSelect, reached) }),
+    el("span", { className: "font-medium", text: yoursLabel(chapterSelect, seen) }),
     el("strong", { text: yours.visitor }),
     ` (Tifa's odd jobs cleared in Chapter 3: ${yours.tifa} · Aerith's odd jobs cleared in Chapter 8: ${yours.aerith} · checked on first in Chapter 10: ${first})`,
   ]);
@@ -135,11 +135,11 @@ function ruleGuide(rules: readonly RuleText[], matched: number): HTMLElement {
   ]);
 }
 
-function explainNode(explain: Explanation | undefined, reached: boolean): HTMLElement[] {
+function explainNode(explain: Explanation | undefined, seen: boolean): HTMLElement[] {
   if (!explain) return [];
   const { yours } = explain;
   return [el("div", { className: "flex flex-col" }, [
-    ...(yours ? [yoursLine(yours, { reached, chapterSelect: explain.chapterSelect }), ...routeLine(yours)] : []),
+    ...(yours ? [yoursLine(yours, { seen, chapterSelect: explain.chapterSelect }), ...routeLine(yours)] : []),
     ...plannerNode(explain.plans),
     ruleGuide(explain.rules, yours?.rule ?? -1),
   ])];
@@ -148,19 +148,19 @@ function explainNode(explain: Explanation | undefined, reached: boolean): HTMLEl
 // ---- Parts both layouts share.
 
 function choiceTitle(entry: ChoiceEntryReport): HTMLElement {
-  return entry.reached
+  return entry.seen
     ? el("p", { className: "font-medium", text: entry.title })
     : el("p", { className: "flex items-baseline justify-between gap-3 font-medium" }, [el("span", { text: entry.title }), notReachedBadge()]);
 }
 
 // A choice in either layout: title, its answers (as given), note and the explanation.
-const choiceParts = (entry: ChoiceEntryReport, answers: HTMLElement): HTMLElement[] => [choiceTitle(entry), answers, ...noteNode(entry.note), ...explainNode(entry.explain, entry.reached)];
+const choiceParts = (entry: ChoiceEntryReport, answers: HTMLElement): HTMLElement[] => [choiceTitle(entry), answers, ...noteNode(entry.note), ...explainNode(entry.explain, entry.seen)];
 
-// "Chapter 3 · Home Sweet Slum", with a badge when the save hasn't reached it.
+// "Chapter 3 · Home Sweet Slum", with a badge when no playthrough has reached it.
 const chapterHeading = (chapter: ChapterReport): HTMLElement[] => [
   el("span", { className: "text-base-content/70", text: `Chapter ${chapter.number}` }),
   el("span", { className: "font-medium", text: chapter.title }),
-  ...(chapter.reached ? [] : [notReachedBadge()]),
+  ...(chapter.seen ? [] : [notReachedBadge()]),
 ];
 
 // A category's name: a heading in the list layout, a plain label on a timeline step.
@@ -169,18 +169,23 @@ const categoryLabel = (tag: "h3" | "p", text: string): HTMLElement => el(tag, { 
 // ---- List layout ("dropdowns"): one folding card per chapter, a daisyUI list
 // per category.
 
-// daisyUI list rows; rows the save hasn't reached sit back a little.
-const rowClass = (reached: boolean): string => `list-row items-center px-4 py-3 ${reached ? "" : "text-base-content/70"}`;
+// A choice whose scene wasn't played, or a task never offered: the save doesn't
+// have it, so its row sits back a little. (An offered task that isn't finished
+// is marked by its status badge instead.)
+const isUnplayed = (entry: EntryReport): boolean => (entry.kind === "choice" ? !entry.seen : entry.status === "notReached");
+
+// daisyUI list rows; rows the save doesn't have sit back a little.
+const rowClass = (entry: EntryReport): string => `list-row items-center px-4 py-3 ${isUnplayed(entry) ? "text-base-content/70" : ""}`;
 
 function choiceItem(entry: ChoiceEntryReport): HTMLElement {
-  return el("li", { className: rowClass(entry.reached) }, [
+  return el("li", { className: rowClass(entry) }, [
     el("div", { className: "list-col-grow flex flex-col gap-1" }, choiceParts(entry, answerList(entry.answers, entry.multiple))),
   ]);
 }
 
 function taskItem(entry: TaskEntryReport): HTMLElement {
   const badge = TASK_BADGES[entry.status];
-  return el("li", { className: rowClass(entry.reached) }, [
+  return el("li", { className: rowClass(entry) }, [
     el("span", { className: "list-col-grow", text: entry.title }),
     el("span", { className: badge.className, text: badge.text }),
   ]);
@@ -220,21 +225,21 @@ const fork = (entry: ChoiceEntryReport): HTMLElement =>
     entry.answers.map((answer) => branch(answer, entry.multiple)));
 
 // One card per step on the spine, edged in the outline role; a step the save
-// hasn't reached has a dashed edge and no fill.
-const stepClass = (reached: boolean): string =>
-  `@container flex flex-col gap-1.5 rounded-2xl px-4 py-2.5 border border-outline ${reached ? "bg-base-200" : "border-dashed"}`;
+// doesn't have has a dashed edge and no fill.
+const stepClass = (unplayed: boolean): string =>
+  `@container flex flex-col gap-1.5 rounded-2xl px-4 py-2.5 border border-outline ${unplayed ? "border-dashed" : "bg-base-200"}`;
 
-const timelineChoice = (entry: ChoiceEntryReport): HTMLElement => el("li", { className: stepClass(entry.reached) }, choiceParts(entry, fork(entry)));
+const timelineChoice = (entry: ChoiceEntryReport): HTMLElement => el("li", { className: stepClass(isUnplayed(entry)) }, choiceParts(entry, fork(entry)));
 
 function taskChip(entry: TaskEntryReport): HTMLElement {
   const badge = TASK_BADGES[entry.status];
-  return el("li", { className: `badge h-auto min-h-8 gap-1.5 py-1 border-outline ${entry.reached ? "" : "badge-dash text-base-content/70"}`, attrs: { title: badge.text } }, [
+  return el("li", { className: `badge h-auto min-h-8 gap-1.5 py-1 border-outline ${isUnplayed(entry) ? "badge-dash text-base-content/70" : ""}`, attrs: { title: badge.text } }, [
     el("span", { text: entry.title }), el("span", { className: `${badge.className} badge-sm`, text: badge.text }),
   ]);
 }
 
 function timelineTasks(label: string, tasks: readonly TaskEntryReport[]): HTMLElement {
-  return el("li", { className: stepClass(true) }, [
+  return el("li", { className: stepClass(false) }, [
     categoryLabel("p", label),
     el("ul", { className: "flex flex-wrap gap-1.5" }, tasks.map(taskChip)),
   ]);
@@ -253,7 +258,7 @@ const timelineSteps = (chapter: ChapterReport): HTMLElement[] => chapter.categor
 const spine = (): HTMLElement => el("hr", { className: "w-0.5 bg-primary/70", attrs: { "aria-hidden": "true" } });
 
 const chapterDot = (chapter: ChapterReport): HTMLElement => el("span", {
-  className: `grid size-9 place-items-center rounded-full text-sm font-semibold ${chapter.reached ? "bg-primary text-primary-content" : "border-2 border-dashed border-outline bg-base-100 text-base-content/70"}`,
+  className: `grid size-9 place-items-center rounded-full text-sm font-semibold ${chapter.seen ? "bg-primary text-primary-content" : "border-2 border-dashed border-outline bg-base-100 text-base-content/70"}`,
   attrs: { "aria-hidden": "true" },
   text: String(chapter.number),
 });
@@ -286,7 +291,7 @@ const noteLine = (text: string): HTMLElement => el("p", { className: "text-sm te
 
 // A chapter being played (first time or a replay) is only fully recorded once
 // it's finished; starting a replay also resets parts of its old record.
-const inProgressNote = (chapter: number, gameCleared: boolean): HTMLElement => noteLine(gameCleared
+const inProgressNote = (chapter: ChapterReport["number"], gameCleared: boolean): HTMLElement => noteLine(gameCleared
   ? `You're playing Chapter ${chapter}. Starting a chapter again resets parts of its record, so until you finish it, it can show less than you've done.`
   : `You're in Chapter ${chapter}. Parts of your progress in it may only reach the save once you finish the chapter.`);
 
@@ -298,19 +303,27 @@ const fullMapNote = (fromSave: boolean): HTMLElement => noteLine(`Showing every 
   ? "Ones your save hasn't reached are marked “Not reached”."
   : "Load a save to mark your answers."}`);
 
+const withMissedNote = (): HTMLElement => noteLine("Also showing what you haven't reached or finished in these chapters, marked.");
+
+const EXTENT_NOTES: Readonly<Record<Extent, (fromSave: boolean) => HTMLElement[]>> = {
+  seen: () => [],
+  withMissed: () => [withMissedNote()],
+  everything: (fromSave) => [fullMapNote(fromSave)],
+};
+
 const emptyNote = (): HTMLElement => el("p", { className: "text-base-content/70", text: "Nothing to show yet. Play on, save, and load the new save." });
 
 /** The choice map; the file name and save time are the page shell's. */
 export function renderReport(report: ChoiceReport, { layout = "dropdowns" }: RenderOptions = {}): HTMLElement[] {
   const body = [report.chapters.length > 0 ? LAYOUTS[layout](report.chapters) : emptyNote()];
   const notes = [
-    ...(report.showAll ? [fullMapNote(report.fromSave)] : []),
+    ...EXTENT_NOTES[report.extent](report.fromSave),
     ...(report.inProgressChapter ? [inProgressNote(report.inProgressChapter, report.gameCleared)] : []),
     ...(report.gameCleared && report.chapters.length > 0 ? [replayNote()] : []),
   ];
   return [...notes, ...body];
 }
 
-/** Shown without a save while the spoiler switch is off: nothing from the map, not even its size. */
+/** Shown without a save unless the reader chose to see everything: nothing from the map, not even its size. */
 export const renderEmptyState = (): HTMLElement[] =>
-  [noteLine("Load a save to see your choices chapter by chapter. Only scenes you've reached are shown, unless you switch on the chapters ahead of you.")];
+  [noteLine("Load a save to see your choices chapter by chapter. Only scenes you've reached are shown, unless you choose to see everything.")];

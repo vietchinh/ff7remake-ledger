@@ -1,7 +1,6 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
 import { el, icon, type ElementOptions } from "../../core/dom.ts";
 import type { CharacterReport, DressReport, Upcoming } from "./report.ts";
-import { DRESS_SLOTS } from "./catalogue.ts";
 import type { Dress } from "./catalogue.ts";
 
 function progressRing(owned: number, total: number): HTMLDivElement {
@@ -82,12 +81,21 @@ function cardHeader(character: CharacterReport): HTMLElement {
   ]);
 }
 
+// The dresses the report shows; with none (none owned yet), a neutral line.
+const NONE_YET = { className: "text-sm text-base-content/70", text: "None obtained yet." } as const;
+
+function dressList(character: CharacterReport): HTMLElement {
+  return character.shownSlots.length === 0
+    ? el("p", NONE_YET)
+    : el("ul", { className: "list rounded-box border border-outline bg-base-100" },
+      character.shownSlots.map((slot) => dressRow(character.dresses[slot], character.owned[slot])));
+}
+
 function characterCard(character: CharacterReport): HTMLElement {
   return el("article", { className: "card border border-outline bg-base-200" }, [
     el("div", { className: "card-body gap-3 p-5" }, [
       cardHeader(character),
-      el("ul", { className: "list rounded-box border border-outline bg-base-100" },
-        DRESS_SLOTS.map((slot) => dressRow(character.dresses[slot], character.owned[slot]))),
+      dressList(character),
       thisRunFooter(character),
     ]),
   ]);
@@ -104,17 +112,25 @@ const COLLECTING_TIP: ElementOptions = {
   text: "Tip: set Chapter 3 and Chapter 8 first, then one Chapter 9 clear can give all three. A choice only counts once its chapter is cleared.",
 };
 
+// The line under the count talks about every character, so it shows only when they all do.
+function summaryLine(report: DressReport): HTMLElement[] {
+  if (!report.everyCharacter) return [];
+  return [el("div", { className: "basis-full" }, [el("p", report.ownedTotal === DRESS_TOTAL ? ALL_COLLECTED : COLLECTING_TIP)])];
+}
+
 // The file name, save time and chapter are the page shell's; this is the dresses' own summary.
 function summaryHeader(report: DressReport): HTMLDivElement {
   return el("div", { className: "flex flex-wrap items-end justify-between gap-x-4 gap-y-1" }, [
     el("div", {}, [
       el("h2", { className: "text-xl font-semibold tracking-tight", text: `${String(report.ownedTotal)} of ${String(DRESS_TOTAL)} dresses collected` }),
     ]),
-    el("div", { className: "basis-full" }, [el("p", report.ownedTotal === DRESS_TOTAL ? ALL_COLLECTED : COLLECTING_TIP)]),
+    ...summaryLine(report),
   ]);
 }
 
-export function renderReport(report: DressReport): HTMLDivElement[] {
+/** The dresses; before any character shows, the same neutral note as without a save. */
+export function renderReport(report: DressReport): HTMLElement[] {
+  if (report.characters.length === 0) return renderEmptyState();
   return [
     summaryHeader(report),
     el("div", { className: "grid gap-4 md:grid-cols-3" }, report.characters.map((character) => characterCard(character))),

@@ -6,6 +6,7 @@ import { requireSlotSave, seenDressFlag, storyFlags, type SlotSave } from "../..
 import { AERITH_RANK_FLAGS, TIFA_COSTUME_FLAGS } from "../../../src/features/dresses/catalogue.ts";
 import { buildDressReport, selectedChoice, upcomingOutcome } from "../../../src/features/dresses/report.ts";
 import { makeSlotSave } from "../../fixtures/slot-save.ts";
+import { EVERYTHING } from "../../fixtures/gates.ts";
 
 const CLOUD = 0, TIFA = 1, AERITH = 2;
 
@@ -15,7 +16,7 @@ const flagsOf = (bytes: Uint8Array) => storyFlags(requireSlotSave(bytes));
 test("reports owned dresses per character (matches the user's 2/3 save)", () => {
   const save = makeSave([seenDressFlag(CLOUD, 1), seenDressFlag(CLOUD, 2), seenDressFlag(TIFA, 0), seenDressFlag(TIFA, 2),
     seenDressFlag(AERITH, 1), seenDressFlag(AERITH, 2)]);
-  const report = buildDressReport(save);
+  const report = buildDressReport(save, EVERYTHING);
   assert.equal(report.ownedTotal, 6);
   assert.deepEqual(report.characters.map((c) => c.owned), [
     [false, true, true], [true, false, true], [false, true, true],
@@ -41,12 +42,12 @@ test("upcoming outcome compares the chosen slot with owned dresses", () => {
 
 test("Cloud's outcome is decided in-chapter; Tifa/Aerith follow their choice flags", () => {
   const save = makeSave([seenDressFlag(TIFA, 2), TIFA_COSTUME_FLAGS[2], AERITH_RANK_FLAGS[1]]);
-  assert.deepEqual(buildDressReport(save).characters.map((c) => c.upcoming), ["in-chapter", "owned", "new"]);
+  assert.deepEqual(buildDressReport(save, EVERYTHING).characters.map((c) => c.upcoming), ["in-chapter", "owned", "new"]);
 });
 
 test("a save with all nine flags owns every dress", () => {
   const all = Array.from({ length: 9 }, (_, index) => 150 + index);
-  const report = buildDressReport(makeSave(all));
+  const report = buildDressReport(makeSave(all), EVERYTHING);
   assert.equal(report.ownedTotal, 9);
   assert.ok(report.characters.every((c) => c.owned.every(Boolean)));
 });

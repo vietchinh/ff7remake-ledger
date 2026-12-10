@@ -12,6 +12,7 @@ import {
   type PlayLogReport, type PlayLogRow,
 } from "../../../src/features/playlog/report.ts";
 import { makeSlotSave } from "../../fixtures/slot-save.ts";
+import { EVERYTHING } from "../../fixtures/gates.ts";
 
 interface SaveContents {
   readonly learnedSkills?: readonly number[];
@@ -52,7 +53,7 @@ test("learned skill list stops at the first 0", () => {
 });
 
 test("enemy skills match the user's in-game 2/4 (Spirit Siphon + Algid Aura)", () => {
-  const row = rowById(buildPlayLogReport(makeSave({ learnedSkills: [554_509, 785_011] })), "enemy-skills");
+  const row = rowById(buildPlayLogReport(makeSave({ learnedSkills: [554_509, 785_011] }), EVERYTHING), "enemy-skills");
   assert.equal(row.done, 2);
   assert.equal(row.total, ENEMY_SKILLS.length);
   assert.deepEqual(row.items.filter((s) => !s.done).map((s) => s.name), ["Self-Destruct", "Bad Breath"]);
@@ -62,7 +63,7 @@ test("intel and assessed read bit 0 and bit 1 of each enemy record", () => {
   const [first, second] = ENEMY_BOOK.map(([, index]) => index);
   assert.ok(first !== undefined && second !== undefined);
   const save = makeSave({ enemyFlags: { [first]: ENEMY_RECORD_BITS.intelCollected | ENEMY_RECORD_BITS.assessed, [second]: ENEMY_RECORD_BITS.intelCollected } });
-  const report = buildPlayLogReport(save);
+  const report = buildPlayLogReport(save, EVERYTHING);
   assert.equal(rowById(report, "enemy-intel").done, 2);
   assert.equal(rowById(report, "enemies-assessed").done, 1);
   assert.equal(rowById(report, "enemy-intel").total, 115);
@@ -84,7 +85,7 @@ test("every counted enemy has a unique intel number 1..115 and a unique name", (
 });
 
 test("missing enemies are listed in Enemy Intel order", () => {
-  const row = rowById(buildPlayLogReport(makeSave()), "enemy-intel");
+  const row = rowById(buildPlayLogReport(makeSave(), EVERYTHING), "enemy-intel");
   const numbers = row.items.map((item) => item.number ?? Infinity);
   assert.deepEqual(numbers, numbers.toSorted((a, b) => a - b));
 });
@@ -107,7 +108,7 @@ test("enemy records are read as uint32 flags + uint32 defeated", () => {
 });
 
 test("areas come from the enemy's intel number (Hellhound #072)", () => {
-  const row = rowById(buildPlayLogReport(makeSave()), "enemy-intel");
+  const row = rowById(buildPlayLogReport(makeSave(), EVERYTHING), "enemy-intel");
   assert.deepEqual(row.items.find((i) => i.name === "Hellhound")?.areas, ["Sector 6 Slums (Post Collapse)"]);
   assert.deepEqual(row.items.find((i) => i.name === "Weiss")?.areas, []);
 });
