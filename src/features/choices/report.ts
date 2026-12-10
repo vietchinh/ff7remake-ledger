@@ -75,6 +75,7 @@ interface EntryReportBase {
 
 export interface ChoiceEntryReport extends EntryReportBase {
   readonly kind: "choice";
+  readonly shortTitle: string;
   readonly multiple: boolean;
   readonly answers: readonly MarkedAnswer[];
 }
@@ -148,7 +149,7 @@ function evaluateChoice(entry: ChoiceEntry, isSet: FlagTest): ChoiceEntryReport 
   const ambiguous = !entry.multiple && answers.filter((answer) => answer.chosen).length > 1;
   return ambiguous
     ? null
-    : { kind: "choice", id: entry.id, category: entry.category, title: entry.title, note, multiple: Boolean(entry.multiple), answers, seen: true };
+    : { kind: "choice", id: entry.id, category: entry.category, title: entry.title, shortTitle: entry.shortTitle, note, multiple: Boolean(entry.multiple), answers, seen: true };
 }
 
 function taskStatus(entry: TaskEntry, isSet: FlagTest): TaskStatus {
@@ -209,7 +210,7 @@ function visitorExplanation(isSet: FlagTest, { fromSave, gameCleared }: Explanat
 function unplayedEntry(entry: Entry): EntryReport {
   const shared = { id: entry.id, category: entry.category, title: entry.title, note: entry.note, seen: false };
   return entry.kind === "choice"
-    ? { kind: entry.kind, ...shared, multiple: Boolean(entry.multiple), answers: entry.answers.map(({ label }) => ({ label, chosen: false })) }
+    ? { kind: entry.kind, ...shared, shortTitle: entry.shortTitle, multiple: Boolean(entry.multiple), answers: entry.answers.map(({ label }) => ({ label, chosen: false })) }
     : { kind: entry.kind, ...shared, status: "notReached" };
 }
 

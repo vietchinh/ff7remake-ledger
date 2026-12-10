@@ -1,4 +1,4 @@
-// The timeline layout shows the same report as the dropdowns: same spoiler
+// The timeline layout shows the same report as the mosaic: same spoiler
 // rules, same marks; plus the Chapter 14 visitor rule in both layouts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,19 +14,19 @@ const { renderReport } = await import("../../../src/features/choices/view.ts");
 
 const text = (report: ChoiceReport, layout: Layout): string => renderedText(renderReport(report, { layout }));
 const marks = (t: string): number => t.split("(your answer)").length - 1;
-const LAYOUTS: readonly Layout[] = ["dropdowns", "timeline"];
+const LAYOUTS: readonly Layout[] = ["mosaic", "timeline"];
 const NEVER = [/\bsix\b/i, /\bmore\b/i, /\bremaining\b/i, /\bleft\b/i, /\btotal\b/i, /dress/i];
 
 const EARLY = makeSave([...visitedUpTo(4), started(4), 7002, 7003, 7004, 7005, 7021, 7022, ...CH3_ALL_JOBS_CLEARED, 7063]);
 const CLEARED = makeSave([PROGRESS_FLAGS.gameCleared, started(14), ...CH3_ALL_JOBS_CLEARED, 7063, 5826, 6878, 6244, 6246, 7557]);
 
-test("timeline shows the same chapters, entries and marks as the dropdowns", () => {
+test("timeline shows the same chapters, entries and marks as the mosaic", () => {
   for (const save of [EARLY, CLEARED]) {
     const report = reportFor(save);
-    const dropdowns = text(report, "dropdowns");
+    const mosaic = text(report, "mosaic");
     const timeline = text(report, "timeline");
-    assert.equal(marks(timeline), marks(dropdowns));
-    assert.equal(timeline.split("(yes)").length, dropdowns.split("(yes)").length);
+    assert.equal(marks(timeline), marks(mosaic));
+    assert.equal(timeline.split("(yes)").length, mosaic.split("(yes)").length);
     for (const chapter of report.chapters) assert.match(timeline, new RegExp(String.raw`Chapter ${chapter.number}(?!\d)`));
     assert.match(timeline, /On the Prowl/);
   }
@@ -76,7 +76,7 @@ test("after replays: now, the route record, the planner and the replay notes, in
 
 test("the route record agreeing with the rule is shown as a check", () => {
   const save = makeSave([PROGRESS_FLAGS.gameCleared, ...visitedUpTo(10), started(10), 7019, 7203, 7208, 5926, 6242, 6244]);
-  const t = text(reportFor(save, "missed"), "dropdowns");
+  const t = text(reportFor(save, "missed"), "mosaic");
   assert.match(t, /If you play Chapter 14 now: Barret/);
   assert.match(t, /The game's own route record agrees: Barret\./);
 });

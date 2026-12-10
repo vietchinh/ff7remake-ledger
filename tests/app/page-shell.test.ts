@@ -19,10 +19,13 @@ test("page words and control labels carry no hints", () => {
   for (const pattern of NEVER) assert.doesNotMatch(`${visibleText}\n${labels}`, pattern);
 });
 
-test("display controls are labelled: view options with visible text, spoiler scope with its group label and hint", () => {
+test("display controls are labelled: View is Mosaic (the default) or Timeline, each checked like the other switches; spoiler scope with its group label and hint", () => {
   assert.match(html, /aria-labelledby="layout-label"/);
-  const options = Array.from(html.matchAll(/<label class="view-option[^"]*">[\s\S]*?value="(\w+)"[\s\S]*?<span>([^<]+)<\/span>/g), (match) => `${match[1] ?? ""}=${match[2] ?? ""}`);
-  assert.deepEqual(options, ["dropdowns=List", "timeline=Timeline"]);
+  const options = Array.from(
+    html.matchAll(/<label class="view-option[^"]*has-checked:btn-secondary">\s*<input class="peer sr-only" type="radio" name="layout" value="(\w+)"( checked)?>\s*<svg class="hidden[^"]*peer-checked:block"[\s\S]*?<span>([^<]+)<\/span>/g),
+    (match) => `${match[1] ?? ""}=${match[3] ?? ""}${match[2] ? " (checked)" : ""}`,
+  );
+  assert.deepEqual(options, ["mosaic=Mosaic (checked)", "timeline=Timeline"]);
   assert.match(html, /<span id="spoiler-label"[^>]*>Show<\/span>/);
   assert.match(html, /role="radiogroup" aria-labelledby="spoiler-label" aria-describedby="spoiler-hint"/);
   assert.match(html, /<span id="spoiler-hint"[^>]*>Everything includes spoilers<\/span>/);

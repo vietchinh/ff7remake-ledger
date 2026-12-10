@@ -55,6 +55,8 @@ interface EntryBase {
 
 export interface ChoiceEntry extends EntryBase {
   readonly kind: "choice";
+  /** A few words for the mosaic's tiles ("Bomb timer"); the title says it in full. */
+  readonly shortTitle: string;
   readonly note?: string;
   readonly answers: readonly Answer[];
   /** Default: any answer flag (including fallbacks). */
@@ -147,6 +149,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         id: "ch1-bomb-timer",
         category: "story",
         title: "How long Cloud set the bomb's timer for",
+        shortTitle: "Bomb timer",
         answers: [
           // A Hard run of Chapter 1 only offers 20 minutes; it records a
           // lasting result flag (5098) instead of 1024. Counted only when
@@ -166,6 +169,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         id: "ch3-tifa-outfit",
         category: "story",
         title: "Tifa asks what she'd look good in (“Alone at Last”)",
+        shortTitle: "Tifa's look",
         // The scene only plays once every Chapter 3 odd job is cleared
         // (bits 7019-7024, one "cleared" flag per job). Without it the game
         // may still set the first answer as a default, which must not show.
@@ -193,6 +197,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         id: "ch7-airbuster-parts",
         category: "story",
         title: "Which Airbuster parts Cloud's keycards removed most",
+        shortTitle: "Airbuster parts",
         note: "Counted over every console you used a keycard on.",
         // Exactly one of the four is set when Chapter 7 is cleared. The last
         // one is the game's own "two kinds came out even" result.
@@ -220,6 +225,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         id: "ch8-leaf-house-mural",
         category: "story",
         title: "Which flowers the Leaf House mural was made from",
+        shortTitle: "Leaf House mural",
         note: "Set by the flowers you and Aerith picked for it.",
         answers: [
           { label: "Yellow", flags: [6887] },
@@ -232,6 +238,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         id: "ch8-aerith-rank",
         category: "relationships",
         title: "How much Aerith saw Cloud help out",
+        shortTitle: "Aerith's view",
         answers: [
           { label: "Rank C", flags: [5824] },
           { label: "Rank B", flags: [5825] },
@@ -249,6 +256,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         id: "ch9-route",
         category: "story",
         title: "Whose favours Cloud ran around Wall Market for",
+        shortTitle: "Wall Market favours",
         note: "Decided by your answers to Sam, the massage parlour and others.",
         answers: [
           { label: "Sam's", flags: [6878] },
@@ -266,6 +274,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         id: "ch10-checked-first",
         category: "relationships",
         title: "Who Cloud checked on first in the sewers",
+        shortTitle: "Checked on first",
         answers: [
           { label: "Tifa", flags: [5926] },
           { label: "Aerith", flags: [5925] },
@@ -289,6 +298,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         id: "ch14-night-visit",
         category: "relationships",
         title: "Who joined Cloud on the sleepless night",
+        shortTitle: "Sleepless night",
         note: "Marks every version you've seen, in any playthrough.",
         multiple: true,
         explain: "chapter14Visitor",
