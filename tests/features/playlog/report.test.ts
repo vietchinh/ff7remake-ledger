@@ -110,5 +110,6 @@ test("enemy records are read as uint32 flags + uint32 defeated", () => {
 test("areas come from the enemy's intel number (Hellhound #072)", () => {
   const row = rowById(buildPlayLogReport(makeSave(), EVERYTHING), "enemy-intel");
   assert.deepEqual(row.items.find((i) => i.name === "Hellhound")?.areas, ["Sector 6 Slums (Post Collapse)"]);
-  assert.deepEqual(row.items.find((i) => i.name === "Weiss")?.areas, []);
+  // No guide lists Weiss's areas: null, which the view words as "Area not listed in guides".
+  assert.equal(row.items.find((i) => i.name === "Weiss")?.areas, null);
 });

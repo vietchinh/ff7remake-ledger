@@ -4,9 +4,10 @@
 // (read from memory 2026-12-06). Each entry is [internal key, record index, first chapter].
 // First chapter: where the enemy is first met (Fextralife's chapter pages, GameWith's
 // enemy list; Chadley's VR summons follow their Battle Intel report). "unknown":
-// no guide says when it is fought.
+// no guide says when it is fought; "intermission": only after INTERmission.
+// Hard only: fought only in Hard-mode simulator courses, so only a cleared game has it.
 import type { ItemChapter } from "../../../core/spoiler-gate.ts";
-export type EnemyBookEntry = readonly [key: string, recordIndex: number, chapter: ItemChapter];
+export type EnemyBookEntry = readonly [key: string, recordIndex: number, chapter: ItemChapter, hardOnly?: boolean];
 export const ENEMY_BOOK: readonly EnemyBookEntry[] = Object.freeze([
   ["EN0000_00_SecuritySoldier_Standard", 112, 1],
   ["EN0000_01_SecuritySoldier_Senior", 25, 3],
@@ -33,7 +34,7 @@ export const ENEMY_BOOK: readonly EnemyBookEntry[] = Object.freeze([
   ["EN1002_00_ProtoMachinegun_Standard", 382, 6],
   ["EN1002_01_ProtoMachinegun_Custom", 422, 12],
   ["EN1008_00_StunRay_Standard", 319, 5],
-  ["EN1008_01_StunRay_TaserGun", 337, 12],
+  ["EN1008_01_StunRay_TaserGun", 337, 15],
   ["EN1008_02_StunRay_GrenadeGun", 79, 15],
   ["EN1001_00_Sweeper_Standard", 495, 1],
   ["EN1001_02_Sweeper_Subspecies", 388, 9],
@@ -81,7 +82,7 @@ export const ENEMY_BOOK: readonly EnemyBookEntry[] = Object.freeze([
   ["EN3001_02_VagidPolice_Fly", 312, 15],
   ["EN3005_00_Hellhound_Standard", 566, 14],
   ["EN2015_00_Bomb_Standard", 246, 9],
-  ["EN2016_00_Morbol_Standard", 939, 17],
+  ["EN2016_00_Morbol_Standard", 939, 17, true],
   ["EN0002_02_ShieldSoldier_Gonga", 248, 2],
   ["EN0007_01_Soldier3rd_Locche", 104, 4],
   ["EB0003_00_Reno_Standard", 732, 8],
@@ -93,7 +94,7 @@ export const ENEMY_BOOK: readonly EnemyBookEntry[] = Object.freeze([
   ["EB0002_99_AirBuster_EnemyBook", 160, 7],
   ["EB0011_00_HeliGunner_Standard", 838, 15],
   ["EB0018_00_HundredGunner_Standard", 298, 17],
-  ["EN1009_00_ProudClod_Standard", 629, 17],
+  ["EN1009_00_ProudClod_Standard", 629, 17, true],
   ["EB0012_00_H0512Sample_Standard", 786, 16],
   ["EB0013_01_H0512SampleOPT_Adult", 155, 16],
   ["EB0014_00_Jenova1st_Standard", 93, 17],
@@ -108,8 +109,8 @@ export const ENEMY_BOOK: readonly EnemyBookEntry[] = Object.freeze([
   ["EN3006_00_DeepGroundBehemoth_Standard", 591, 14],
   ["SU0002_01_Shiva_Boss", 145, 8],
   ["SU0003_01_DebuChoco_Boss", 496, 9],
-  ["EN2015_04_Bomb_Shadow", 949, 17],
-  ["EN2017_01_Tonberry_Shadow", 731, 17],
+  ["EN2015_04_Bomb_Shadow", 949, 17, true],
+  ["EN2017_01_Tonberry_Shadow", 731, 17, true],
   ["SU0008_01_Cactuar_Boss", 747, "unknown"],
   ["SU0004_01_Leviathan_Boss", 871, 13],
   ["SU0005_01_Bahamut_Boss", 196, 13],
@@ -122,5 +123,5 @@ export const ENEMY_BOOK: readonly EnemyBookEntry[] = Object.freeze([
   ["EB0029_02_FeelerPraeco_MiniGun", 152, 18],
   ["SU0005_02_Bahamut_Praeco", 170, 18],
   ["EB0021_00_Sephiroth_Standard", 900, 18],
-  ["EB1005_99_Weiss_EnemyBook", 243, 17],
+  ["EB1005_99_Weiss_EnemyBook", 243, "intermission"],
 ]);

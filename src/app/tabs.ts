@@ -1,7 +1,7 @@
 // What the page shell shows: which tab a hash selects, the loaded save's
 // summary line and each tab's content. Builds detached nodes; never touches
 // the live page (main.ts does that).
-import { el, type Child } from "../core/dom.ts";
+import { el, icon, type Child } from "../core/dom.ts";
 import { currentChapter, isGameCleared, storyFlags, type SlotSave } from "../core/save.ts";
 import { spoilerGate, type SpoilerGate, type SpoilerScope } from "../core/spoiler-gate.ts";
 import type { FileInfo } from "./file-info.ts";
@@ -63,12 +63,29 @@ export function tabFromHash(hash: string): Tab {
   return isTab(name) ? name : "playlog";
 }
 
+// Shown instead of any tab's content for a save with no main-game chapter: an
+// INTERmission save counts other things (Fort Condor, Happy Turtle flyers,
+// Yuffie's manuscripts), which aren't decoded yet, and its flags would give
+// the main-game tabs wrong marks.
+function unsupportedSaveNotice(): HTMLDivElement {
+  return el("div", { className: "alert alert-info alert-soft items-start", attrs: { role: "status" } }, [
+    icon("info", "size-6 shrink-0 text-info"),
+    el("span", {}, [
+      el("span", { className: "block font-medium", text: "INTERmission saves aren't supported yet." }),
+      "This looks like a save from Yuffie's INTERmission episode, whose Play Log counts different things. " +
+        "Choose a save from the main story to see its Play Log.",
+    ]),
+  ]);
+}
+
 /**
  * One tab's content for the loaded save, or its empty state (null: no save
- * yet). The spoiler gate is built here, once per render, from the save's
- * current chapter and the reader's scope.
+ * yet); a save with no main-game chapter gets the same notice on every tab,
+ * under every scope. The spoiler gate is built here, once per render, from the
+ * save's current chapter, whether the game is cleared and the reader's scope.
  */
 export function renderTab(tab: Tab, save: SlotSave | null, { spoilerScope, layout }: Settings): Child[] {
+  if (save && currentChapter(save) === null) return [unsupportedSaveNotice()];
   const gate = save ? spoilerGate(currentChapter(save), spoilerScope, isGameCleared(storyFlags(save))) : spoilerGate(null, spoilerScope, false);
   return TAB_CONTENT[tab]({ save, gate, layout });
 }

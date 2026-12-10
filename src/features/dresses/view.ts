@@ -60,33 +60,36 @@ function upcomingDescription(character: CharacterReport): string {
   return `${dressName(character.dresses[character.upcomingSlot])}${choice}`;
 }
 
-function thisRunFooter(character: CharacterReport): HTMLElement {
+// What this run's choices give. Without what is missing (under "seen"), only
+// when it is a dress the save already owns.
+function thisRunFooter(character: CharacterReport): HTMLElement[] {
+  if (!character.showsMissing && character.upcoming !== "owned") return [];
   const badge = OUTCOME_BADGES[character.upcoming];
-  return el("footer", { className: "flex items-center justify-between gap-2 text-sm" }, [
+  return [el("footer", { className: "flex items-center justify-between gap-2 text-sm" }, [
     el("span", { className: "min-w-0 text-base-content/70" }, [
       el("span", { className: "font-medium text-base-content", text: "This run: " }),
       upcomingDescription(character),
     ]),
     el("span", { className: `badge badge-sm badge-soft shrink-0 ${badge.className}`, text: badge.text }),
-  ]);
+  ])];
 }
 
 function cardHeader(character: CharacterReport): HTMLElement {
   return el("header", { className: "flex items-center justify-between gap-3" }, [
     el("div", {}, [
       el("h3", { className: "card-title text-xl", text: character.name }),
-      el("p", { className: "text-sm text-base-content/70", text: character.decidedBy }),
+      ...(character.showsMissing ? [el("p", { className: "text-sm text-base-content/70", text: character.decidedBy })] : []),
     ]),
     progressRing(character.ownedCount, character.dresses.length),
   ]);
 }
 
-// The dresses the report shows; with none (none owned yet), a neutral line.
-const NONE_YET = { className: "text-sm text-base-content/70", text: "None obtained yet." } as const;
+// The dresses the report shows; with none (none owned), a neutral line.
+const NONE_OWNED = { className: "text-sm text-base-content/70", text: "None obtained." } as const;
 
 function dressList(character: CharacterReport): HTMLElement {
   return character.shownSlots.length === 0
-    ? el("p", NONE_YET)
+    ? el("p", NONE_OWNED)
     : el("ul", { className: "list rounded-box border border-outline bg-base-100" },
       character.shownSlots.map((slot) => dressRow(character.dresses[slot], character.owned[slot])));
 }
@@ -96,7 +99,7 @@ function characterCard(character: CharacterReport): HTMLElement {
     el("div", { className: "card-body gap-3 p-5" }, [
       cardHeader(character),
       dressList(character),
-      thisRunFooter(character),
+      ...thisRunFooter(character),
     ]),
   ]);
 }
@@ -105,42 +108,45 @@ const DRESS_TOTAL = 9;
 const ALL_COLLECTED: ElementOptions = {
   className: "text-sm text-success",
   attrs: { role: "status" },
-  text: "All nine dresses obtained. Nothing left to collect in Wall Market.",
+  text: "All nine dresses obtained.",
 };
 const COLLECTING_TIP: ElementOptions = {
   className: "text-sm text-base-content/70",
   text: "Tip: set Chapter 3 and Chapter 8 first, then one Chapter 9 clear can give all three. A choice only counts once its chapter is cleared.",
 };
 
-// The line under the count talks about every character, so it shows only when they all do.
+// The line under the count: done, or (only where the report allows it) the tip.
 function summaryLine(report: DressReport): HTMLElement[] {
-  if (!report.everyCharacter) return [];
-  return [el("div", { className: "basis-full" }, [el("p", report.ownedTotal === DRESS_TOTAL ? ALL_COLLECTED : COLLECTING_TIP)])];
+  if (report.ownedTotal === DRESS_TOTAL) return [el("div", { className: "basis-full" }, [el("p", ALL_COLLECTED)])];
+  return report.tip ? [el("div", { className: "basis-full" }, [el("p", COLLECTING_TIP)])] : [];
 }
 
 // The file name, save time and chapter are the page shell's; this is the dresses' own summary.
-function summaryHeader(report: DressReport): HTMLDivElement {
-  return el("div", { className: "flex flex-wrap items-end justify-between gap-x-4 gap-y-1" }, [
+// The count and the line under it talk about every character, so they show only when all three do.
+function summaryHeader(report: DressReport): HTMLDivElement[] {
+  if (!report.everyCharacter) return [];
+  return [el("div", { className: "flex flex-wrap items-end justify-between gap-x-4 gap-y-1" }, [
     el("div", {}, [
       el("h2", { className: "text-xl font-semibold tracking-tight", text: `${String(report.ownedTotal)} of ${String(DRESS_TOTAL)} dresses collected` }),
     ]),
     ...summaryLine(report),
-  ]);
+  ])];
 }
 
-// Before any character shows (Chapters 1 and 2): a save is loaded, so not the
-// no-save note, and nothing that names a later chapter or place.
-const NOTHING_YET = { className: "text-base-content/70", text: "Nothing here yet." } as const;
+// Before any character shows: a save is loaded, so not the no-save note, and
+// nothing that names a later chapter or place. (The page offers the tab only
+// once a card shows, so this is a fallback.)
+const NOTHING_SHOWN = { className: "text-base-content/70", text: "Nothing to show for this save." } as const;
 
 /** The dresses; before any character shows, a neutral line. */
 export function renderReport(report: DressReport): HTMLElement[] {
-  if (report.characters.length === 0) return [el("p", NOTHING_YET)];
+  if (report.characters.length === 0) return [el("p", NOTHING_SHOWN)];
   return [
-    summaryHeader(report),
+    ...summaryHeader(report),
     el("div", { className: "grid gap-4 md:grid-cols-3" }, report.characters.map((character) => characterCard(character))),
   ];
 }
 
 /** Shown before a save is loaded. */
 export const renderEmptyState = (): HTMLParagraphElement[] =>
-  [el("p", { className: "text-base-content/70", text: "Load a save to see which of the nine Wall Market dresses you have and which you still need." })];
+  [el("p", { className: "text-base-content/70", text: "Load a save to fill this tab." })];

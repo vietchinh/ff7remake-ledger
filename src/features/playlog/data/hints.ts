@@ -8,6 +8,9 @@
 // (core/spoiler-gate.ts), so it shows only as far as the spoiler gate does.
 import type { GatedText } from "../../../core/spoiler-gate.ts";
 
+// Text about Hard mode or the post-game shows only on a cleared save.
+const AFTER_CLEAR_CH17_HARD: GatedText = [{ chapter: 17, requiresClear: true, text: "After beating the game: Ch17 on Hard." }];
+
 export const ITEM_HINTS: Readonly<Record<string, GatedText>> = Object.freeze<Record<string, GatedText>>({
   "The Prelude": "Ch3: bought at the Sector 7 Slums item shop.",
   "Bombing Mission": "Ch7: vending machine in the Reactor 5 front-gate office (behind the three-switch door).",
@@ -31,8 +34,13 @@ export const ITEM_HINTS: Readonly<Record<string, GatedText>> = Object.freeze<Rec
   "Gold Saucer": "Ch8: Moogle shop in the Children's Hideout.",
   "Cait Sith's Theme": "Ch8: Sector 5 Undercity Station vending machine.",
   "Cosmo Canyon": "Ch9: Collapsed Expressway vending machine after the lift-arm puzzle.",
-  // The disc is placed in Chapter 8 (Fextralife); PowerPyx's spot is Chapter 14's.
-  "Descendant of Shinobi": [{ chapter: 14, text: "Ch14: next to Johnny at the Sector 5 Undercity Station." }],
+  // On sale from Chapter 8 (Gamer Guides, Gamepressure, Fextralife's Chapter 8
+  // walkthrough); the disc tables that say Chapter 14 list the same man later.
+  "Descendant of Shinobi": [
+    { chapter: 8, text: "Ch8: the man by the gramophone near the Sector 5 Undercity Station" },
+    { chapter: 14, text: "; still there in Ch14" },
+    { chapter: 8, text: "." },
+  ],
   "Wutai": "Ch14: man on a side path south of the Colosseum.",
   "Tango of Tears": "Ch8: jukebox in the building left of Aerith's house.",
   "Let the Battles Begin! -REMAKE-": "Ch9: Honeybee Inn dance tutorial, all 10 steps rated “Great”.",
@@ -125,15 +133,15 @@ export const ITEM_HINTS: Readonly<Record<string, GatedText>> = Object.freeze<Rec
   "Barret vs. SOLDIER Trainees": "Ch16 onwards, any difficulty.",
   "Tifa vs. SOLDIER Trainees": "Ch16 onwards, any difficulty.",
   "Aerith vs. SOLDIER Trainees": "Ch16 onwards, any difficulty.",
-  "Cloud vs. 3-C SOLDIER Candidates": "After beating the game: Ch17 on Hard.",
-  "Barret vs. 3-C SOLDIER Candidates": "After beating the game: Ch17 on Hard.",
-  "Tifa vs. 3-C SOLDIER Candidates": "After beating the game: Ch17 on Hard.",
-  "Aerith vs. 3-C SOLDIER Candidates": "After beating the game: Ch17 on Hard.",
+  "Cloud vs. 3-C SOLDIER Candidates": AFTER_CLEAR_CH17_HARD,
+  "Barret vs. 3-C SOLDIER Candidates": AFTER_CLEAR_CH17_HARD,
+  "Tifa vs. 3-C SOLDIER Candidates": AFTER_CLEAR_CH17_HARD,
+  "Aerith vs. 3-C SOLDIER Candidates": AFTER_CLEAR_CH17_HARD,
   "Two-Person Team vs. High Flyers": "Ch16 onwards, any difficulty.",
   "Three-Person Team vs. Team Ragbag": "Ch16 onwards, any difficulty.",
   "Three-Person Team vs. Mayor Is Best": "Ch16, through the story.",
-  "Two-Person Team vs. Dynamic Duos": "After beating the game: Ch17 on Hard.",
-  "Three-Person Team vs. Monsters of Legend": "After beating the game: Ch17 on Hard.",
+  "Two-Person Team vs. Dynamic Duos": AFTER_CLEAR_CH17_HARD,
+  "Three-Person Team vs. Monsters of Legend": AFTER_CLEAR_CH17_HARD,
   "Three-Person Team vs. Top Secrets": "Ch17 on Hard, after every other simulator and Colosseum fight and all 20 Battle Intel Reports.",
   "Three-Person Team vs. The Immaculate One": "Intergrade: clear INTERmission, then in the main game reach Ch17 on Hard and talk to Chadley at the simulator.",
   "Tifa": "Favour Tifa (Ch3 side quests and choices, Ch9 and Ch10 choices).",

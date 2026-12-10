@@ -55,8 +55,14 @@ export interface EnemySkill {
   readonly description: string;
   /** Parts that name a later chapter show only with it. */
   readonly howToLearn: GatedText;
-  /** Where the enemy that teaches it is first met (Fextralife's chapter pages, RPG Site). */
+  /**
+   * The first chapter a first playthrough can learn it in: the Enemy Skill
+   * materia comes in Chapter 13, so this is the first chance after that
+   * (PowerPyx's enemy skill list), not where the enemy is first met.
+   */
   readonly chapter: ChapterNumber;
+  /** Learnable only on Hard (after the ending). */
+  readonly requiresClear?: boolean;
 }
 export const ENEMY_SKILLS: readonly EnemySkill[] = Object.freeze([
   {
@@ -64,12 +70,11 @@ export const ENEMY_SKILLS: readonly EnemySkill[] = Object.freeze([
     name: "Self-Destruct",
     description: "Deal a large amount of damage to enemies in the surrounding area while incapacitating self. Costs 2 ATB.",
     howToLearn: [
-      { chapter: 8, text: "Get hit by a Smogger's self-destruct" },
-      { chapter: 14, text: " (Chapter 14, or Chadley's combat simulator)" },
-      { chapter: 8, text: "." },
-      { chapter: 14, text: " Also Bomb in Corneo's Colosseum." },
+      { chapter: 14, text: "Get hit by a Smogger's or Bomb's self-destruct (Chapter 14)" },
+      { chapter: 16, text: ", or in Chadley's combat simulator" },
+      { chapter: 14, text: "." },
     ],
-    chapter: 8,
+    chapter: 14,
   },
   {
     id: 554_509,
@@ -83,11 +88,11 @@ export const ENEMY_SKILLS: readonly EnemySkill[] = Object.freeze([
     name: "Algid Aura",
     description: "Imbue with a magical aura that deals ice damage on contact.",
     howToLearn: [
-      { chapter: 3, text: "Get hit by a Cerulean Drake's Icy Aura (Chapter 3 “Just Flew In from the Graveyard”" },
-      { chapter: 15, text: ", or Chapter 15" },
-      { chapter: 3, text: ")." },
+      { chapter: 15, text: "Get hit by a Cerulean Drake's Icy Aura (Chapter 15)." },
+      // The Chapter 3 drake is only reachable with the materia through Chapter Select.
+      { chapter: 15, requiresClear: true, text: " On a cleared save, also Chapter 3 “Just Flew In from the Graveyard” via Chapter Select." },
     ],
-    chapter: 3,
+    chapter: 15,
   },
   {
     id: 1_735_903,
@@ -95,15 +100,53 @@ export const ENEMY_SKILLS: readonly EnemySkill[] = Object.freeze([
     description: "Inflict poison, silence, and sleep. Costs 2 ATB.",
     howToLearn: "Get hit by a Malboro's Bad Breath in Chadley's combat simulator. Bring Esuna.",
     chapter: 17,
+    requiresClear: true,
   },
 ]);
 
-export const ENEMY_SKILL_PREREQUISITE =
-  "Equip the Enemy Skill materia (Battle Intel Report 16, then buy it from Chadley for 100 gil) and get hit by the move.";
+// Q-05: provisional Ch13 (Battle Intel Report 16 and the materia), see the in-game check in the audit notes.
+export const ENEMY_SKILL_PREREQUISITE: GatedText = [
+  { chapter: 13, text: "Equip the Enemy Skill materia (Battle Intel Report 16, then buy it from Chadley for 100 gil) and get hit by the move." },
+];
+
+/** The Play Log's rows, by id, in the game's order. */
+export type PlayLogRowId =
+  | "battle-reports" | "colosseum" | "combat-simulator" | "odd-jobs" | "enemy-intel" | "enemies-assessed" | "enemy-skills"
+  | "manuscripts" | "music-discs" | "weapon-abilities" | `dresses-${DressCharacter["id"]}` | "chapter-14" | "hard-chapters";
+
+/**
+ * When a row shows at all. Its label names a system, venue or scene, so the row
+ * waits for the chapter that brings it (even the generic ones: Chadley, odd
+ * jobs and music discs all start in Chapter 3); a shown row keeps the game's
+ * total. `requiresClear`: only a cleared game has it. `seenOnceDone`: under
+ * "seen", only once one of its items is done. Rows not listed show from Chapter 1.
+ */
+export interface RowGate {
+  readonly chapter: ChapterNumber;
+  readonly requiresClear?: boolean;
+  readonly seenOnceDone?: boolean;
+}
+// The dresses are first seen at the very end of Chapter 9, whatever decides them earlier.
+export const DRESS_CHAPTER: ChapterNumber = 9;
+// Its label names Chapter 14's scenes.
+export const CHAPTER_14_RESOLUTIONS_CHAPTER: ChapterNumber = 14;
+const DRESS_ROW: RowGate = { chapter: DRESS_CHAPTER, seenOnceDone: true };
+export const ROW_GATES: Readonly<Partial<Record<PlayLogRowId, RowGate>>> = Object.freeze({
+  "battle-reports": { chapter: 3 },
+  "colosseum": { chapter: 9 },
+  "combat-simulator": { chapter: 16 },
+  "odd-jobs": { chapter: 3 },
+  // Q-05: provisional Ch13 (the Enemy Skill materia), see the in-game check in the audit notes.
+  "enemy-skills": { chapter: 13 },
+  "music-discs": { chapter: 3 },
+  "dresses-cloud": DRESS_ROW,
+  "dresses-tifa": DRESS_ROW,
+  "dresses-aerith": DRESS_ROW,
+  "chapter-14": { chapter: CHAPTER_14_RESOLUTIONS_CHAPTER },
+  "hard-chapters": { chapter: 1, requiresClear: true },
+});
 
 // Chapter 14 Resolutions Witnessed: stfStory110_SLU5A_{Tifa,Barret,Aerith}RootClear.
-// The whole row names Chapter 14's scenes, so it shows only with that chapter.
-export const CHAPTER_14_RESOLUTIONS_CHAPTER: ChapterNumber = 14;
 export interface FlaggedName {
   readonly flag: number;
   readonly name: string;
@@ -135,18 +178,13 @@ export interface Dress {
 export interface DressCharacter {
   readonly id: "cloud" | "tifa" | "aerith";
   readonly label: string;
-  /**
-   * The chapter whose choices decide the character's dress (Tifa 3, Aerith 8,
-   * Cloud 9): the row names it, so it shows only with that chapter.
-   */
-  readonly chapter: ChapterNumber;
   /** Its index within each dress slot's three flags. */
   readonly column: 0 | 1 | 2;
   readonly dresses: readonly Dress[];
 }
 export const DRESSES: readonly DressCharacter[] = Object.freeze([
   {
-    id: "cloud", label: "Cloud's Dresses Obtained", chapter: 9, column: 0,
+    id: "cloud", label: "Cloud's Dresses Obtained", column: 0,
     dresses: [
       { look: "Basic black", hint: "Chapter 9: do none of the side quests (finishing either quest set changes the dress)." },
       { look: "Blue corset", hint: "Chapter 9: Chocobo Sam's set: Burning Thighs, The Party Never Stops, A Dynamite Body (play his coin toss, pick the Poor Man's Massage)." },
@@ -154,7 +192,7 @@ export const DRESSES: readonly DressCharacter[] = Object.freeze([
     ],
   },
   {
-    id: "tifa", label: "Tifa's Dresses Obtained", chapter: 3, column: 1,
+    id: "tifa", label: "Tifa's Dresses Obtained", column: 1,
     dresses: [
       { look: "Violet (refined)", hint: "Chapter 3: skip “Alone at Last”, or answer “Something refined”." },
       { look: "Leopard cheongsam", hint: "Chapter 3: do all 6 side quests, then answer “Something… sporty?” in “Alone at Last”." },
@@ -162,7 +200,7 @@ export const DRESSES: readonly DressCharacter[] = Object.freeze([
     ],
   },
   {
-    id: "aerith", label: "Aerith's Dresses Obtained", chapter: 8, column: 2,
+    id: "aerith", label: "Aerith's Dresses Obtained", column: 2,
     dresses: [
       { look: "Light pink", hint: "Chapter 8: do 0–2 of the 6 side quests (rank C)." },
       { look: "Pink halter", hint: "Chapter 8: do 3–5 of the 6 side quests (rank B)." },

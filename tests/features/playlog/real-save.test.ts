@@ -23,7 +23,6 @@ test("real-save fixture matches the in-game Play Log", () => {
   const save = requireSlotSave(rebuild(FIXTURE));
   const report = buildPlayLogReport(save, EVERYTHING);
   assert.deepEqual(summaries(report), IN_GAME);
-  assert.equal(report.story, "main");
   assert.equal(chapterLabel(save), "Chapter 10");
 });
 

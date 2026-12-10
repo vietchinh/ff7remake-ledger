@@ -2,7 +2,7 @@
 // INTERmission handling and the hint table.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chapterLabel, requireSlotSave, type SlotSave } from "../../../src/core/save.ts";
+import { chapterLabel, currentChapter, requireSlotSave, type SlotSave } from "../../../src/core/save.ts";
 import { PLAYLOG_LAYOUT } from "../../../src/features/playlog/catalogue.ts";
 import { BATTLE_REPORTS } from "../../../src/features/playlog/data/battle-reports.ts";
 import { COLOSSEUM_COURSES } from "../../../src/features/playlog/data/colosseum.ts";
@@ -120,23 +120,24 @@ test("manuscripts: done is the summed quantity, like the game's count (not disti
   assert.deepEqual(row.items.filter((i) => i.done).map((i) => [i.id, i.count]), [[316, 2], [317, 2]]);
 });
 
-test("INTERmission saves (area byte >= 20) get a notice instead of main-game rows", () => {
+// The notice the page shows instead of every tab for these saves is the shell's (tests/app/tabs.test.ts).
+test("INTERmission saves (area byte >= 20) are labelled INTERmission and have no chapter", () => {
   [20, 21, 22].forEach((areaByte) => {
     const save = makeSave({ areaByte, flags: REPORTS_1_TO_19 });
-    assert.deepEqual(buildPlayLogReport(save, EVERYTHING), { story: "intermission", rows: [] });
     assert.equal(labelOf(save), "INTERmission");
+    assert.equal(currentChapter(requireSlotSave(save)), null);
   });
 });
 
 test("a main-game save whose area byte is 20+ is still main game when a chapter-started flag is set", () => {
   const save = makeSave({ areaByte: 20, flags: [813] });
-  assert.equal(buildPlayLogReport(save, EVERYTHING).story, "main");
+  assert.equal(buildPlayLogReport(save, EVERYTHING).rows.length, 15);
   assert.equal(labelOf(save), "Chapter 14");
 });
 
-test("a save in no chapter (area byte 18, no chapter-started flag) still gets main-game rows", () => {
+test("a save in no chapter (area byte 18, no chapter-started flag) has no label and no chapter", () => {
   assert.equal(labelOf(makeSave({ areaByte: 18 })), null);
-  assert.equal(buildPlayLogReport(makeSave({ areaByte: 18 }), EVERYTHING).story, "main");
+  assert.equal(currentChapter(requireSlotSave(makeSave({ areaByte: 18 }))), null);
 });
 
 test("music discs: jukebox number split from the title", () => {

@@ -19,13 +19,15 @@ export interface Dress {
   readonly hint: string;
 }
 
+/**
+ * Every dress is first seen at the very end of Chapter 9, whatever decides it
+ * earlier (Tifa's in Chapter 3, Aerith's in Chapter 8): nothing about them
+ * shows before the spoiler gate shows that chapter.
+ */
+export const DRESS_CHAPTER: ChapterNumber = 9;
+
 export interface Character {
   readonly name: string;
-  /**
-   * The chapter whose choices decide this character's dress (Tifa 3, Aerith 8,
-   * Cloud 9). The character shows only once the spoiler gate shows that chapter.
-   */
-  readonly chapter: ChapterNumber;
   /** Interleaving column of this character's dress flags (Cloud 0, Tifa 1, Aerith 2). */
   readonly column: number;
   /** What decides the dress this playthrough gives ("Chapter 3 bedroom answer"). */
@@ -49,7 +51,6 @@ export const AERITH_RANK_FLAGS: PerSlot<number> = Object.freeze([5824, 5825, 582
 export const CHARACTERS: readonly Character[] = Object.freeze([
   {
     name: "Cloud",
-    chapter: 9,
     column: 0,
     decidedBy: "Chapter 9 side quests",
     dresses: [
@@ -60,7 +61,6 @@ export const CHARACTERS: readonly Character[] = Object.freeze([
   },
   {
     name: "Tifa",
-    chapter: 3,
     column: 1,
     decidedBy: "Chapter 3 bedroom answer",
     choiceFlags: TIFA_COSTUME_FLAGS,
@@ -72,7 +72,6 @@ export const CHARACTERS: readonly Character[] = Object.freeze([
   },
   {
     name: "Aerith",
-    chapter: 8,
     column: 2,
     decidedBy: "Chapter 8 side quests",
     choiceFlags: AERITH_RANK_FLAGS,

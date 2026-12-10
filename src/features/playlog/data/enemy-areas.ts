@@ -3,6 +3,8 @@
 // Cross-checked 2026-12-06: matches the in-game Enemy Intel screens of
 // Hellhound, Trypapolis, Phantom, Rude and Crab Warden exactly, and all 15
 // enemies on Samurai Gamers' list agree.
+import type { ChapterNumber } from "../../../core/save-format.ts";
+
 export const ENEMY_AREAS: Readonly<Record<number, readonly string[]>> = Object.freeze({
   1: ["Mako Reactor 1", "Upper Sector 8", "Sector 7 Slums"],
   2: ["Sector 7 Slums", "Upper Sector 7", "Corkscrew Tunnel"],
@@ -118,4 +120,35 @@ export const ENEMY_AREAS: Readonly<Record<number, readonly string[]>> = Object.f
   112: ["Midgar Expressway"],
   113: ["Midgar Expressway"],
   114: ["Midgar Expressway"],
+});
+
+// The chapter each area is first visited in, on a first playthrough (a chip
+// says "fought there", so it waits for the visit, not for the first mention).
+// Sources: Fextralife's chapter pages and Game Progress Route, PowerPyx's
+// walkthroughs. An area missing here shows only under "all".
+export const AREA_CHAPTERS: Readonly<Record<string, ChapterNumber>> = Object.freeze({
+  "Mako Reactor 1": 1,
+  "Upper Sector 8": 2,
+  "Sector 7 Slums": 3,
+  "Corkscrew Tunnel": 4, // the Chapter 4 bike chase
+  "Upper Sector 7": 4,
+  "Sector 4 Plate": 6, // Chapter 6 starts there
+  "Sector 5 Plate": 6,
+  "Mako Reactor 5": 7, // named in Chapter 5, first entered in Chapter 7
+  "Sector 5 Slums": 8,
+  "Corneo Colosseum": 9,
+  "Sector 6 Slums": 9,
+  "Sewer System": 10,
+  "Train Graveyard": 11,
+  "Sector 7 Slums Pillar": 12,
+  "Sector 5 Slums (Post Collapse)": 13,
+  "Sector 6 Slums (Post Collapse)": 13,
+  "Sector 7 Slums (Post Collapse)": 13,
+  "Sewer System (Post Collapse)": 14,
+  "Fallen Plate": 15,
+  // The Shinra HQ facility; Chadley's earlier VR fights are "Combat Simulation: …".
+  // Q-15: provisional Ch16, see the in-game check in the audit notes.
+  "Combat Simulator": 16,
+  "Shinra Building": 16,
+  "Midgar Expressway": 18,
 });

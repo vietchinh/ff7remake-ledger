@@ -1,7 +1,7 @@
 // Builds DOM nodes from report values. Returns nodes; never touches the live page.
 import { el, icon, type Child } from "../../core/dom.ts";
 import { pad3, type EnemyItem, type EnemyRow, type EnemySkillItem, type EnemySkillsRow, type PlayLogItem, type PlayLogReport, type PlayLogRow, type RelatedTab, type Row } from "./report.ts";
-import { BATTLE_LOG_ENTRIES, ENEMY_SKILL_PREREQUISITE, type BattleLogEntryId } from "./catalogue.ts";
+import { BATTLE_LOG_ENTRIES, type BattleLogEntry, type BattleLogEntryId } from "./catalogue.ts";
 
 const srOnly = (text: string): HTMLSpanElement => el("span", { className: "sr-only", text });
 
@@ -58,12 +58,12 @@ function rowSummary(row: PlayLogRow): HTMLElement {
   ]);
 }
 
-// Shown where a row or the Battle Log has nothing to list yet; it says nothing about what exists.
-const nothingYet = (): HTMLParagraphElement => el("p", { className: "text-sm text-base-content/70", text: "Nothing here yet." });
+// Shown where a row or the Battle Log has nothing to list; it says nothing about what exists.
+const nothingShown = (): HTMLParagraphElement => el("p", { className: "text-sm text-base-content/70", text: "Nothing to show for this save." });
 
 // Short rows list every shown item with its status icon, its name and the lines below it.
 const statusList = <Item>(items: readonly Item[], renderItem: (item: Item) => Node): HTMLElement =>
-  (items.length === 0 ? nothingYet() : el("ul", { className: "list rounded-box border border-outline bg-base-100" }, items.map((item) => renderItem(item))));
+  (items.length === 0 ? nothingShown() : el("ul", { className: "list rounded-box border border-outline bg-base-100" }, items.map((item) => renderItem(item))));
 
 function statusListItem(isDone: boolean, name: string, lines: readonly Child[]): HTMLLIElement {
   return el("li", { className: "list-row items-start py-2" }, [
@@ -81,20 +81,23 @@ function enemySkillItem(skill: EnemySkillItem): HTMLLIElement {
   ]);
 }
 
-// How enemy skills are learned at all, below the skills shown (none shown: nothing to explain).
+// How enemy skills are learned at all, below the skills shown (as far as the report shows it).
 function enemySkillsDetails(row: EnemySkillsRow): HTMLDivElement {
   return el("div", { className: "flex flex-col gap-2" }, [
     statusList(row.items, enemySkillItem),
-    ...(row.items.length > 0 ? [el("p", { className: "text-xs text-base-content/70", text: ENEMY_SKILL_PREREQUISITE })] : []),
+    ...(row.prerequisite ? [el("p", { className: "text-xs text-base-content/70", text: row.prerequisite })] : []),
   ]);
 }
 
-// One chip per area, like the separate rows of the in-game "Areas Encountered" list.
+// One chip per area, like the separate rows of the in-game "Areas Encountered"
+// list; none where no area shows yet (no label, no placeholder), and a line
+// only when no guide lists the enemy's areas at all.
 // daisyUI soft badges as M3 tonal chips (8dp corners), smaller than the name they belong to.
-function areaChips(areas: readonly string[]): HTMLSpanElement {
-  if (areas.length === 0) {
+function areaChips(areas: readonly string[] | null): Child {
+  if (areas === null) {
     return el("span", { className: "block text-xs text-base-content/70", text: "Area not listed in guides" });
   }
+  if (areas.length === 0) return "";
   return el("span", { className: "mt-1 block" }, [
     srOnly("Areas: "),
     el("ul", { className: "flex flex-wrap gap-1" },
@@ -126,7 +129,7 @@ function missingDetails<Item extends { readonly done: boolean }>(
   const missing = items.filter((item) => !item.done);
   if (missing.length === 0) {
     if (complete) return el("p", { className: "text-sm text-success", text: "Complete. Nothing missing." });
-    return items.length === 0 ? nothingYet() : el("div", { className: "flex flex-col gap-2" }, [renderList([...items]), ...footer]);
+    return items.length === 0 ? nothingShown() : el("div", { className: "flex flex-col gap-2" }, [renderList([...items]), ...footer]);
   }
   return el("div", { className: "flex flex-col gap-2" }, [
     el("p", { className: "text-sm font-medium text-base-content/80", text: `${String(missing.length)} missing` }),
@@ -136,7 +139,7 @@ function missingDetails<Item extends { readonly done: boolean }>(
 }
 
 function missingEnemy(item: EnemyItem): HTMLLIElement {
-  return el("li", { className: "flex break-inside-avoid items-baseline gap-2 pb-2", attrs: { title: item.key } }, [
+  return el("li", { className: "flex break-inside-avoid items-baseline gap-2 pb-2" }, [
     el("span", { className: NUMBER_CLASS, text: paddedNumber(item.number) }),
     el("span", { className: "min-w-0" }, [
       el("span", { className: "block", text: item.name }),
@@ -188,9 +191,9 @@ function tick(isAchieved: boolean, shortLabel: string, index: number): HTMLTable
   ]);
 }
 
-function battleLogRow(item: EnemyItem): HTMLTableRowElement {
+function battleLogRow(item: EnemyItem, entries: readonly BattleLogEntry[]): HTMLTableRowElement {
   const achieved = new Set(item.battleLog.achieved);
-  return el("tr", { className: BATTLE_LOG.row, attrs: { title: item.key } }, [
+  return el("tr", { className: BATTLE_LOG.row }, [
     el("td", { className: BATTLE_LOG.num, text: paddedNumber(item.number) }),
     el("td", { className: BATTLE_LOG.enemy }, [
       el("span", { className: `${BATTLE_LOG.enemyName} ${item.done ? "" : "text-base-content/70"}`, text: item.name }),
@@ -198,24 +201,30 @@ function battleLogRow(item: EnemyItem): HTMLTableRowElement {
       areaChips(item.areas),
     ]),
     el("td", { className: BATTLE_LOG.defeated }, [String(item.battleLog.defeated), el("span", { className: BATTLE_LOG.defeatedLabel, text: " defeated" })]),
-    ...BATTLE_LOG_ENTRIES.map((entry, index) => tick(achieved.has(entry.id), SHORT_LABELS[entry.id], index)),
+    ...entries.map((entry, index) => tick(achieved.has(entry.id), SHORT_LABELS[entry.id], index)),
   ]);
 }
 
-const battleLogBody = (items: readonly EnemyItem[]): HTMLTableSectionElement => el("tbody", {}, items.map((item) => battleLogRow(item)));
+/** What the Battle Log lists: the Enemy Intel row's enemies, and its columns (game order). */
+interface BattleLogContent {
+  readonly items: readonly EnemyItem[];
+  readonly entries: readonly BattleLogEntry[];
+}
 
-function battleLogTable(items: readonly EnemyItem[]): HTMLElement {
-  if (items.length === 0) return nothingYet();
+const battleLogBody = ({ items, entries }: BattleLogContent): HTMLTableSectionElement => el("tbody", {}, items.map((item) => battleLogRow(item, entries)));
+
+function battleLogTable(content: BattleLogContent): HTMLElement {
+  if (content.items.length === 0) return nothingShown();
   const header = el("tr", {}, [
     el("th", { className: `${BATTLE_LOG.th} text-end`, text: "#" }), el("th", { className: BATTLE_LOG.th, text: "Enemy" }),
     el("th", { className: `${BATTLE_LOG.th} text-end`, text: "Defeated" }),
-    ...BATTLE_LOG_ENTRIES.map((entry) => el("th", { className: `${BATTLE_LOG.th} text-center`, attrs: { title: entry.label } }, [SHORT_LABELS[entry.id]])),
+    ...content.entries.map((entry) => el("th", { className: `${BATTLE_LOG.th} text-center`, attrs: { title: entry.label } }, [SHORT_LABELS[entry.id]])),
   ]);
   // The scroll box is focusable so keyboard users can scroll it too.
   return el("div", { className: BATTLE_LOG.scroll, attrs: { tabindex: "0", role: "region", "aria-label": "Battle Log table" } }, [
     el("table", { className: "table table-sm table-pin-rows" }, [
       el("thead", { className: BATTLE_LOG.head }, [header]),
-      battleLogBody(items),
+      battleLogBody(content),
     ]),
   ]);
 }
@@ -236,10 +245,10 @@ function battleLogSummary(items: readonly EnemyItem[]): HTMLElement {
 }
 
 /** Its own dropdown, separate from the Play Log rows (the game shows it per enemy in Enemy Intel). */
-function battleLogSection(items: readonly EnemyItem[]): HTMLDetailsElement {
+function battleLogSection(content: BattleLogContent): HTMLDetailsElement {
   return el("details", { className: ROW_CLASS }, [
-    battleLogSummary(items),
-    el("div", { className: "collapse-content @container" }, [battleLogTable(items)]),
+    battleLogSummary(content.items),
+    el("div", { className: "collapse-content @container" }, [battleLogTable(content)]),
   ]);
 }
 
@@ -299,7 +308,7 @@ const shortListItem = (item: PlayLogItem): HTMLLIElement => statusListItem(item.
 // so hiding items never turns a long row into a short one).
 const SHORT_ROW_MAX = 4;
 
-function itemsDetails(row: Row<string, PlayLogItem>): HTMLElement {
+function itemsDetails(row: Row<PlayLogRow["id"], PlayLogItem>): HTMLElement {
   return row.total <= SHORT_ROW_MAX ? statusList(row.items, shortListItem) : missingDetails(row, missingItems);
 }
 
@@ -334,36 +343,22 @@ function rowDropdown(row: PlayLogRow): HTMLDetailsElement {
   ]);
 }
 
-/** The enemies of the Enemy Intel row, which the Battle Log lists. */
-function battleLogItems(rows: readonly PlayLogRow[]): readonly EnemyItem[] {
+// The Enemy Intel row's enemies; the "Skill" column only while the Enemy Skills row shows.
+function battleLogContent(rows: readonly PlayLogRow[]): BattleLogContent {
   const enemyIntel = rows.find((row): row is EnemyRow => row.id === "enemy-intel");
   if (enemyIntel === undefined) throw new TypeError("A main-game report always has the Enemy Intel row.");
-  return enemyIntel.items;
+  const skillsShown = rows.some((row) => row.id === "enemy-skills");
+  return { items: enemyIntel.items, entries: BATTLE_LOG_ENTRIES.filter((entry) => skillsShown || entry.id !== "skillLearned") };
 }
 
 // The Play Log rows, with the Battle Log dropdown placed after the two enemy rows.
 function playLogSections(rows: readonly PlayLogRow[]): HTMLDetailsElement[] {
-  return rows.flatMap((row) => (row.id === "enemies-assessed" ? [rowDropdown(row), battleLogSection(battleLogItems(rows))] : [rowDropdown(row)]));
-}
-
-// Shown instead of rows: the INTERmission Play Log counts other things (Fort
-// Condor, Happy Turtle flyers, Yuffie's manuscripts), which aren't decoded yet.
-function intermissionNotice(): HTMLDivElement {
-  return el("div", { className: "alert alert-info alert-soft items-start", attrs: { role: "status" } }, [
-    icon("info", "size-6 shrink-0 text-info"),
-    el("span", {}, [
-      el("span", { className: "block font-medium", text: "INTERmission saves aren't supported yet." }),
-      "This looks like a save from Yuffie's INTERmission episode, whose Play Log counts different things. " +
-        "Choose a save from the main story to see its Play Log.",
-    ]),
-  ]);
+  return rows.flatMap((row) => (row.id === "enemies-assessed" ? [rowDropdown(row), battleLogSection(battleLogContent(rows))] : [rowDropdown(row)]));
 }
 
 /** The Play Log; the file name, save time and chapter are the page shell's. */
 export function renderReport(report: PlayLogReport): Child[] {
-  return [
-    report.story === "intermission" ? intermissionNotice() : el("div", { className: "playlog-grid grid items-start gap-2 lg:grid-cols-2" }, playLogSections(report.rows)),
-  ];
+  return [el("div", { className: "playlog-grid grid items-start gap-2 lg:grid-cols-2" }, playLogSections(report.rows))];
 }
 
 /** Shown before a save is loaded. */
