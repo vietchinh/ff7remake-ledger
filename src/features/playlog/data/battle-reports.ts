@@ -3,6 +3,7 @@
 // [number, story flag stfBattleReport_Clear_NN, title, condition with the count filled in, first chapter]
 // First chapter: where Chadley first offers the report (Gamer Guides' report pages,
 // GameWith; for 10-20 the guides differ and the earlier chapter is used).
+// Q-05: provisional Ch13 for reports 15-20 (and Leviathan, Bahamut, Ifrit in enemy-book.ts), see the in-game check in the audit notes.
 import type { ChapterNumber } from "../../../core/save-format.ts";
 export type BattleReport = readonly [number: number, flag: number, title: string, condition: string, chapter: ChapterNumber];
 export const BATTLE_REPORTS: readonly BattleReport[] = Object.freeze([

@@ -284,6 +284,7 @@ export const CHAPTERS: readonly Chapter[] = Object.freeze([
         shortTitle: "Wall Market favours",
         note: "Decided by your answers to Sam, the massage parlour and others.",
         // Madam M and the massage parlour come mid-chapter.
+        // Q-18: provisional until a "met Madam M" flag is found, see the in-game check in the audit notes.
         inChapter: { note: "Decided by your answers and favours during this chapter.", answers: ["Sam's", "Someone else's"] },
         answers: [
           { label: "Sam's", flags: [6878] },

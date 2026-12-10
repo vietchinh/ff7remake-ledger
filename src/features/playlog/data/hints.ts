@@ -36,6 +36,7 @@ export const ITEM_HINTS: Readonly<Record<string, GatedText>> = Object.freeze<Rec
   "Cosmo Canyon": "Ch9: Collapsed Expressway vending machine after the lift-arm puzzle.",
   // On sale from Chapter 8 (Gamer Guides, Gamepressure, Fextralife's Chapter 8
   // walkthrough); the disc tables that say Chapter 14 list the same man later.
+  // Q-11: provisional Ch8, see the in-game check in the audit notes.
   "Descendant of Shinobi": [
     { chapter: 8, text: "Ch8: the man by the gramophone near the Sector 5 Undercity Station" },
     { chapter: 14, text: "; still there in Ch14" },
