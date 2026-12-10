@@ -1,7 +1,8 @@
 // Generated from the game's data tables; see docs/save-format.md.
 // Names are the game's own English text.
 // [chapter, story flag stfHardModeClear_NN]
-export type HardChapter = readonly [chapter: number, flag: number];
+import type { ChapterNumber } from "../../../core/save-format.ts";
+export type HardChapter = readonly [chapter: ChapterNumber, flag: number];
 export const HARD_CHAPTERS: readonly HardChapter[] = Object.freeze([
   [1, 102],
   [2, 103],

@@ -8,20 +8,26 @@
 // Entries we could not pin down are left out rather than guessed.
 //
 // Entry kinds:
-//   choice — a question with fixed answers. Shown only when one of
-//            `reachedWhen` is set (default: any answer flag) and every flag in
-//            `requires` is set (the scene's own preconditions), so a scene you
-//            haven't played never appears. All answers are listed and the
-//            ones whose flag is set are marked. An answer's `fallbackFlags`
-//            count only when no answer's own `flags` are set (with `fallbackNote`).
-//   task   — an odd job or challenge. Shown only once offered.
-//            Status: done (doneWhen), missed (missedWhen) or open.
+//   choice — a question with fixed answers, seen once its scene was played:
+//            one of `reachedWhen` is set (default: any answer flag) and every
+//            flag in `requires` is set (the scene's own preconditions). All
+//            answers are listed and the ones whose flag is set are marked. An
+//            answer's `fallbackFlags` count only when no answer's own `flags`
+//            are set (with `fallbackNote`).
+//   task   — an odd job or challenge, seen once finished (doneWhen).
+//            Status: done (doneWhen), missed (missedWhen), open (offered,
+//            not finished) or not reached (never offered).
+//
+// Which entries show is the spoiler gate's call (core/spoiler-gate.ts): by
+// default only seen entries of chapters up to the current one.
 //
 // Wording rule: notes and labels never mention anything the player can't
 // have seen yet when the entry appears (no counts of jobs, no later events).
 //
 // Chapter-scoped flags are written into the save when a chapter is cleared,
 // so they describe the latest finished run of that chapter.
+
+import type { ChapterNumber } from "../../core/save-format.ts";
 
 /** A story-flag bit number: flag n is byte n/8, bit n%8 of the story bitfield. */
 export type Flag = number;
@@ -73,7 +79,7 @@ export type Entry = ChoiceEntry | TaskEntry;
 export type EntryKind = Entry["kind"];
 
 export interface Chapter {
-  readonly number: number;
+  readonly number: ChapterNumber;
   readonly title: string;
   readonly entries: readonly Entry[];
 }

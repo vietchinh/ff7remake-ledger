@@ -1,7 +1,8 @@
 // Generated from the game's data tables; see docs/save-format.md.
 // Names are the game's own English text.
 // [chapter, story flag *_Clear_1st, title], sorted by chapter then flag number (the game keeps them in an unordered set)
-export type OddJob = readonly [chapter: number, flag: number, title: string];
+import type { ChapterNumber } from "../../../core/save-format.ts";
+export type OddJob = readonly [chapter: ChapterNumber, flag: number, title: string];
 export const ODD_JOBS: readonly OddJob[] = Object.freeze([
   [3, 7069, "Rat Problem"],
   [3, 7070, "Nuisance in the Factory"],

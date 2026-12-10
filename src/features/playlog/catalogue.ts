@@ -3,6 +3,8 @@
 // (UEndMainPlaylogList) and data tables in memory; each row was checked against
 // the values the in-game Play Log screen rendered (2026-12-06 and 2026-12-08).
 
+import type { ChapterNumber } from "../../core/save-format.ts";
+
 // Offsets only the Play Log reads; the shared ones are in core/save-format.ts.
 export const PLAYLOG_LAYOUT = Object.freeze({
   learnedSkillsOffset: 0x425f0, // up to 100 x uint32 skill IDs, 0-terminated
@@ -51,6 +53,8 @@ export interface EnemySkill {
   readonly name: string;
   readonly description: string;
   readonly howToLearn: string;
+  /** Where the enemy that teaches it is first met (Fextralife's chapter pages, RPG Site). */
+  readonly chapter: ChapterNumber;
 }
 export const ENEMY_SKILLS: readonly EnemySkill[] = Object.freeze([
   {
@@ -58,24 +62,28 @@ export const ENEMY_SKILLS: readonly EnemySkill[] = Object.freeze([
     name: "Self-Destruct",
     description: "Deal a large amount of damage to enemies in the surrounding area while incapacitating self. Costs 2 ATB.",
     howToLearn: "Get hit by a Smogger's self-destruct (Chapter 14, or Chadley's combat simulator). Also Bomb in Corneo's Colosseum.",
+    chapter: 8,
   },
   {
     id: 554_509,
     name: "Spirit Siphon",
     description: "Drain HP from surrounding enemies. Costs 2 ATB.",
     howToLearn: "Get hit by a Phantom's Essence Drain (Chapter 14, “Missing Children”).",
+    chapter: 14,
   },
   {
     id: 785_011,
     name: "Algid Aura",
     description: "Imbue with a magical aura that deals ice damage on contact.",
     howToLearn: "Get hit by a Cerulean Drake's Icy Aura (Chapter 3 “Just Flew In from the Graveyard”, or Chapter 15).",
+    chapter: 3,
   },
   {
     id: 1_735_903,
     name: "Bad Breath",
     description: "Inflict poison, silence, and sleep. Costs 2 ATB.",
     howToLearn: "Get hit by a Malboro's Bad Breath in Chadley's combat simulator. Bring Esuna.",
+    chapter: 17,
   },
 ]);
 
@@ -83,6 +91,8 @@ export const ENEMY_SKILL_PREREQUISITE =
   "Equip the Enemy Skill materia (Battle Intel Report 16, then buy it from Chadley for 100 gil) and get hit by the move.";
 
 // Chapter 14 Resolutions Witnessed: stfStory110_SLU5A_{Tifa,Barret,Aerith}RootClear.
+// The whole row names Chapter 14's scenes, so it shows only with that chapter.
+export const CHAPTER_14_RESOLUTIONS_CHAPTER: ChapterNumber = 14;
 export interface FlaggedName {
   readonly flag: number;
   readonly name: string;
@@ -114,13 +124,18 @@ export interface Dress {
 export interface DressCharacter {
   readonly id: "cloud" | "tifa" | "aerith";
   readonly label: string;
+  /**
+   * The chapter whose choices decide the character's dress (Tifa 3, Aerith 8,
+   * Cloud 9): the row names it, so it shows only with that chapter.
+   */
+  readonly chapter: ChapterNumber;
   /** Its index within each dress slot's three flags. */
   readonly column: 0 | 1 | 2;
   readonly dresses: readonly Dress[];
 }
 export const DRESSES: readonly DressCharacter[] = Object.freeze([
   {
-    id: "cloud", label: "Cloud's Dresses Obtained", column: 0,
+    id: "cloud", label: "Cloud's Dresses Obtained", chapter: 9, column: 0,
     dresses: [
       { look: "Basic black", hint: "Chapter 9: do none of the side quests (finishing either quest set changes the dress)." },
       { look: "Blue corset", hint: "Chapter 9: Chocobo Sam's set: Burning Thighs, The Party Never Stops, A Dynamite Body (play his coin toss, pick the Poor Man's Massage)." },
@@ -128,7 +143,7 @@ export const DRESSES: readonly DressCharacter[] = Object.freeze([
     ],
   },
   {
-    id: "tifa", label: "Tifa's Dresses Obtained", column: 1,
+    id: "tifa", label: "Tifa's Dresses Obtained", chapter: 3, column: 1,
     dresses: [
       { look: "Violet (refined)", hint: "Chapter 3: skip “Alone at Last”, or answer “Something refined”." },
       { look: "Leopard cheongsam", hint: "Chapter 3: do all 6 side quests, then answer “Something… sporty?” in “Alone at Last”." },
@@ -136,7 +151,7 @@ export const DRESSES: readonly DressCharacter[] = Object.freeze([
     ],
   },
   {
-    id: "aerith", label: "Aerith's Dresses Obtained", column: 2,
+    id: "aerith", label: "Aerith's Dresses Obtained", chapter: 8, column: 2,
     dresses: [
       { look: "Light pink", hint: "Chapter 8: do 0–2 of the 6 side quests (rank C)." },
       { look: "Pink halter", hint: "Chapter 8: do 3–5 of the 6 side quests (rank B)." },
