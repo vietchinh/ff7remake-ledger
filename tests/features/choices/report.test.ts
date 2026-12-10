@@ -1,5 +1,6 @@
-// The Choices report: the spoiler rules (reached chapters and scenes only, no
-// hints of more), how answers are marked, and catalogue sanity checks.
+// The Choices report: which entries a save has (scenes played, tasks offered),
+// how answers are marked, and catalogue sanity checks. The spoiler scopes are
+// in scopes.test.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PROGRESS_FLAGS } from "../../../src/core/save-format.ts";
@@ -28,15 +29,6 @@ const marks = (entry: ChoiceEntryReport): boolean[] => entry.answers.map((a) => 
 const choiceIn = (report: ChoiceReport, id: string): ChoiceEntryReport => asChoice(findEntry(report, id));
 const evaluateChoice = (id: string, isSet: FlagTest): ChoiceEntryReport => asChoice(evaluateEntry(catalogueEntry(id), isSet));
 const statusOf = (id: string, isSet: FlagTest) => asTask(evaluateEntry(catalogueEntry(id), isSet)).status;
-
-test("the chapter cap is the current chapter, even after the ending (a Chapter Select replay)", () => {
-  // A save in Chapter 3 whose bitfield also holds later chapters' flags.
-  assert.deepEqual(chapterNumbers(reportFor(makeSave([...visitedUpTo(3), started(3), ...ALL_CATALOGUE_FLAGS]))), [3]);
-  const replay = makeSave([PROGRESS_FLAGS.gameCleared, started(3), ...ALL_CATALOGUE_FLAGS]);
-  assert.deepEqual(chapterNumbers(reportFor(replay)), [3]);
-  // Without a chapter-started flag the area byte (0 here: Chapter 1) is the fallback.
-  assert.deepEqual(chapterNumbers(reportFor(makeSave([PROGRESS_FLAGS.gameCleared, ...ALL_CATALOGUE_FLAGS]))), []);
-});
 
 test("a fresh save shows nothing and gives no hint of what exists", () => {
   const report = reportFor(makeSave([visited(1), started(1)]));

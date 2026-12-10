@@ -153,13 +153,13 @@ test("the Battle Log lists enemies whose intel is collected (seen), plus missed 
   assert.match(renderedText(renderReport(reportFor(nothing, "seen"))), /Battle Log\s*0 enemies defeated[\s\S]*Nothing here yet\./);
 });
 
-test("seen never names a chapter after the current one or a hidden row, and keeps the row totals", () => {
+test("seen and missed never name a chapter after the current one or a hidden row, and keep the row totals", () => {
   for (const chapter of CHAPTER_NUMBERS) {
-    for (const everythingDone of [false, true]) {
+    for (const [scope, everythingDone] of [["seen", false], ["seen", true], ["missed", false]] as const) {
       const save = makeSave({ chapter, everythingDone });
-      const text = renderedText(renderReport(reportFor(save, "seen")));
+      const text = renderedText(renderReport(reportFor(save, scope)));
       const later = CHAPTER_NUMBERS.filter((n) => n > chapter).join("|");
-      if (later) assert.doesNotMatch(text, new RegExp(String.raw`(Chapter|Ch) ?(${later})(?!\d)`), `Chapter ${String(chapter)}`);
+      if (later) assert.doesNotMatch(text, new RegExp(String.raw`(Chapter|Ch) ?(${later})(?!\d)`), `${scope} Chapter ${String(chapter)}`);
       if (chapter < 9) assert.doesNotMatch(text, /Cloud's Dresses/);
       if (chapter < 8) assert.doesNotMatch(text, /Aerith's Dresses/);
       if (chapter < 3) assert.doesNotMatch(text, /Tifa's Dresses/);
@@ -177,12 +177,10 @@ const hintLines = (report: PlayLogReport): string[] => report.rows.flatMap((row)
 
 test("missed: hints never name a chapter after the current one, nor its places", () => {
   for (const chapter of [3, 8, 13, 14] as const) {
-    const report = reportFor(makeSave({ chapter }), "missed");
-    const later = CHAPTER_NUMBERS.filter((n) => n > chapter).join("|");
-    const laterChapter = new RegExp(String.raw`(Chapter|Ch) ?(${later})(?!\d)`);
-    for (const line of hintLines(report)) assert.doesNotMatch(line, laterChapter, `Chapter ${String(chapter)}`);
-    assert.doesNotMatch(renderedText(renderReport(report)), laterChapter, `Chapter ${String(chapter)}`);
-    if (chapter < 14) assert.ok(hintLines(report).every((line) => !/Corneo's Colosseum|Johnny/.test(line)), `Chapter ${String(chapter)}`);
+    const lines = hintLines(reportFor(makeSave({ chapter }), "missed"));
+    const later = new RegExp(String.raw`(Chapter|Ch) ?(${CHAPTER_NUMBERS.filter((n) => n > chapter).join("|")})(?!\d)`);
+    for (const line of lines) assert.doesNotMatch(line, later, `Chapter ${String(chapter)}`);
+    if (chapter < 14) assert.ok(lines.every((line) => !/Corneo's Colosseum|Johnny/.test(line)), `Chapter ${String(chapter)}`);
   }
 });
 
