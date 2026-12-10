@@ -8,7 +8,7 @@ Each class below is an exported TypeScript type with the same name, in the modul
 
 ## Core (UML class diagram)
 
-What every feature shares: the layout, the proven save and the loaded file.
+What every feature shares: the layout, the proven save, the loaded file and the spoiler gate.
 
 ```mermaid
 classDiagram
@@ -41,7 +41,7 @@ classDiagram
 
     class FlagTest {
         <<core/save.ts · storyFlags(save)>>
-        (flag: number) boolean
+        isSet(flag) boolean
     }
 
     class FileInfo {
@@ -55,10 +55,55 @@ classDiagram
         message : string
     }
 
+    class ChapterNumber {
+        <<core/save-format.ts>>
+        1..18
+    }
+
+    class SpoilerScope {
+        <<enumeration · core/spoiler-gate.ts>>
+        seen
+        missed
+        all
+    }
+
+    class SpoilerGate {
+        <<core/spoiler-gate.ts · spoilerGate(currentChapter, scope)>>
+        scope : SpoilerScope
+        lastChapter : ChapterNumber or null
+    }
+
+    class GatedItem {
+        <<core/spoiler-gate.ts>>
+        chapter : ItemChapter
+        seen : boolean
+    }
+
+    class ItemChapter {
+        <<core/spoiler-gate.ts>>
+        ChapterNumber
+        "intermission"
+        "unknown"
+    }
+
+    class Visibility {
+        <<enumeration · visibility(gate, item)>>
+        seen
+        missed
+        hidden
+    }
+
     SaveLayout ..> SlotSave : checked by requireSlotSave()
     SlotSave ..> FlagTest : storyFlags()
-    ProgressFlags ..> FlagTest : startedChapter(), isGameCleared()
+    ProgressFlags ..> FlagTest : isGameCleared()
+    SlotSave ..> ChapterNumber : currentChapter()
+    ChapterNumber ..> SpoilerGate : lastChapter
+    SpoilerGate --> SpoilerScope
+    GatedItem --> ItemChapter
+    SpoilerGate ..> Visibility : visibility(gate, GatedItem)
 ```
+
+`currentChapter(save)` is the one definition of the chapter being played (flag 800 + *n* − 1, else the area byte): the chapter badge and the gate's cap both use it, also after the ending. `app/tabs.ts` builds one `SpoilerGate` per render from it and the reader's `SpoilerScope`; `lastChapter` is ignored under `"all"`. `visibility` returns `"seen"` for a seen item within the cap, `"missed"` for an unseen one within the cap under `"missed"` (or any unseen one under `"all"`), and `"hidden"` otherwise; `"intermission"` and `"unknown"` items and saves with no current chapter show only under `"all"`.
 
 `FileInfo` is built in `app/main.ts`, the only place that formats dates (`describeFile(file, dateFormat)`), so the views stay independent of the clock and locale. The page shell shows it, with `chapterLabel(save)`, once above the tabs.
 
@@ -89,15 +134,18 @@ classDiagram
         <<Row~Id, Item~ · playLogRow()>>
         id : "battle-reports" … "hard-chapters"
         label : string
-        done : number
-        total : number
-        items : Item[]
+        done : number, the game's, over every item
+        total : number, the game's
+        complete : boolean, every item done
+        items : Item[], only those the gate shows
+        related : "outfits" | "choices" | null
     }
 
     class Item {
         <<abstract · every item · PlayLogItem for flag and held items>>
         name : string
-        done : boolean
+        done : boolean, also seen for the gate
+        chapter : ItemChapter
     }
 
     class FlagItem {
@@ -176,6 +224,8 @@ Which item type each row holds (`PlayLogRow` is a union of `Row<Id, Item>` types
 | Enemy Intel Collected, Enemies Assessed | `EnemyItem` | record bit `0x01` / `0x02` |
 | Enemy Skills Learned | `EnemySkillItem` | the skill ID is in the learned-skill list |
 
+Each item's `chapter` is where it first appears: a column of `BATTLE_REPORTS`, `COLOSSEUM_COURSES`, `MANUSCRIPTS`, `MUSIC_DISCS`, `WEAPONS`, `ENEMY_BOOK` (`data/*.ts`, sources in a comment per table) and a field of `ENEMY_SKILLS`; odd jobs and hard chapters use their own chapter, the dress rows their character's (`DRESSES[].chapter`: Tifa 3, Aerith 8, Cloud 9) and Chapter 14 Resolutions 14. The gate shows a done item as seen and an undone one as missed. The dress and Chapter 14 rows are left out of `rows` while the gate hides their chapter; every other row stays with the game's `done/total`, even with no item shown. `related` names the tab that covers the row (dress rows, Chapter 14) only when the row shows an item.
+
 ### Example (UML object diagram)
 
 The report for the real save behind `tests/fixtures/real-save.json` (Chapter 10), with the values the in-game Play Log showed for it on 2026-12-08. Only a few of the 15 rows are drawn.
@@ -213,7 +263,7 @@ classDiagram
     report *-- hard
 ```
 
-All 15 in order: 19/20, 11/11, 6/15, 26/26, 111/115, 92/115, 3/4, 13/56, 31/31, 24/24, 3/3, 3/3, 3/3, 1/3, 1/18 (`tests/features/playlog/real-save.test.ts`; the page shell shows the save as Chapter 10).
+All 15 in order: 19/20, 11/11, 6/15, 26/26, 111/115, 92/115, 3/4, 13/56, 31/31, 24/24, 3/3, 3/3, 3/3, 1/3, 1/18 (`tests/features/playlog/real-save.test.ts`, under the "all" gate; the page shell shows the save as Chapter 10). Under every scope these counts stay the same; only `items` (and which dress and Chapter 14 rows are present) change.
 
 ## Outfits (UML class diagram)
 
@@ -226,6 +276,7 @@ classDiagram
     class Character {
         <<features/dresses/catalogue.ts · CHARACTERS[]>>
         name : string
+        chapter : 9 · 3 · 8 (Cloud · Tifa · Aerith)
         column : 0 | 1 | 2
         decidedBy : string
         choiceFlags? : number[3]
@@ -244,14 +295,16 @@ classDiagram
         ...all Character fields
         owned : boolean[3]
         ownedCount : 0..3
+        shownSlots : DressSlot[], the dresses the gate shows
         upcomingSlot : 0 | 1 | 2 | null
         upcoming : Upcoming
     }
 
     class DressReport {
-        <<features/dresses/report.ts · buildDressReport()>>
-        characters : CharacterReport[3]
-        ownedTotal : 0..9
+        <<features/dresses/report.ts · buildDressReport(save, gate)>>
+        characters : CharacterReport[0..3], those the gate shows
+        everyCharacter : boolean
+        ownedTotal : 0..9, over all three
     }
 
     class Upcoming {
@@ -264,13 +317,13 @@ classDiagram
 
     Character "1" *-- "3" Dress
     CharacterReport --|> Character : spreads
-    DressReport "1" *-- "3" CharacterReport
+    DressReport "1" *-- "0..3" CharacterReport
     CharacterReport ..> Upcoming
 ```
 
 ### Example (UML object diagram)
 
-The report produced from the author's save on 2026-12-04 (Chapter 9, 6 of 9 dresses):
+The report produced from the author's save on 2026-12-04 (Chapter 9, 6 of 9 dresses), under the "all" gate (`everyCharacter = true`, every `shownSlots = [0, 1, 2]`):
 
 ```mermaid
 classDiagram
@@ -300,7 +353,7 @@ classDiagram
     report *-- aerith
 ```
 
-The dresses still missing in that save are the `false` slots: Cloud Dress 1, Tifa Dress 2 and Aerith Dress 1.
+The dresses still missing in that save are the `false` slots: Cloud Dress 1, Tifa Dress 2 and Aerith Dress 1. Under "seen" the same save (Chapter 9) shows all three characters with `shownSlots` of their owned dresses only (Cloud `[1, 2]`, Tifa `[0, 2]`, Aerith `[1, 2]`); under "seen" or "missed" in Chapter 3 only Tifa is in `characters`.
 
 ## Choices
 
@@ -320,7 +373,7 @@ classDiagram
 
     class Chapter {
         <<CHAPTERS[]>>
-        number : 1..18
+        number : ChapterNumber
         title : string
         entries : Entry[]
     }
@@ -391,7 +444,7 @@ classDiagram
 
 ### Report (UML class diagram)
 
-What `buildChoiceReport` / `buildFullMap` return and `renderReport` reads.
+What `buildChoiceReport(save, gate)` / `buildFullMap()` return and `renderReport` reads.
 
 ```mermaid
 classDiagram
@@ -400,16 +453,16 @@ classDiagram
     class ChoiceReport {
         <<features/choices/report.ts · buildChoiceReport() / buildFullMap()>>
         fromSave : boolean
-        showAll : boolean
+        extent : "seen" · "withMissed" · "everything"
         gameCleared : boolean
-        inProgressChapter : number or null
+        inProgressChapter : ChapterNumber or null
         chapters : ChapterReport[]
     }
 
     class ChapterReport {
-        number : number
+        number : ChapterNumber
         title : string
-        reached : boolean
+        seen : boolean, played in some playthrough
         categories : CategoryGroup[]
     }
 
@@ -423,7 +476,7 @@ classDiagram
         <<abstract>>
         kind, id, category, title
         note? : string
-        reached : boolean
+        seen : boolean
     }
 
     class ChoiceEntryReport {
@@ -483,13 +536,6 @@ classDiagram
         max? : 0..6
     }
 
-    class Progress {
-        <<progress()>>
-        gameCleared : boolean
-        reached : number[]
-        current : number or null
-    }
-
     ChoiceReport "1" *-- "*" ChapterReport
     ChapterReport "1" *-- "*" CategoryGroup
     CategoryGroup "1" *-- "1..*" EntryReport
@@ -502,33 +548,35 @@ classDiagram
     Explanation *-- Plan
     YourVisitor --|> State : spreads
     Plan "1" *-- "*" Step
-    ChoiceReport ..> Progress : built from
 ```
 
 Notes:
 
-- `reached: false` only appears with the "chapters ahead" switch on (or the full map). Such an entry lists every answer with `chosen: false`; a task gets `status: "notReached"`.
+- An entry's `seen` is the feature's half of the gate: a choice whose scene was played, or a task with `status: "done"`. The gate decides the rest: under "seen" only seen entries of chapters up to the current one; under "missed" also the unseen ones of those chapters; under "all" every entry. An entry the save doesn't have lists every answer with `chosen: false`; such a task gets `status: "notReached"`. An offered task that isn't finished keeps `status: "open"` or `"missed"` with `seen: false`.
+- A chapter's `seen` is `gameCleared` or `number ≤` the current chapter; only "all" (or the full map) can list a chapter with `seen: false`.
+- `extent` tells the view which note to show; the view never sees the scope.
+- Once the game is cleared, the entry with `explain` (the night visit) is gated with a cap of 14 under "missed" and "all", so the planner shows during Chapter Select replays of earlier chapters.
 - Every entry with `explain` in one report shares the same `Explanation` value, computed once per report.
 - `Step.min` / `max` are set for `kind: "jobs"` only. `who` is whose odd jobs to clear, or whom to check on first.
 
 ### Example (UML object diagram)
 
-The report for a synthetic save used in `tests/features/choices/timeline.test.ts`: the game finished, Chapter 10 being replayed, all six Chapter 3 odd jobs cleared, two Chapter 8 odd jobs cleared, Tifa checked on first, the route record still on Aerith.
+The report for a synthetic save used in `tests/features/choices/timeline.test.ts`, under "missed": the game finished, Chapter 10 being replayed, all six Chapter 3 odd jobs cleared, two Chapter 8 odd jobs cleared, Tifa checked on first, the route record still on Aerith. Under "seen" the same save gives chapters `[3, 8, 10]` and no night visit (Chapter 14 is after the current chapter).
 
 ```mermaid
 classDiagram
     direction LR
     class report["report : ChoiceReport"] {
         fromSave = true
-        showAll = false
+        extent = "withMissed"
         gameCleared = true
         inProgressChapter = 10
-        chapters = [3, 8, 10, 14]
+        chapters = [1, 3, 7, 8, 9, 10, 14]
     }
     class night["night : ChoiceEntryReport (ch14-night-visit)"] {
         multiple = true
         answers = Tifa, Aerith ✓, Barret
-        reached = true
+        seen = true
     }
     class explain["explain : Explanation"] {
         chapterSelect = true

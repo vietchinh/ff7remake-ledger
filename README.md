@@ -6,7 +6,7 @@ A static web page that reads a FINAL FANTASY VII REMAKE INTERGRADE (PC) save fil
 - **Choices** (`#/choices`): the choices you made, chapter by chapter (story answers, odd jobs, minigame results, relationship scenes), the Chapter 14 night-visit rule and, after the ending, a Chapter Select replay planner.
 - **Outfits** (`#/outfits`): which of the nine Wall Market dresses you have, what each missing one needs, and what your current playthrough will give.
 
-The tabs work before a save is loaded: Choices can show its full map, the others say what they need.
+The tabs work before a save is loaded: under "Everything", Choices shows its full map; otherwise each tab says what it needs.
 
 Unofficial fan tool, not affiliated with Square Enix. Licensed under GPL-3.0.
 
@@ -16,7 +16,13 @@ The save is read into memory with `File.arrayBuffer()` and never stored, uploade
 
 ## Spoilers
 
-The Choices tab only shows what your save has reached: chapters you haven't reached are left out, only scenes you've played appear, and nothing hints that more exists (no totals, no placeholders). The one spoiler switch, "Show chapters ahead of you too" (off by default, for trophy hunting), lists every mapped chapter and choice, with anything not reached marked "Not reached". For now the switch drives only the Choices tab.
+One control beside the tabs, "Show", decides what every tab may show. It has three levels and remembers your pick in this browser:
+
+- **What I've seen** (the default): only chapters up to the one you're playing, and in them only what your save has seen or done: choices whose scene you played, odd jobs you finished, Play Log items you've done or collected, outfits you own. Nothing you missed is shown or hinted at.
+- **What I missed**: the same chapters, plus what you missed or haven't done yet in them, marked ("Not reached", "Missed", "Not finished", or listed under "N missing").
+- **Everything** (spoilers, for trophy hunting): every chapter and everything in it, as the page showed before.
+
+"The chapter you're playing" is the save's current chapter, also after the ending: replaying Chapter 3 from Chapter Select shows Chapters 1–3 only. Once the game is cleared, the Chapter 14 night visit and its replay planner also show under "What I missed", since you plan replays from lower chapters. Each Play Log row always shows the game's own count (for example 3/20), and Outfits the game's "N of 9", even when the items behind them are hidden; rows whose name would give a later chapter away (a character's outfits, Chapter 14) appear only once you reach that chapter. Items with no known main-story chapter appear only under "Everything".
 
 > **Spoiler warning:** the rest of this README and everything in [docs/](docs/README.md) name chapters, scenes, odd jobs, outfits and outcomes from the whole game.
 
@@ -38,9 +44,9 @@ FF7R_SAVE_DIR=/path/to/saves npm test   # also checks the real saves in that fol
 
 Code layout:
 
-- `src/core/`: what the features share: the save reader (`save-format.ts`, `save.ts`) and the `el()` / `icon()` DOM helpers (`dom.ts`).
+- `src/core/`: what the features share: the save reader (`save-format.ts`, `save.ts`), the spoiler gate (`spoiler-gate.ts`: what each scope lets a tab show) and the `el()` / `icon()` DOM helpers (`dom.ts`).
 - `src/features/playlog/`, `src/features/choices/`, `src/features/dresses/` (the Outfits tab): one folder per tab, each with a pure `report.ts` (validated save to report), a `view.ts` (report to DOM nodes) and its catalogue.
-- `src/app/`: `tabs.ts` (the route table: which tab, and what it shows), `file-info.ts` (the saved-time format), `theme.ts` (System / Light / Dark, and remembering it) and `main.ts`, the only module with side effects.
+- `src/app/`: `tabs.ts` (the route table: which tab, and what it shows; it builds the spoiler gate once per render), `file-info.ts` (the saved-time format), `theme.ts` (System / Light / Dark, and remembering it), `spoiler-scope.ts` (the "Show" level, and remembering it) and `main.ts`, the only module with side effects.
 - `src/app.css`: the Material 3 colour roles as daisyUI themes (mako-light / mako-dark), and the few rules daisyUI has no component for.
 - `tests/core/`, `tests/features/<name>/`, `tests/app/`; shared fixtures in `tests/fixtures/` (synthetic saves, a DOM shim, and `real-save.json`: only the byte ranges the Play Log reads, carved from a real save with `node scripts/carve-save-fixture.ts <save>`). A full save placed in `test-saves/` (git-ignored) is compared with that fixture.
 

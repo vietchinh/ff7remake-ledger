@@ -4,7 +4,7 @@
 
 ## Modules (UML component diagram)
 
-TypeScript modules in `src/`, in three layers: `core/` (the save reader and DOM helpers every feature shares), `features/<name>/` (one folder per tab) and `app/` (the page shell). `tsc` compiles each to a plain ES module in `dist/src/` (`app/main.ts` → `app/main.js`), which the browser loads directly (`<script type="module" src="src/app/main.js">`); there is no bundler. `+` is exported, `-` is private to the module. Mermaid can't show braces in members, so options objects are written flat: `renderReport(report, layout)` is `renderReport(report, { layout })`.
+TypeScript modules in `src/`, in three layers: `core/` (the save reader, the spoiler gate and the DOM helpers every feature shares), `features/<name>/` (one folder per tab) and `app/` (the page shell). `tsc` compiles each to a plain ES module in `dist/src/` (`app/main.ts` → `app/main.js`), which the browser loads directly (`<script type="module" src="src/app/main.js">`); there is no bundler. `+` is exported, `-` is private to the module. Mermaid can't show braces in members, so options objects are written flat: `renderReport(report, layout)` is `renderReport(report, { layout })`.
 
 ```mermaid
 classDiagram
@@ -15,9 +15,9 @@ classDiagram
         drop-zone, save-input
         error / error-text
         save-summary
-        tabs : #/playlog #/choices #/outfits
+        tabs : #/playlog #/choices #/outfits, the current one checked
+        spoiler-scope : Show What I've seen / What I missed / Everything
         layout-group : List / Timeline
-        show-all : the one spoiler switch
         results : the active tab
         CSP: script-src 'self', connect-src 'none'
     }
@@ -31,6 +31,7 @@ classDiagram
         -wireDropZone() void
         -setThemeAttribute(name) void : html data-theme
         -chooseTheme(choice) void : attribute + storage
+        -wireSpoilerScope() void : stored scope checked, changes stored
     }
 
     class tabs_ts["app/tabs.ts"] {
@@ -38,8 +39,16 @@ classDiagram
         -TAB_CONTENT : route → content function
         +Tab
         +tabFromHash(hash) Tab
+        +Settings : spoilerScope, layout
         +saveSummary(file, chapter) Node[]
-        +renderTab(tab, save, settings) Node[]
+        +renderTab(tab, save, settings) Node[] : builds the gate once
+    }
+
+    class spoiler_scope["app/spoiler-scope.ts"] {
+        <<pure · storage passed in>>
+        +parseSpoilerScope(value) SpoilerScope : default "seen"
+        +readStoredScope(storage) SpoilerScope
+        +storeScope(storage, scope) boolean
     }
 
     class file_info["app/file-info.ts"] {
@@ -59,17 +68,28 @@ classDiagram
 
     class core["core/"] {
         <<pure>>
-        save-format.ts : SAVE_LAYOUT, CHAPTER_COUNT, CHAPTER_NUMBERS
+        save-format.ts : SAVE_LAYOUT, CHAPTER_COUNT, CHAPTER_NUMBERS, ChapterNumber
         save-format.ts : PROGRESS_FLAGS, SEEN_DRESS_FIRST_FLAG
         save.ts : requireSlotSave, SlotSave, storyFlags, uint32At
         save.ts : seenDressFlag(column, slot)
-        save.ts : startedChapter, currentChapter, chapterLabel
+        save.ts : currentChapter (the one definition), chapterLabel
         save.ts : isIntermissionSave, isGameCleared, SaveFormatError
         dom.ts : el, icon(name, className)
     }
 
+    class gate["core/spoiler-gate.ts"] {
+        <<pure>>
+        +SpoilerScope : "seen" | "missed" | "all"
+        +SpoilerGate : scope, lastChapter
+        +ItemChapter : ChapterNumber | "intermission" | "unknown"
+        +spoilerGate(currentChapter, scope) SpoilerGate
+        +visibility(gate, chapter + seen) seen | missed | hidden
+        +chapterShown(gate, chapter) boolean
+        +shownItems(gate, items, gated) items
+    }
+
     class playlog["features/playlog/"] {
-        report.ts : buildPlayLogReport(save)
+        report.ts : buildPlayLogReport(save, gate)
         view.ts : renderReport(report), renderEmptyState()
         catalogue.ts : PLAYLOG_LAYOUT, small catalogues
         enemy-names.ts : enemyIntelEntry(key)
@@ -77,14 +97,14 @@ classDiagram
     }
 
     class choices["features/choices/"] {
-        report.ts : buildChoiceReport(save, showAll), buildFullMap()
+        report.ts : buildChoiceReport(save, gate), buildFullMap()
         planner.ts : matchingRule, planAll
         view.ts : renderReport(report, layout), renderEmptyState()
         catalogue.ts : CATEGORIES, CHAPTERS, CHAPTER_14_VISITOR
     }
 
     class dresses["features/dresses/"] {
-        report.ts : buildDressReport(save)
+        report.ts : buildDressReport(save, gate)
         view.ts : renderReport(report), renderEmptyState()
         catalogue.ts : CHARACTERS, dress and choice flags
     }
@@ -99,25 +119,32 @@ classDiagram
     main_ts ..> tabs_ts : renderTab, saveSummary, tabFromHash
     main_ts ..> file_info : describeFile
     main_ts ..> theme_ts : resolveTheme, storeTheme
+    main_ts ..> spoiler_scope : readStoredScope, storeScope
     main_ts ..> core : requireSlotSave, chapterLabel
-    tabs_ts ..> playlog
-    tabs_ts ..> choices
-    tabs_ts ..> dresses
+    tabs_ts ..> core : currentChapter
+    tabs_ts ..> gate : spoilerGate(currentChapter, scope)
+    spoiler_scope ..> gate : SpoilerScope
+    tabs_ts ..> playlog : save, gate
+    tabs_ts ..> choices : save, gate
+    tabs_ts ..> dresses : save, gate
     playlog ..> core
     choices ..> core
     dresses ..> core
+    playlog ..> gate : visibility
+    choices ..> gate : visibility
+    dresses ..> gate : visibility
 ```
 
-The features never import each other or `app/`; what two features read (the dress flags) lives in `core/`. The Play Log links to the other tabs with plain `href`s (`#/outfits`, `#/choices`), which `tabFromHash` turns into a tab. Adding a tab means one entry in `TAB_CONTENT` and one link in `index.html`'s nav (the labels stay in the HTML, so the nav works before the script runs).
+The features never import each other or `app/`; what two features read (the dress flags, the current chapter, the spoiler gate) lives in `core/`. The spoiler gate is built in one place, `renderTab`, once per render, from `currentChapter(save)` and the reader's scope, and passed to every report builder as a value; each report decides only which of its items count as seen. Views get only report data: they never see the scope or the save. The Play Log links to the other tabs with plain `href`s (`#/outfits`, `#/choices`), which `tabFromHash` turns into a tab. Adding a tab means one entry in `TAB_CONTENT` and one link in `index.html`'s nav (the labels stay in the HTML, so the nav works before the script runs).
 
 ### Layering rules
 
 | Module | May | Must not |
 |---|---|---|
 | `core/save-format.ts`, each feature's `catalogue.ts` and `data/` | export frozen constants (the Choices rule tests are tiny pure functions) | read bytes or touch the page |
-| `core/save.ts`, each feature's `report.ts`, `choices/planner.ts`, `app/file-info.ts`, `app/theme.ts` | read bytes, flags or file metadata and return new plain values | touch `document`, `window`, time, or the file API |
+| `core/save.ts`, `core/spoiler-gate.ts`, each feature's `report.ts`, `choices/planner.ts`, `app/file-info.ts`, `app/theme.ts`, `app/spoiler-scope.ts` | read bytes, flags or file metadata and return new plain values | touch `document`, `window`, time, or the file API; have a chapter cap or "show missed" rule of their own (that is the gate's) |
 | `core/dom.ts`, each feature's `view.ts`, `app/tabs.ts` | create detached nodes with `document.createElement` | read or change the live page, or parse bytes |
-| `app/main.ts` | handle events, read files, follow the hash, put nodes into the page, format dates, set `<html data-theme>` and hand `localStorage` to `theme.ts` | contain spoiler, save-format or rendering rules |
+| `app/main.ts` | handle events, read files, follow the hash, put nodes into the page, format dates, set `<html data-theme>` and hand `localStorage` to `theme.ts` and `spoiler-scope.ts` | contain spoiler, save-format or rendering rules |
 
 `main.ts` validates a file once, when it is loaded (`requireSlotSave`), before it replaces what is shown, and keeps the proven `SlotSave` in memory for every tab. The report functions take that `SlotSave` (the branded type is the proof), so they never re-check the bytes and never throw a format error.
 
@@ -137,7 +164,7 @@ The tests build synthetic saves in memory (`tests/fixtures/slot-save.ts`), use a
 
 ## HTML skeleton (`index.html`)
 
-`index.html` is static. At runtime only the error alert, the save summary, the current tab's mark, the layout group's visibility and the results section change, and the drop zone gets the `is-compact` / `is-dragging` classes.
+`index.html` is static. At runtime only the error alert, the save summary, the current tab's mark (its fill and check), the checked theme and spoiler-scope options, the layout group's visibility and the results section change, and the drop zone gets the `is-compact` / `is-dragging` classes.
 
 ```mermaid
 flowchart TB
@@ -146,11 +173,13 @@ flowchart TB
     main --> drop["label drop-zone<br/>(contains input save-input)<br/>tall → is-compact row once a save is loaded"]
     main --> error["div error (alert)<br/>hidden until a bad file"]
     main --> summary["div save-summary<br/>file name · saved time, chapter badge"]
-    main --> tabs["nav: tabs Play Log · Choices · Outfits<br/>(links #/playlog #/choices #/outfits)"]
-    main --> controls["Display options<br/>View: List / Timeline (Choices only)<br/>'Show chapters ahead of you too' switch"]
+    main --> tabrow["tabs row"]
+    tabrow --> tabs["nav: tabs Play Log · Choices · Outfits<br/>(links #/playlog #/choices #/outfits)<br/>the current one filled and checked"]
+    tabrow --> scope["Show: What I've seen · What I missed · Everything<br/>(radio group, the selected one filled and checked)<br/>+ hint 'Everything includes spoilers'"]
+    main --> controls["Display options<br/>View: List / Timeline (Choices only)"]
     main --> results["section results<br/>filled by main.ts"]
     main --> footer["footer<br/>'Where is my save file?' + disclaimer"]
-    results -.-> generated["renderTab(tab, save, settings):<br/>Play Log rows, Choices map, outfit cards<br/>or the tab's empty state"]
+    results -.-> generated["renderTab(tab, save, settings):<br/>Play Log rows, Choices map, outfit cards<br/>under the spoiler gate, or the tab's empty state"]
 ```
 
 ## Build and deploy (UML deployment view)

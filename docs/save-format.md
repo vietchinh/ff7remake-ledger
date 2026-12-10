@@ -26,9 +26,9 @@ Earlier notes read byte `0x28` as "chapter − 1". It isn't: it follows *where* 
 
 | Bits | Meaning |
 |---|---|
-| 800–817 | "Chapter *n* started" (*n* = bit − 799): only the chapter being played is set, Chapter Select replays included. The page shell's chapter badge and the Choices "you're in Chapter n" note |
-| 850–867 | "Chapter *n* visited": every chapter up to the current one on this timeline. Chapter Select rewinds these to the replayed chapter |
-| 1010 | The game has been finished (permanent). Chapter Select requires it |
+| 800–817 | "Chapter *n* started" (*n* = bit − 799): only the chapter being played is set, Chapter Select replays included. Through `currentChapter` (with the area-byte fallback): the page shell's chapter badge, the Choices "you're in Chapter n" note and the spoiler gate's chapter cap |
+| 850–867 | "Chapter *n* visited": every chapter up to the current one on this timeline. Chapter Select rewinds these to the replayed chapter. Not read by the app (the spoiler gate uses the current chapter instead) |
+| 1010 | The game has been finished (permanent). Chapter Select requires it. Choices reads it for the replay planner and notes; it does not lift the spoiler gate's chapter cap |
 
 ## Chapter-scoped flags
 
