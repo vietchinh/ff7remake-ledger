@@ -56,26 +56,34 @@
   name: "mako-dark";
   prefersdark: true;
   color-scheme: dark;
-  --color-base-100: oklch(17.5% 0.010 195);
-  --color-base-200: oklch(23% 0.011 195);
-  --color-base-300: oklch(28.5% 0.012 195);
-  --color-base-content: oklch(91% 0.010 190);
-  --color-primary: oklch(81% 0.090 192);
-  --color-primary-content: oklch(30% 0.050 195);
-  --color-secondary: oklch(38% 0.050 195);
-  --color-secondary-content: oklch(94% 0.025 190);
-  --color-accent: oklch(81% 0.050 255);
-  --color-accent-content: oklch(30% 0.045 255);
+  /* Dark-theme readability (M3 dark guidance): the surface is a teal-tinted
+     #131a1a rather than near-black, and each container level steps up ~1.17:1
+     so cards read as raised; text is ~87% white (not pure white, which glares);
+     primary, success, warning and info are light, desaturated tones (M3 tone
+     ~80, lower chroma) so accents and progress bars don't vibrate against the
+     dark; box edges are a little quieter than in light (--outline-mix), still
+     >= 3:1 on base-100 and base-200. */
+  --outline-mix: 52%;
+  --color-base-100: oklch(21% 0.011 195);
+  --color-base-200: oklch(26.5% 0.012 195);
+  --color-base-300: oklch(31.5% 0.013 195);
+  --color-base-content: oklch(90% 0.010 190);
+  --color-primary: oklch(80% 0.070 192);
+  --color-primary-content: oklch(28% 0.045 195);
+  --color-secondary: oklch(36% 0.040 195);
+  --color-secondary-content: oklch(93% 0.020 190);
+  --color-accent: oklch(80% 0.045 255);
+  --color-accent-content: oklch(28% 0.040 255);
   --color-neutral: oklch(65% 0.012 190);
-  --color-neutral-content: oklch(17.5% 0.010 195);
-  --color-info: oklch(81% 0.050 255);
-  --color-info-content: oklch(30% 0.045 255);
-  --color-success: oklch(83% 0.120 150);
-  --color-success-content: oklch(30% 0.070 150);
-  --color-warning: oklch(83% 0.130 80);
-  --color-warning-content: oklch(33% 0.070 75);
-  --color-error: oklch(84% 0.080 25);
-  --color-error-content: oklch(32% 0.130 28);
+  --color-neutral-content: oklch(21% 0.011 195);
+  --color-info: oklch(80% 0.045 255);
+  --color-info-content: oklch(28% 0.040 255);
+  --color-success: oklch(82% 0.085 150);
+  --color-success-content: oklch(28% 0.050 150);
+  --color-warning: oklch(82% 0.095 80);
+  --color-warning-content: oklch(30% 0.060 75);
+  --color-error: oklch(82% 0.075 25);
+  --color-error-content: oklch(30% 0.100 28);
   --radius-box: 1.75rem;
   --radius-field: 2rem;
   --radius-selector: 0.5rem;
@@ -93,9 +101,11 @@
   /* M3 "outline" role: the edge of every box (cards, collapses, lists, the
      controls bar, tabs) and of outlined buttons, chips and dashed placeholders.
      Opaque, so it measures the same on every surface: >= 3:1 against
-     base-100/200/300 in both themes (WCAG 1.4.11), because the surfaces differ
-     by only ~1.1:1 and the edge is what shows where a box begins and ends. */
-  --color-outline: color-mix(in oklab, var(--color-base-content) 55%, var(--color-base-100));
+     base-100 and base-200, where every box sits, in both themes (WCAG 1.4.11;
+     base-300 only fills the borderless code chip), because the surfaces differ
+     by only ~1.1:1 and the edge is what shows where a box begins and ends.
+     A theme may set --outline-mix (mako-dark does) to soften it. */
+  --color-outline: color-mix(in oklab, var(--color-base-content) var(--outline-mix, 55%), var(--color-base-100));
   /* M3 "outline-variant": dividers between rows inside a box (list rows, table
      rows, Battle Log cards) and progress tracks; ~2:1, quieter than an edge. */
   --color-outline-variant: color-mix(in oklab, var(--color-base-content) 28%, var(--color-base-100));
