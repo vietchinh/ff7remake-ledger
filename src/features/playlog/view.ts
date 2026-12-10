@@ -208,11 +208,16 @@ function battleLogTable(items: readonly EnemyItem[]): HTMLDivElement {
 
 const totalDefeated = (items: readonly EnemyItem[]): number => items.reduce((sum, item) => sum + item.battleLog.defeated, 0);
 
+// Same two-line shape as rowSummary, with an empty strip where the progress
+// bar would be, so every row in the grid is the same height.
 function battleLogSummary(items: readonly EnemyItem[]): HTMLElement {
-  return el("summary", { className: `${ROW_TITLE_CLASS} flex items-center gap-3` }, [
-    el("span", { className: "me-auto font-medium", text: "Battle Log" }),
-    el("span", { className: "text-sm tabular-nums text-base-content/80", text: `${totalDefeated(items).toLocaleString()} enemies defeated` }),
-    chevron(),
+  return el("summary", { className: `${ROW_TITLE_CLASS} flex flex-col gap-1.5` }, [
+    el("div", { className: "flex items-center gap-3" }, [
+      el("span", { className: "me-auto font-medium", text: "Battle Log" }),
+      el("span", { className: "text-sm tabular-nums text-base-content/80", text: `${totalDefeated(items).toLocaleString()} enemies defeated` }),
+      chevron(),
+    ]),
+    el("span", { className: "block h-1.5", attrs: { "aria-hidden": "true" } }),
   ]);
 }
 

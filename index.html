@@ -42,17 +42,30 @@
 
     <!-- Hash-routed tabs (#/playlog, #/choices, #/outfits): plain links, so they
          work before a save is loaded; main.ts marks the current one. -->
-    <nav aria-label="Sections">
-      <div class="tabs tabs-box w-fit border border-outline">
-        <a class="tab tab-active" href="#/playlog" data-tab="playlog" aria-current="page">Play Log</a>
-        <a class="tab" href="#/choices" data-tab="choices">Choices</a>
-        <a class="tab" href="#/outfits" data-tab="outfits">Outfits</a>
-      </div>
-    </nav>
+    <!-- Tabs and the spoiler switch share one row: the switch applies to the
+         whole page, not to one tab's content. -->
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <nav aria-label="Sections">
+        <div class="tabs tabs-box w-fit border border-outline">
+          <a class="tab tab-active" href="#/playlog" data-tab="playlog" aria-current="page">Play Log</a>
+          <a class="tab" href="#/choices" data-tab="choices">Choices</a>
+          <a class="tab" href="#/outfits" data-tab="outfits">Outfits</a>
+        </div>
+      </nav>
+      <!-- The one spoiler switch. For now only the Choices tab follows it. -->
+      <label class="flex min-h-11 w-fit cursor-pointer items-center gap-3">
+        <!-- M3 switch: a fully round track, 32px tall from --size-selector. -->
+        <input id="show-all" type="checkbox" role="switch" class="toggle toggle-primary [--radius-selector:1rem] outline-primary" aria-describedby="show-all-hint">
+        <span class="flex flex-col">
+          <span class="text-sm font-medium">Show chapters ahead of you too</span>
+          <span id="show-all-hint" class="text-sm text-base-content/70">Spoilers, for trophy hunting</span>
+        </span>
+      </label>
+    </div>
 
-    <div class="controls flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box border border-outline bg-base-200 px-4 py-2" role="group" aria-label="Display options">
-      <!-- Only the Choices tab has two layouts; main.ts hides this on the others. -->
-      <div id="layout-group" class="flex items-center gap-3" hidden>
+    <!-- Only the Choices tab has two layouts; main.ts hides this bar on the others. -->
+    <div id="layout-group" class="controls flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box border border-outline bg-base-200 px-4 py-2" role="group" aria-label="Display options" hidden>
+      <div class="flex items-center gap-3">
         <span id="layout-label" class="text-sm font-medium text-base-content/80">View</span>
         <!-- M3 segmented button from daisyUI join + btn: one shared outline (the
              join overlaps the item borders into a single divider), the selected
@@ -71,15 +84,6 @@
           </label>
         </div>
       </div>
-      <!-- The one spoiler switch. For now only the Choices tab follows it. -->
-      <label class="flex min-h-11 w-fit cursor-pointer items-center gap-3">
-        <!-- M3 switch: a fully round track, 32px tall from --size-selector. -->
-        <input id="show-all" type="checkbox" role="switch" class="toggle toggle-primary [--radius-selector:1rem] outline-primary" aria-describedby="show-all-hint">
-        <span class="flex flex-col">
-          <span class="text-sm font-medium">Show chapters ahead of you too</span>
-          <span id="show-all-hint" class="text-sm text-base-content/70">Spoilers, for trophy hunting</span>
-        </span>
-      </label>
     </div>
 
     <section id="results" class="flex flex-col gap-4 outline-none" tabindex="-1" aria-live="polite" aria-label="Current section"></section>
