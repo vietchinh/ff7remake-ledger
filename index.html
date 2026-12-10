@@ -43,14 +43,14 @@
     <!-- Hash-routed tabs (#/playlog, #/choices, #/outfits): plain links, so they
          work before a save is loaded; main.ts marks the current one. -->
     <nav aria-label="Sections">
-      <div class="tabs tabs-box w-fit">
+      <div class="tabs tabs-box w-fit border border-outline">
         <a class="tab tab-active" href="#/playlog" data-tab="playlog" aria-current="page">Play Log</a>
         <a class="tab" href="#/choices" data-tab="choices">Choices</a>
         <a class="tab" href="#/outfits" data-tab="outfits">Outfits</a>
       </div>
     </nav>
 
-    <div class="controls flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box bg-base-200 px-4 py-2" role="group" aria-label="Display options">
+    <div class="controls flex flex-wrap items-center gap-x-8 gap-y-3 rounded-box border border-outline bg-base-200 px-4 py-2" role="group" aria-label="Display options">
       <!-- Only the Choices tab has two layouts; main.ts hides this on the others. -->
       <div id="layout-group" class="flex items-center gap-3" hidden>
         <span id="layout-label" class="text-sm font-medium text-base-content/80">View</span>

@@ -24,7 +24,7 @@ function dressName(dress: Dress): string {
 function dressStatusIcon(isOwned: boolean): HTMLSpanElement {
   return isOwned
     ? el("span", { className: "grid size-8 place-items-center rounded-full bg-success text-success-content", attrs: { title: "Owned" } }, [icon("check", "size-5")])
-    : el("span", { className: "grid size-8 place-items-center rounded-full border-2 border-base-content/25 text-base-content/40", attrs: { title: "Missing" } }, [icon("pending", "size-5")]);
+    : el("span", { className: "grid size-8 place-items-center rounded-full border-2 border-outline text-base-content/70", attrs: { title: "Missing" } }, [icon("pending", "size-5")]);
 }
 
 // Only missing dresses show how to get them; owned ones stay one line so the
@@ -83,10 +83,10 @@ function cardHeader(character: CharacterReport): HTMLElement {
 }
 
 function characterCard(character: CharacterReport): HTMLElement {
-  return el("article", { className: "card bg-base-200" }, [
+  return el("article", { className: "card border border-outline bg-base-200" }, [
     el("div", { className: "card-body gap-3 p-5" }, [
       cardHeader(character),
-      el("ul", { className: "list rounded-box bg-base-100" },
+      el("ul", { className: "list rounded-box border border-outline bg-base-100" },
         DRESS_SLOTS.map((slot) => dressRow(character.dresses[slot], character.owned[slot]))),
       thisRunFooter(character),
     ]),

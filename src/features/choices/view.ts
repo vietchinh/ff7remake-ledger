@@ -191,13 +191,13 @@ const listItem = (entry: EntryReport): HTMLElement => (entry.kind === "choice" ?
 function categoryBlock(group: CategoryGroup): HTMLElement {
   return el("section", { className: "flex flex-col gap-2" }, [
     categoryLabel("h3", group.label),
-    el("ul", { className: "list rounded-2xl bg-base-100 text-base" }, group.entries.map(listItem)),
+    el("ul", { className: "list rounded-2xl border border-outline bg-base-100 text-base" }, group.entries.map(listItem)),
   ]);
 }
 
 // Chapters start collapsed so the loaded report fits one screen.
 function chapterCard(chapter: ChapterReport): HTMLElement {
-  return el("details", { className: "chapter collapse collapse-arrow bg-base-200" }, [
+  return el("details", { className: "chapter collapse collapse-arrow border border-outline bg-base-200 open:border-primary" }, [
     el("summary", { className: "chapter-summary collapse-title flex min-h-12 flex-wrap items-baseline gap-x-3 rounded-box px-5 py-3 pe-12 select-none hover:bg-base-content/5" }, chapterHeading(chapter)),
     el("div", { className: "collapse-content flex flex-col gap-4 px-5" }, chapter.categories.map(categoryBlock)),
   ]);
@@ -219,15 +219,16 @@ const fork = (entry: ChoiceEntryReport): HTMLElement =>
   el("div", { className: "fork relative flex w-fit max-w-full flex-wrap gap-x-2 gap-y-3 pt-3 @max-[30rem]:gap-y-2 @max-[30rem]:pt-0", attrs: { role: "list" } },
     entry.answers.map((answer) => branch(answer, entry.multiple)));
 
-// One card per step on the spine; a step the save hasn't reached is only outlined.
+// One card per step on the spine, edged in the outline role; a step the save
+// hasn't reached has a dashed edge and no fill.
 const stepClass = (reached: boolean): string =>
-  `@container flex flex-col gap-1.5 rounded-2xl px-4 py-2.5 ${reached ? "bg-base-200" : "border border-dashed border-outline"}`;
+  `@container flex flex-col gap-1.5 rounded-2xl px-4 py-2.5 border border-outline ${reached ? "bg-base-200" : "border-dashed"}`;
 
 const timelineChoice = (entry: ChoiceEntryReport): HTMLElement => el("li", { className: stepClass(entry.reached) }, choiceParts(entry, fork(entry)));
 
 function taskChip(entry: TaskEntryReport): HTMLElement {
   const badge = TASK_BADGES[entry.status];
-  return el("li", { className: `badge h-auto min-h-8 gap-1.5 py-1 ${entry.reached ? "border-base-100" : "badge-dash border-outline text-base-content/70"}`, attrs: { title: badge.text } }, [
+  return el("li", { className: `badge h-auto min-h-8 gap-1.5 py-1 border-outline ${entry.reached ? "" : "badge-dash text-base-content/70"}`, attrs: { title: badge.text } }, [
     el("span", { text: entry.title }), el("span", { className: `${badge.className} badge-sm`, text: badge.text }),
   ]);
 }
@@ -249,7 +250,7 @@ const timelineGroup = (group: CategoryGroup): HTMLElement[] =>
 
 const timelineSteps = (chapter: ChapterReport): HTMLElement[] => chapter.categories.flatMap(timelineGroup);
 
-const spine = (): HTMLElement => el("hr", { className: "w-0.5 bg-primary/45", attrs: { "aria-hidden": "true" } });
+const spine = (): HTMLElement => el("hr", { className: "w-0.5 bg-primary/70", attrs: { "aria-hidden": "true" } });
 
 const chapterDot = (chapter: ChapterReport): HTMLElement => el("span", {
   className: `grid size-9 place-items-center rounded-full text-sm font-semibold ${chapter.reached ? "bg-primary text-primary-content" : "border-2 border-dashed border-outline bg-base-100 text-base-content/70"}`,

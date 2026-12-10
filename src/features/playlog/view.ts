@@ -9,7 +9,7 @@ const srOnly = (text: string): HTMLSpanElement => el("span", { className: "sr-on
 function statusIcon(isDone: boolean): HTMLSpanElement {
   return isDone
     ? el("span", { className: "grid size-7 shrink-0 place-items-center rounded-full bg-success text-success-content" }, [icon("check", "size-4"), srOnly("Done: ")])
-    : el("span", { className: "grid size-7 shrink-0 place-items-center rounded-full border-2 border-base-content/50 text-base-content/70" }, [icon("pending", "size-4"), srOnly("Missing: ")]);
+    : el("span", { className: "grid size-7 shrink-0 place-items-center rounded-full border-2 border-outline text-base-content/70" }, [icon("pending", "size-4"), srOnly("Missing: ")]);
 }
 
 // An SVG chevron (not daisyUI's border-drawn collapse-arrow) that turns over when
@@ -17,20 +17,21 @@ function statusIcon(isDone: boolean): HTMLSpanElement {
 const chevron = (): HTMLSpanElement =>
   el("span", { className: "grid size-6 shrink-0 place-items-center text-base-content/80 transition-[rotate] duration-200 group-open:rotate-180" }, [icon("expand", "size-6")]);
 
-// A Play Log row is a daisyUI collapse on a surface-container card. On wide
+// A Play Log row is a daisyUI collapse on a surface-container card, edged in the
+// outline role, or in primary while it is open. On wide
 // screens an opened row's header stays in its grid cell and its content opens
 // as a full-width panel below that pair of rows (see .playlog-grid in app.css).
-const ROW_CLASS = "group collapse min-w-0 bg-base-200";
+const ROW_CLASS = "group collapse min-w-0 border border-outline bg-base-200 open:border-primary";
 
 // Its title: compact padding, the M3 state layer (on-surface at 8% hovered, 10%
 // pressed, painted as a gradient so it stacks on the surface colour), and, while
-// open, pinned to the top so a long list can always be closed again (the Battle
+// open, filled with the secondary container and pinned to the top so a long list can always be closed again (the Battle
 // Log is 115 cards on a phone).
 const ROW_TITLE_CLASS =
   "collapse-title min-h-0 rounded-box py-2 pe-4 " +
   "hover:bg-linear-to-r hover:from-base-content/8 hover:to-base-content/8 " +
   "active:bg-linear-to-r active:from-base-content/10 active:to-base-content/10 " +
-  "group-open:sticky group-open:top-0 group-open:z-10 group-open:rounded-b-none group-open:bg-base-200";
+  "group-open:sticky group-open:top-0 group-open:z-10 group-open:rounded-b-none group-open:bg-secondary group-open:text-secondary-content";
 
 // "19/20" on screen, "19 of 20" to a screen reader.
 function rowCount(done: number, total: number): HTMLSpanElement {
@@ -59,7 +60,7 @@ function rowSummary(row: PlayLogRow): HTMLElement {
 
 // Short rows list every item with its status icon, its name and the lines below it.
 const statusList = <Item>(items: readonly Item[], renderItem: (item: Item) => Node): HTMLUListElement =>
-  el("ul", { className: "list rounded-box bg-base-100" }, items.map((item) => renderItem(item)));
+  el("ul", { className: "list rounded-box border border-outline bg-base-100" }, items.map((item) => renderItem(item)));
 
 function statusListItem(isDone: boolean, name: string, lines: readonly Child[]): HTMLLIElement {
   return el("li", { className: "list-row items-start py-2" }, [
@@ -148,10 +149,10 @@ const SHORT_LABELS: Readonly<Record<BattleLogEntryId, string>> = {
 //            | six achievements in a 3 x 2 grid, each with its label.
 // The header row then stays for screen readers only.
 const BATTLE_LOG = {
-  scroll: "block rounded-box bg-base-100 focus-visible:-outline-offset-3 @3xl:max-h-[28rem] @3xl:overflow-auto",
+  scroll: "block rounded-box border border-outline bg-base-100 focus-visible:-outline-offset-3 @3xl:max-h-[28rem] @3xl:overflow-auto",
   head: "@max-3xl:sr-only",
   th: "text-xs font-medium text-base-content/80",
-  row: "@max-3xl:grid @max-3xl:grid-cols-[2rem_1fr_1fr_1fr] @max-3xl:gap-x-2 @max-3xl:gap-y-1.5 @max-3xl:border-b @max-3xl:border-base-content/10 @max-3xl:p-3 @max-3xl:last:border-b-0",
+  row: "@max-3xl:grid @max-3xl:grid-cols-[2rem_1fr_1fr_1fr] @max-3xl:gap-x-2 @max-3xl:gap-y-1.5 @max-3xl:border-b @max-3xl:border-outline-variant @max-3xl:p-3 @max-3xl:last:border-b-0",
   num: "w-10 pt-2.5 align-top text-end text-xs tabular-nums text-base-content/70 @max-3xl:block @max-3xl:w-auto @max-3xl:border-0 @max-3xl:p-0 @max-3xl:pt-0.5",
   enemy: "min-w-64 align-top @max-3xl:col-[2/5] @max-3xl:row-start-1 @max-3xl:block @max-3xl:min-w-0 @max-3xl:border-0 @max-3xl:p-0",
   enemyName: "block font-medium @max-3xl:pe-24",
@@ -168,7 +169,7 @@ const BATTLE_LOG = {
 function tick(isAchieved: boolean, shortLabel: string, index: number): HTMLTableCellElement {
   const className = [BATTLE_LOG.stat, index % 3 === 0 ? BATTLE_LOG.statFirstInLine : "", isAchieved ? "" : BATTLE_LOG.statMissing].join(" ");
   return el("td", { className }, [
-    isAchieved ? icon("check", "inline size-4 shrink-0 text-success") : el("span", { className: "status mx-1", attrs: { "aria-hidden": "true" } }),
+    isAchieved ? icon("check", "inline size-4 shrink-0 text-success") : el("span", { className: "status status-sm mx-1 bg-outline", attrs: { "aria-hidden": "true" } }),
     el("span", { className: BATTLE_LOG.label, text: shortLabel }),
     srOnly(isAchieved ? " yes" : " no"),
   ]);
