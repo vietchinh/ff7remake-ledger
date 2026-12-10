@@ -5,8 +5,6 @@
 // This feature is the "Outfits" tab (#/outfits): the page calls it that so the
 // tab name gives nothing away, while the code and the report text say "dress".
 
-import type { ChapterNumber } from "../../core/save-format.ts";
-
 /** One value per dress slot, in slot order. */
 export type PerSlot<T> = readonly [T, T, T];
 
@@ -18,13 +16,6 @@ export interface Dress {
   readonly look: string;
   readonly hint: string;
 }
-
-/**
- * Every dress is first seen at the very end of Chapter 9, whatever decides it
- * earlier (Tifa's in Chapter 3, Aerith's in Chapter 8): nothing about them
- * shows before the spoiler gate shows that chapter.
- */
-export const DRESS_CHAPTER: ChapterNumber = 9;
 
 export interface Character {
   readonly name: string;

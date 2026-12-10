@@ -6,9 +6,10 @@
 // which dresses show. A character is seen once they own a dress, so under
 // "seen" only those characters show, without what is still undecided or
 // missing. The owned total is the game's, over all nine dresses.
+import { DRESS_CHAPTER } from "../../core/save-format.ts";
 import { seenDressFlag, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
 import { chapterShown, isShown, shownItems, type SpoilerGate } from "../../core/spoiler-gate.ts";
-import { CHARACTERS, DRESS_CHAPTER, DRESS_SLOTS } from "./catalogue.ts";
+import { CHARACTERS, DRESS_SLOTS } from "./catalogue.ts";
 import type { Character, DressSlot, PerSlot } from "./catalogue.ts";
 
 /** What this playthrough's current choice will give; "in-chapter" when no earlier choice decides it. */

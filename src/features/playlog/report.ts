@@ -8,6 +8,7 @@
 // game's own done/total whatever is shown. Rows whose label names a later
 // system, venue or scene show only once the gate shows it (ROW_GATES), and an
 // enemy's area chips only for the areas the gate shows.
+import { DRESS_CHAPTER } from "../../core/save-format.ts";
 import { seenDressFlag, storyFlags, uint32At, type FlagTest, type SlotSave } from "../../core/save.ts";
 import { chapterShown, isShown, shownItems, shownText, type GatedText, type ItemChapter, type SpoilerGate } from "../../core/spoiler-gate.ts";
 import { BATTLE_REPORTS } from "./data/battle-reports.ts";
@@ -22,7 +23,7 @@ import { ODD_JOBS } from "./data/odd-jobs.ts";
 import { WEAPONS } from "./data/weapons.ts";
 import { enemyIntelEntry } from "./enemy-names.ts";
 import {
-  BATTLE_LOG_ENTRIES, CHAPTER_14_RESOLUTIONS, CHAPTER_14_RESOLUTIONS_CHAPTER, CHAPTER_TITLES, DRESS_CHAPTER, DRESSES, ENEMY_RECORD_BITS, ENEMY_SKILL_PREREQUISITE,
+  BATTLE_LOG_ENTRIES, CHAPTER_14_RESOLUTIONS, CHAPTER_14_RESOLUTIONS_CHAPTER, CHAPTER_TITLES, DRESSES, ENEMY_RECORD_BITS, ENEMY_SKILL_PREREQUISITE,
   ENEMY_SKILLS, PLAYLOG_LAYOUT, ROW_GATES,
   type BattleLogEntryId, type DressCharacter, type EnemySkill, type PlayLogRowId,
 } from "./catalogue.ts";

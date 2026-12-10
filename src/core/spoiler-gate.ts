@@ -61,9 +61,12 @@ export function chapterShown(gate: SpoilerGate, chapter: ItemChapter): boolean {
 export const clearShown = (gate: SpoilerGate, requiresClear = false): boolean =>
   !requiresClear || gate.scope === "all" || gate.cleared;
 
+// Within the cap, and cleared if it needs that: an item or a text part.
+const withinGate = (gate: SpoilerGate, { chapter, requiresClear }: Pick<GatedItem, "chapter" | "requiresClear">): boolean =>
+  chapterShown(gate, chapter) && clearShown(gate, requiresClear);
+
 /** Whether one item shows: within the cap, cleared if it needs that, and seen unless the scope adds what was missed. */
-export const isShown = (gate: SpoilerGate, { chapter, seen, requiresClear }: GatedItem): boolean =>
-  chapterShown(gate, chapter) && clearShown(gate, requiresClear) && (seen || gate.scope !== "seen");
+export const isShown = (gate: SpoilerGate, item: GatedItem): boolean => withinGate(gate, item) && (item.seen || gate.scope !== "seen");
 
 /** A piece of text that names a chapter's content ("or Chapter 15"), shown only with that chapter (and a clear, if it needs one). */
 export interface ChapterText {
@@ -75,11 +78,9 @@ export interface ChapterText {
 /** Text that names no chapter beyond its item's (a string), or that does, split into chapter parts. */
 export type GatedText = string | readonly ChapterText[];
 
-const partShown = (gate: SpoilerGate, part: ChapterText): boolean => chapterShown(gate, part.chapter) && clearShown(gate, part.requiresClear);
-
 /** The text the gate shows: the parts of shown chapters, joined (under "all", the whole text). */
 export const shownText = (gate: SpoilerGate, text: GatedText): string =>
-  (typeof text === "string" ? text : text.filter((part) => partShown(gate, part)).map((part) => part.text).join(""));
+  (typeof text === "string" ? text : text.filter((part) => withinGate(gate, part)).map((part) => part.text).join(""));
 
 /** The items the gate shows, in order. */
 export const shownItems = <Item>(gate: SpoilerGate, items: readonly Item[], gated: (item: Item) => GatedItem): Item[] =>

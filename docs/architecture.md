@@ -68,7 +68,7 @@ classDiagram
     class core["core/"] {
         <<pure>>
         save-format.ts : SAVE_LAYOUT, CHAPTER_NUMBERS, ChapterNumber
-        save-format.ts : PROGRESS_FLAGS, SEEN_DRESS_FIRST_FLAG
+        save-format.ts : PROGRESS_FLAGS, SEEN_DRESS_FIRST_FLAG, DRESS_CHAPTER
         save.ts : requireSlotSave, SlotSave, storyFlags, uint32At
         save.ts : seenDressFlag(column, slot)
         save.ts : currentChapter (the one definition), chapterLabel
@@ -100,7 +100,7 @@ classDiagram
     class choices["features/choices/"] {
         report.ts : buildChoiceReport(save, gate), buildFullMap(), consequenceShown
         planner.ts : matchingRule, planAll
-        mosaic.ts : tileOrderClasses, neighbourIndex, nextOpen
+        mosaic.ts : tileOrderClasses, neighbourIndex
         view.ts : renderReport(report, layout), renderEmptyState()
         catalogue.ts : CATEGORIES, CHAPTERS, CHAPTER_14_VISITOR
     }
@@ -108,7 +108,7 @@ classDiagram
     class dresses["features/dresses/"] {
         report.ts : buildDressReport(save, gate), dressesShown(save, gate)
         view.ts : renderReport(report), renderEmptyState()
-        catalogue.ts : CHARACTERS, DRESS_CHAPTER, dress and choice flags
+        catalogue.ts : CHARACTERS, dress and choice flags
     }
 
     class app_css["app.css (built)"] {
@@ -136,7 +136,7 @@ classDiagram
     dresses ..> gate : isShown, shownItems
 ```
 
-The features never import each other or `app/`; what two features read (the dress flags, the current chapter, the spoiler gate) lives in `core/`. The spoiler gate is built in one place, `app/tabs.ts`, once per render, from `currentChapter(save)`, whether the game is cleared and the reader's scope, and passed to every report builder as a value; each report decides only which of its items count as seen (and which need a clear). Views get only report data: they never see the scope or the save. The Play Log links to the other tabs with plain `href`s (`#/outfits`, `#/choices`), which `tabFromHash` turns into a tab. The nav is filled from the route table: each entry has its label, whether it shows for the save and gate (the Outfits tab asks `dressesShown`), and its content; a hidden tab's link is not in the DOM, and its route falls back to the Play Log. Adding a tab means one entry in `TAB_ROUTES`.
+The features never import each other or `app/`; what two features read (the dress flags and their chapter, the current chapter, the spoiler gate) lives in `core/`. The spoiler gate is built in one place, `app/tabs.ts`, once per render, from `currentChapter(save)`, whether the game is cleared and the reader's scope, and passed to every report builder as a value; each report decides only which of its items count as seen (and which need a clear). Views get only report data: they never see the scope or the save. The Play Log links to the other tabs with plain `href`s (`#/outfits`, `#/choices`), which `tabFromHash` turns into a tab. The nav is filled from the route table: each entry has its label, whether it shows for the save and gate (the Outfits tab asks `dressesShown`), and its content; a hidden tab's link is not in the DOM, and its route falls back to the Play Log. Adding a tab means one entry in `TAB_ROUTES`.
 
 ### Layering rules
 

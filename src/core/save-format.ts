@@ -36,6 +36,13 @@ export const CHAPTER_NUMBERS: readonly ChapterNumber[] = Object.freeze([1, 2, 3,
 // the game's own flag name; both tabs count a set flag as the dress owned.
 export const SEEN_DRESS_FIRST_FLAG = 150;
 
+/**
+ * Every dress is first seen at the very end of Chapter 9, whatever decides it
+ * earlier (Tifa's in Chapter 3, Aerith's in Chapter 8): neither tab shows
+ * anything about dresses before the spoiler gate shows that chapter.
+ */
+export const DRESS_CHAPTER: ChapterNumber = 9;
+
 export const PROGRESS_FLAGS = Object.freeze({
   // One flag per chapter (chapter n = first + n - 1). Set when the chapter
   // starts; Chapter Select rewinds them to the replayed chapter's timeline.

@@ -3,7 +3,7 @@
 // (UEndMainPlaylogList) and data tables in memory; each row was checked against
 // the values the in-game Play Log screen rendered (2026-12-06 and 2026-12-08).
 
-import type { ChapterNumber } from "../../core/save-format.ts";
+import { DRESS_CHAPTER, type ChapterNumber } from "../../core/save-format.ts";
 import type { GatedText } from "../../core/spoiler-gate.ts";
 
 // Offsets only the Play Log reads; the shared ones are in core/save-format.ts.
@@ -126,8 +126,6 @@ export interface RowGate {
   readonly requiresClear?: boolean;
   readonly seenOnceDone?: boolean;
 }
-// The dresses are first seen at the very end of Chapter 9, whatever decides them earlier.
-export const DRESS_CHAPTER: ChapterNumber = 9;
 // Its label names Chapter 14's scenes.
 export const CHAPTER_14_RESOLUTIONS_CHAPTER: ChapterNumber = 14;
 const DRESS_ROW: RowGate = { chapter: DRESS_CHAPTER, seenOnceDone: true };
