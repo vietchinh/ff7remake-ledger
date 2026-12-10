@@ -2,19 +2,21 @@
 import { describeFile, SAVED_TIME_FORMAT, type FileInfo } from "./file-info.ts";
 import { chapterLabel, readErrorMessage, requireSlotSave, type SlotSave } from "../core/save.ts";
 import type { Layout } from "../features/choices/view.ts";
-import { parseSpoilerScope, readStoredScope, storeScope } from "./spoiler-scope.ts";
+import {
+  parseSpoilerScope, parseThemeChoice, readPreference, resolveTheme, storePreference, themeAttribute,
+  type PreferenceStorage, type ThemeChoice, type ThemeName,
+} from "./preferences.ts";
 import { renderTab, saveSummary, tabFromHash, type Settings } from "./tabs.ts";
-import { parseThemeChoice, readStoredTheme, resolveTheme, storeTheme, themeAttribute, type ThemeChoice, type ThemeName } from "./theme.ts";
 
 // The saved theme goes on first, before any other work, so a page set to Light
 // or Dark flashes the system theme as briefly as possible. (The CSP allows no
 // inline script in <head>, which could apply it before the first paint.)
 const storage = pageStorage();
-const theme = resolveTheme(readStoredTheme(storage), matchMedia("(prefers-color-scheme: dark)").matches);
+const theme = resolveTheme(readPreference(storage, "theme"), matchMedia("(prefers-color-scheme: dark)").matches);
 setThemeAttribute(theme.attribute);
 
 // Where storage is blocked, even reading localStorage throws; a choice then lasts this visit only.
-function pageStorage(): Pick<Storage, "getItem" | "setItem"> | null {
+function pageStorage(): PreferenceStorage | null {
   try {
     return localStorage;
   } catch {
@@ -30,7 +32,7 @@ function setThemeAttribute(attribute: ThemeName | null): void {
 
 function chooseTheme(choice: ThemeChoice): void {
   setThemeAttribute(themeAttribute(choice));
-  storeTheme(storage, choice);
+  storePreference(storage, "theme", choice);
 }
 
 interface LoadedSave {
@@ -62,9 +64,11 @@ const ui = {
 
 const asLayout = (value: string | undefined): Layout => (value === "timeline" ? "timeline" : "dropdowns");
 
+const checkedValue = (radios: readonly HTMLInputElement[]): string | undefined => radios.find((radio) => radio.checked)?.value;
+
 const currentSettings = (): Settings => ({
-  spoilerScope: parseSpoilerScope(ui.scopeRadios.find((radio) => radio.checked)?.value),
-  layout: asLayout(ui.layoutRadios.find((radio) => radio.checked)?.value),
+  spoilerScope: parseSpoilerScope(checkedValue(ui.scopeRadios)),
+  layout: asLayout(checkedValue(ui.layoutRadios)),
 });
 
 // The loaded save, kept in memory only so tabs and switches can redraw it.
@@ -141,28 +145,28 @@ function wireDropZone(): void {
   ui.dropZone.addEventListener("drop", (event) => { openFile(event.dataTransfer?.files[0]); });
 }
 
-function wireThemeSwitch(): void {
-  for (const radio of ui.themeRadios) {
-    radio.checked = radio.value === theme.choice;
-    radio.addEventListener("change", () => { chooseTheme(parseThemeChoice(radio.value)); });
+interface RadioGroup {
+  /** The option to check at start (a remembered choice); none leaves the page's own. */
+  readonly checked?: string;
+  readonly onChange: (value: string) => void;
+}
+
+// The three segmented controls (theme, spoiler scope, layout) are native radio groups.
+function wireRadios(radios: readonly HTMLInputElement[], { checked, onChange }: RadioGroup): void {
+  for (const radio of radios) {
+    if (checked !== undefined) radio.checked = radio.value === checked;
+    radio.addEventListener("change", () => { onChange(radio.value); });
   }
 }
 
-// The spoiler scope: the stored one checked at start, and each change remembered and drawn.
-function wireSpoilerScope(): void {
-  const stored = readStoredScope(storage);
-  for (const radio of ui.scopeRadios) {
-    radio.checked = radio.value === stored;
-    radio.addEventListener("change", () => {
-      storeScope(storage, parseSpoilerScope(radio.value));
-      render();
-    });
-  }
-}
+const chooseScope = (value: string): void => {
+  storePreference(storage, "spoilerScope", parseSpoilerScope(value));
+  render();
+};
 
-wireThemeSwitch();
-wireSpoilerScope();
+wireRadios(ui.themeRadios, { checked: theme.choice, onChange: (value) => { chooseTheme(parseThemeChoice(value)); } });
+wireRadios(ui.scopeRadios, { checked: parseSpoilerScope(readPreference(storage, "spoilerScope")), onChange: chooseScope });
+wireRadios(ui.layoutRadios, { onChange: () => { withTransition(() => { render(); }); } });
 wireDropZone();
 addEventListener("hashchange", () => { render(); });
-for (const radio of ui.layoutRadios) radio.addEventListener("change", () => { withTransition(() => { render(); }); });
 render();

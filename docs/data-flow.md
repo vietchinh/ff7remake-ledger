@@ -51,7 +51,7 @@ sequenceDiagram
     Ctl->>Main: "change" → render() (layouts cross-fade where View Transitions exist)
 
     User->>Ctl: pick What I've seen / What I missed / Everything
-    Ctl->>Main: "change" → storeScope(localStorage, scope), render()
+    Ctl->>Main: "change" → storePreference(localStorage, "spoilerScope", scope), render()
     Note over Main,Feature: every tab redraws under the new gate,<br/>and on the next visit main.ts checks the stored scope ("seen" if none)
 ```
 

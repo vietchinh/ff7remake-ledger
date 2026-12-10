@@ -31,7 +31,7 @@ classDiagram
         -wireDropZone() void
         -setThemeAttribute(name) void : html data-theme
         -chooseTheme(choice) void : attribute + storage
-        -wireSpoilerScope() void : stored scope checked, changes stored
+        -wireRadios(radios, checked, onChange) void : theme, spoiler scope, layout
     }
 
     class tabs_ts["app/tabs.ts"] {
@@ -44,26 +44,20 @@ classDiagram
         +renderTab(tab, save, settings) Node[] : builds the gate once
     }
 
-    class spoiler_scope["app/spoiler-scope.ts"] {
-        <<pure · storage passed in>>
-        +parseSpoilerScope(value) SpoilerScope : default "seen"
-        +readStoredScope(storage) SpoilerScope
-        +storeScope(storage, scope) boolean
-    }
-
     class file_info["app/file-info.ts"] {
         <<pure>>
         +FileInfo, SAVED_TIME_FORMAT
         +describeFile(file, dateFormat) FileInfo
     }
 
-    class theme_ts["app/theme.ts"] {
+    class preferences["app/preferences.ts"] {
         <<pure · storage passed in>>
+        +readPreference(storage, "theme" or "spoilerScope") string or null
+        +storePreference(storage, preference, value) boolean
+        +parseSpoilerScope(value) SpoilerScope : default "seen"
         +ThemeChoice, ThemeName
         +resolveTheme(stored, prefersDark) ResolvedTheme
         +themeAttribute(choice) ThemeName or null
-        +readStoredTheme(storage) string or null
-        +storeTheme(storage, choice) boolean
     }
 
     class core["core/"] {
@@ -119,12 +113,11 @@ classDiagram
     index_html ..> app_css : stylesheet
     main_ts ..> tabs_ts : renderTab, saveSummary, tabFromHash
     main_ts ..> file_info : describeFile
-    main_ts ..> theme_ts : resolveTheme, storeTheme
-    main_ts ..> spoiler_scope : readStoredScope, storeScope
+    main_ts ..> preferences : readPreference, storePreference, resolveTheme, parseSpoilerScope
     main_ts ..> core : requireSlotSave, chapterLabel
     tabs_ts ..> core : currentChapter
     tabs_ts ..> gate : spoilerGate(currentChapter, scope)
-    spoiler_scope ..> gate : SpoilerScope
+    preferences ..> gate : SpoilerScope
     tabs_ts ..> playlog : save, gate
     tabs_ts ..> choices : save, gate
     tabs_ts ..> dresses : save, gate
@@ -143,9 +136,9 @@ The features never import each other or `app/`; what two features read (the dres
 | Module | May | Must not |
 |---|---|---|
 | `core/save-format.ts`, each feature's `catalogue.ts` and `data/` | export frozen constants (the Choices rule tests are tiny pure functions) | read bytes or touch the page |
-| `core/save.ts`, `core/spoiler-gate.ts`, each feature's `report.ts`, `choices/planner.ts`, `app/file-info.ts`, `app/theme.ts`, `app/spoiler-scope.ts` | read bytes, flags or file metadata and return new plain values | touch `document`, `window`, time, or the file API; have a chapter cap or "show missed" rule of their own (that is the gate's) |
+| `core/save.ts`, `core/spoiler-gate.ts`, each feature's `report.ts`, `choices/planner.ts`, `app/file-info.ts`, `app/preferences.ts` | read bytes, flags or file metadata and return new plain values | touch `document`, `window`, time, or the file API; have a chapter cap or "show missed" rule of their own (that is the gate's) |
 | `core/dom.ts`, each feature's `view.ts`, `app/tabs.ts` | create detached nodes with `document.createElement` | read or change the live page, or parse bytes |
-| `app/main.ts` | handle events, read files, follow the hash, put nodes into the page, format dates, set `<html data-theme>` and hand `localStorage` to `theme.ts` and `spoiler-scope.ts` | contain spoiler, save-format or rendering rules |
+| `app/main.ts` | handle events, read files, follow the hash, put nodes into the page, format dates, set `<html data-theme>` and hand `localStorage` to `preferences.ts` | contain spoiler, save-format or rendering rules |
 
 `main.ts` validates a file once, when it is loaded (`requireSlotSave`), before it replaces what is shown, and keeps the proven `SlotSave` in memory for every tab. The report functions take that `SlotSave` (the branded type is the proof), so they never re-check the bytes and never throw a format error.
 
