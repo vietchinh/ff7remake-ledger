@@ -23,8 +23,8 @@
   default: true;
   color-scheme: light;
   --color-base-100: oklch(98.4% 0.008 190);
-  --color-base-200: oklch(95.2% 0.010 190);
-  --color-base-300: oklch(91.5% 0.011 190);
+  --color-base-200: oklch(94.6% 0.011 190);
+  --color-base-300: oklch(90.8% 0.012 190);
   --color-base-content: oklch(22% 0.014 195);
   --color-primary: oklch(47% 0.080 195);
   --color-primary-content: oklch(100% 0 0);
@@ -57,8 +57,8 @@
   prefersdark: true;
   color-scheme: dark;
   --color-base-100: oklch(17.5% 0.010 195);
-  --color-base-200: oklch(22% 0.011 195);
-  --color-base-300: oklch(27% 0.011 195);
+  --color-base-200: oklch(23% 0.011 195);
+  --color-base-300: oklch(28.5% 0.012 195);
   --color-base-content: oklch(91% 0.010 190);
   --color-primary: oklch(81% 0.090 192);
   --color-primary-content: oklch(30% 0.050 195);
@@ -90,9 +90,15 @@
   /* M3 uses Roboto/Roboto Flex; fall back to the system UI font so the page
      needs no third-party font requests (the CSP blocks them). */
   --font-sans: "Roboto Flex", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* M3 "outline" role (borders of outlined buttons, chips, dashed placeholders);
-     usable as border-outline or var(--color-outline). */
-  --color-outline: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+  /* M3 "outline" role: the edge of every box (cards, collapses, lists, the
+     controls bar, tabs) and of outlined buttons, chips and dashed placeholders.
+     Opaque, so it measures the same on every surface: >= 3:1 against
+     base-100/200/300 in both themes (WCAG 1.4.11), because the surfaces differ
+     by only ~1.1:1 and the edge is what shows where a box begins and ends. */
+  --color-outline: color-mix(in oklab, var(--color-base-content) 55%, var(--color-base-100));
+  /* M3 "outline-variant": dividers between rows inside a box (list rows, table
+     rows, Battle Log cards) and progress tracks; ~2:1, quieter than an edge. */
+  --color-outline-variant: color-mix(in oklab, var(--color-base-content) 28%, var(--color-base-100));
 }
 
 @layer base {
@@ -103,6 +109,37 @@
   }
   p, li {
     text-wrap: pretty;
+  }
+}
+
+/* Box edges and dividers, for every tab. daisyUI draws list-row and table-row
+   dividers at 5% on-surface (~1.05:1), which disappears; they use the
+   outline-variant role instead, as does the progress track (20% of the bar
+   colour, ~1.3:1). The tabs: unselected labels at 80% (daisyUI's 50% is 3.2:1),
+   the selected one filled with the secondary container and outlined, the same
+   "selected" look as the List/Timeline segmented button. Utilities layer, to
+   beat daisyUI's component rules. */
+@layer utilities {
+  .list > :not(:last-child).list-row::after,
+  .list > :not(:last-child) .list-row::after {
+    border-color: var(--color-outline-variant);
+  }
+  .table :where(thead tr :is(td, th), tbody tr:not(:last-child) :is(td, th)) {
+    border-bottom-color: var(--color-outline-variant);
+  }
+  .progress {
+    background-color: var(--color-outline-variant);
+  }
+  .tabs-box > .tab {
+    color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+  }
+  .tabs-box > .tab:not(.tab-active):hover {
+    color: var(--color-base-content);
+  }
+  .tabs-box > .tab-active {
+    border: var(--border) solid var(--color-outline);
+    background-color: var(--color-secondary);
+    color: var(--color-secondary-content);
   }
 }
 
@@ -143,17 +180,25 @@
       grid-row: auto;
       grid-column: auto;
     }
+    /* The <details> box is gone here, so its title and panel draw the edges:
+       outline when closed, primary for an open row's title and its panel. */
     .playlog-grid > details > .collapse-title {
       position: static;
+      border: var(--border) solid var(--color-outline);
       border-radius: var(--radius-box);
       background-color: var(--color-base-200);
     }
     .playlog-grid > details[open] > .collapse-title {
+      border-color: var(--color-primary);
       background-color: var(--color-secondary);
       color: var(--color-secondary-content);
     }
     .playlog-grid > details::details-content {
       grid-column: 1 / -1;
+      /* Room above the first line, so a one-line panel's text clears the
+         rounded corner. */
+      padding-top: 0.75rem;
+      border: var(--border) solid var(--color-primary);
       border-radius: var(--radius-box);
       background-color: var(--color-base-200);
     }
@@ -175,7 +220,7 @@
   .fork::before,
   .branch::before {
     content: "";
-    @apply absolute bg-base-content/30;
+    @apply absolute bg-outline;
   }
   .fork::before {
     @apply top-0 right-4 left-4 h-0.5;
