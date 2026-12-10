@@ -48,9 +48,9 @@ test("CSP stays strict: no inline styles or scripts, no outside fonts or connect
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)/);
 });
 
-test("one page: the Ledger title, three hash-routed tabs, one spoiler control, the disclaimer", () => {
+test("one page: the Ledger title, three hash-routed tabs (the selected one checked), one spoiler control, the disclaimer", () => {
   assert.match(html, /<title>FF7Remake Ledger<\/title>/);
-  const tabs = Array.from(html.matchAll(/<a class="tab[^"]*" href="(#\/\w+)" data-tab="(\w+)"[^>]*>([^<]+)<\/a>/g), (match) => match.slice(1).join(" "));
+  const tabs = Array.from(html.matchAll(/<a class="tab group[^"]*" href="(#\/\w+)" data-tab="(\w+)"[^>]*><svg class="hidden[^"]*group-\[\.tab-active\]:block"[\s\S]*?<\/svg>([^<]+)<\/a>/g), (match) => match.slice(1).join(" "));
   assert.deepEqual(tabs, ["#/playlog playlog Play Log", "#/choices choices Choices", "#/outfits outfits Outfits"]);
   assert.equal(html.match(/name="spoiler-scope"/g)?.length, 3);
   assert.doesNotMatch(html, /role="switch"/);

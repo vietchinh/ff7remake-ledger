@@ -68,15 +68,16 @@
     <div id="save-summary" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1" hidden></div>
 
     <!-- Hash-routed tabs (#/playlog, #/choices, #/outfits): plain links, so they
-         work before a save is loaded; main.ts marks the current one. -->
+         work before a save is loaded; main.ts marks the current one, which
+         also gets a check so colour isn't the only cue. -->
     <!-- Tabs and the spoiler control share one row: the control applies to the
          whole page, not to one tab's content. -->
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <nav aria-label="Sections">
         <div class="tabs tabs-box w-fit border border-outline">
-          <a class="tab tab-active" href="#/playlog" data-tab="playlog" aria-current="page">Play Log</a>
-          <a class="tab" href="#/choices" data-tab="choices">Choices</a>
-          <a class="tab" href="#/outfits" data-tab="outfits">Outfits</a>
+          <a class="tab group tab-active gap-1" href="#/playlog" data-tab="playlog" aria-current="page"><svg class="hidden size-4 shrink-0 group-[.tab-active]:block" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>Play Log</a>
+          <a class="tab group gap-1" href="#/choices" data-tab="choices"><svg class="hidden size-4 shrink-0 group-[.tab-active]:block" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>Choices</a>
+          <a class="tab group gap-1" href="#/outfits" data-tab="outfits"><svg class="hidden size-4 shrink-0 group-[.tab-active]:block" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.55 18 3.85 12.3l1.43-1.42 4.27 4.27 9.17-9.18 1.43 1.43Z"/></svg>Outfits</a>
         </div>
       </nav>
       <!-- The one spoiler control, for every tab: what I've seen (the default),
