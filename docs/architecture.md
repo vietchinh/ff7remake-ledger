@@ -32,7 +32,8 @@ classDiagram
         -loadSave(source, focus) Promise~void~
         -openSource(pending, focus) Promise~void~ : picked, dropped or reread save
         -rereadSave(reread, unlessModifiedAt) : none when unchanged
-        -refresh(onlyIfChanged) void : Refresh button, 30 s timer
+        -refresh(onlyIfChanged) Promise~void~ : Refresh button, 30 s timer
+        -showRefreshState(idle, busy or done) void : arrow, daisyUI spinner, check
         -setAutoRefresh(isOn) void
         -wireDropZone() void
         -setThemeAttribute(name) void : html data-theme

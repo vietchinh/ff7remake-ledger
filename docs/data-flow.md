@@ -67,6 +67,7 @@ sequenceDiagram
     else
         Main->>Main: loadSave({file, reread}, {focus: false}), as above
     end
+    Note over Main: Refresh shows the daisyUI spinner while it reads (at least 0.5 s),<br/>then a check for 1.5 s once the save is shown; the timer shows only the check,<br/>and only when it brought in a new save. refresh-status announces both.
 
     User->>Ctl: pick Mosaic or Timeline
     Ctl->>Main: "change" → render() (layouts cross-fade where View Transitions exist)

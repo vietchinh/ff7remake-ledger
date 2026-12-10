@@ -61,6 +61,7 @@ const ui = {
   summary: pageElement("save-summary", HTMLElement),
   refreshControls: pageElement("refresh-controls", HTMLElement),
   refreshButton: pageElement("refresh-save", HTMLButtonElement),
+  refreshStatus: pageElement("refresh-status", HTMLElement),
   autoRefresh: pageElement("auto-refresh", HTMLInputElement),
   tabList: pageElement("tab-list", HTMLElement),
   layoutGroup: pageElement("layout-group", HTMLElement),
@@ -136,7 +137,8 @@ function showError(message: string): void {
   ui.error.hidden = false;
 }
 
-async function loadSave({ file, reread }: SaveSource, { focus }: { readonly focus: boolean }): Promise<void> {
+/** Shows the save; false when it can't be read (the error is on the page instead). */
+async function loadSave({ file, reread }: SaveSource, { focus }: { readonly focus: boolean }): Promise<boolean> {
   try {
     // Read into memory only; the file is never stored or sent anywhere.
     const save = requireSlotSave(new Uint8Array(await file.arrayBuffer())); // before replacing what's shown
@@ -144,8 +146,10 @@ async function loadSave({ file, reread }: SaveSource, { focus }: { readonly focu
     ui.error.hidden = true;
     ui.dropZone.classList.add("is-compact");
     render({ focus });
+    return true;
   } catch (error) {
     showError(readErrorMessage(error));
+    return false;
   }
 }
 
@@ -156,9 +160,32 @@ async function rereadSave(reread: Reread, unlessModifiedAt: number | null): Prom
   return file.lastModified === unlessModifiedAt ? undefined : { file, reread };
 }
 
-function refresh({ onlyIfChanged }: { readonly onlyIfChanged: boolean }): void {
+type RefreshState = "idle" | "busy" | "done";
+const REFRESH_STATUS: Readonly<Record<RefreshState, string>> = { idle: "", busy: "Reading the save again", done: "Save refreshed" };
+// The spinner stays long enough to be seen (a reread takes milliseconds), the check a moment longer.
+const SPIN_MS = 500;
+const DONE_MS = 1500;
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+function showRefreshState(state: RefreshState): void {
+  ui.refreshButton.dataset["state"] = state;
+  ui.refreshButton.ariaBusy = String(state === "busy");
+  ui.refreshStatus.textContent = REFRESH_STATUS[state];
+}
+
+// The Refresh button spins while it reads and ticks once the save is shown;
+// the timer, quiet while nothing changed, ticks when it brings in a new save.
+async function refresh({ onlyIfChanged }: { readonly onlyIfChanged: boolean }): Promise<void> {
   if (!loaded?.reread) return;
-  void openSource(rereadSave(loaded.reread, onlyIfChanged ? loaded.lastModified : null), { focus: false });
+  const pending = openSource(rereadSave(loaded.reread, onlyIfChanged ? loaded.lastModified : null), { focus: false });
+  if (!onlyIfChanged) showRefreshState("busy");
+  const [isShown] = await Promise.all([pending, pause(onlyIfChanged ? 0 : SPIN_MS)]);
+  showRefreshState(isShown ? "done" : "idle");
+  if (!isShown) return;
+  await pause(DONE_MS);
+  // A newer refresh may be spinning by now; leave it be.
+  if (ui.refreshButton.dataset["state"] === "done") showRefreshState("idle");
 }
 
 const AUTO_REFRESH_MS = 30_000;
@@ -166,21 +193,22 @@ let autoRefreshTimer: ReturnType<typeof setInterval> | undefined;
 
 function setAutoRefresh(isOn: boolean): void {
   clearInterval(autoRefreshTimer);
-  autoRefreshTimer = isOn ? setInterval(() => { refresh({ onlyIfChanged: true }); }, AUTO_REFRESH_MS) : undefined;
+  autoRefreshTimer = isOn ? setInterval(() => { void refresh({ onlyIfChanged: true }); }, AUTO_REFRESH_MS) : undefined;
 }
 
 function setDragging(isDragging: boolean): void {
   ui.dropZone.classList.toggle("is-dragging", isDragging);
 }
 
-// A picked, dropped or reread save (none: nothing new to show). Errors show
-// on the page, so the event handlers that call this don't wait on it.
-async function openSource(pending: Promise<SaveSource | undefined>, options: { readonly focus: boolean }): Promise<void> {
+// A picked, dropped or reread save (none: nothing new to show); true once one
+// is shown. Errors show on the page, so event handlers needn't wait on this.
+async function openSource(pending: Promise<SaveSource | undefined>, options: { readonly focus: boolean }): Promise<boolean> {
   try {
     const source = await pending;
-    if (source) await loadSave(source, options);
+    return source ? await loadSave(source, options) : false;
   } catch (error) {
     showError(readErrorMessage(error));
+    return false;
   }
 }
 
@@ -226,7 +254,7 @@ wireRadios(ui.themeRadios, { checked: theme.choice, onChange: (value) => { choos
 wireRadios(ui.scopeRadios, { checked: parseSpoilerScope(readPreference(storage, "spoilerScope")), onChange: chooseScope });
 wireRadios(ui.layoutRadios, { onChange: () => { withTransition(() => { render(); }); } });
 wireDropZone();
-ui.refreshButton.addEventListener("click", () => { refresh({ onlyIfChanged: false }); });
+ui.refreshButton.addEventListener("click", () => { void refresh({ onlyIfChanged: false }); });
 ui.autoRefresh.addEventListener("change", () => { setAutoRefresh(ui.autoRefresh.checked); });
 addEventListener("hashchange", () => { render(); });
 render();
