@@ -158,7 +158,7 @@ The tests build synthetic saves in memory (`tests/fixtures/slot-save.ts`), use a
 | `npm run typecheck` | `tsc --noEmit` with `tsconfig.json` | `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature` and friends, over `src/`, `tests/` and `scripts/`. `erasableSyntaxOnly` keeps every file runnable by Node's type stripping. |
 | `npm run lint` | ESLint (`eslint.config.js`), zero warnings | typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, unicorn `recommended`, `@eslint/js` recommended, plus `eqeqeq`, `complexity` ≤ 10, `max-depth` 3, `max-params` 3, exhaustive `switch`, type-only imports, no floating promises, no inline config. Every rule turned off says why in the config. |
 | `npm test` | `node --test "tests/**/*.test.ts"` | Runs the `.ts` tests directly (Node ≥ 22.18 strips the types; the quoted glob is what Node 24 needs). |
-| `npm run build` | Tailwind CLI, `tsc -p tsconfig.build.json`, `scripts/build.ts` | `src/**/*.ts` → `dist/src/**/*.js` (imports are written with `.ts` and rewritten to `.js`). The build config has no Node types, so browser code can't use a Node API. |
+| `npm run build` | Tailwind CLI, `tsc -p tsconfig.build.json`, `scripts/build.ts` | Empties `dist/` first (`npm run clean`), so no file from an older build ships. `src/**/*.ts` → `dist/src/**/*.js` (imports are written with `.ts` and rewritten to `.js`). The build config has no Node types, so browser code can't use a Node API. |
 | (in `npm run build`) | esbuild, html-minifier-terser (`scripts/build.ts`) | Minifies each emitted module on its own (no bundling: same file names, imports and CSP) and `index.html`, and fails if `dist/` holds any `.ts`. |
 
 `npm run check` runs typecheck, lint and test; CI runs it before the build.
@@ -196,7 +196,7 @@ flowchart TB
     subgraph ci["GitHub Actions · pages.yml"]
         clone["git clone, then check out $GITHUB_SHA"] --> npmci["npm ci"]
         npmci --> test["npm run check<br/>tsc --noEmit · eslint · node --test"]
-        test --> build["npm run build<br/>tailwindcss → dist/app.css<br/>tsc -p tsconfig.build.json → dist/src/**/*.js<br/>scripts/build.ts → minify each module (esbuild)<br/>and dist/index.html (html-minifier-terser)"]
+        test --> build["npm run build<br/>clean dist/<br/>tailwindcss → dist/app.css<br/>tsc -p tsconfig.build.json → dist/src/**/*.js<br/>scripts/build.ts → minify each module (esbuild)<br/>and dist/index.html (html-minifier-terser)"]
         build --> upload["upload-pages-artifact<br/>(dist/)"]
         upload --> deploy["deploy-pages<br/>(separate job, the only one with pages: write)"]
     end

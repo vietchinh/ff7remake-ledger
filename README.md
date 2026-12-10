@@ -44,7 +44,7 @@ Hints and requirements are only shown where at least two guides agree: IGN, the 
 npm ci             # TypeScript, ESLint, Tailwind CSS 4 + daisyUI 5 (all build-time only)
 npm run check      # typecheck (tsc --noEmit) + lint (ESLint, zero warnings) + unit tests; CI runs this before every build
 npm test           # node --test "tests/**/*.test.ts": the .ts tests run directly (Node 22.18+; CI uses 24)
-npm run build      # -> dist/: minified app.css, index.html and src/**/*.js (tsc, then esbuild per module; no bundler)
+npm run build      # -> a fresh dist/: minified app.css, index.html and src/**/*.js (tsc, then esbuild per module; no bundler)
 FF7R_SAVE_DIR=/path/to/saves npm test   # also checks the real saves in that folder (read-only)
 ```
 
