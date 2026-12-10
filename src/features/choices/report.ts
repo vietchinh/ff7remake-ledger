@@ -20,7 +20,7 @@
 //      that consequence is reached (see consequenceShown).
 import type { ChapterNumber } from "../../core/save-format.ts";
 import { currentChapter, isGameCleared, storyFlags, type FlagTest, type SlotSave } from "../../core/save.ts";
-import { chapterShown, isShown, spoilerGate, type SpoilerGate } from "../../core/spoiler-gate.ts";
+import { chapterShown, clearShown, isShown, spoilerGate, type SpoilerGate } from "../../core/spoiler-gate.ts";
 import {
   CATEGORIES,
   CHAPTER_14_VISITOR,
@@ -238,12 +238,16 @@ function withSeenAnswers(report: EntryReport, entry: Entry, gate: SpoilerGate): 
   return report.kind === "choice" && offScreenUnderSeen(entry, gate) ? { ...report, answers: report.answers.filter((answer) => answer.chosen) } : report;
 }
 
+// A fallback note is about a Hard run: without a clear the gate shows only the entry's own note.
+const withClearNotes = (report: EntryReport, entry: Entry, gate: SpoilerGate): EntryReport =>
+  (clearShown(gate, true) ? report : { ...report, note: entry.note });
+
 // The entry as the save has it, or unmarked; null when the gate hides it.
 function gatedEntry(entry: Entry, chapter: ChapterNumber, { isSet, gate }: GateSource): EntryReport | null {
   const evaluated = evaluateEntry(entry, isSet);
-  return isShown(gate, { chapter, seen: evaluated?.seen ?? false })
-    ? withSeenAnswers(evaluated ?? unplayedEntry(entry, inChapterWording(entry, chapter, gate)), entry, gate)
-    : null;
+  if (!isShown(gate, { chapter, seen: evaluated?.seen ?? false })) return null;
+  const report = evaluated === null ? unplayedEntry(entry, inChapterWording(entry, chapter, gate)) : withClearNotes(evaluated, entry, gate);
+  return withSeenAnswers(report, entry, gate);
 }
 
 /**

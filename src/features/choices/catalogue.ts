@@ -46,6 +46,7 @@ export interface Answer {
   readonly flags: readonly Flag[];
   /** Counted only when no answer's own `flags` are set. */
   readonly fallbackFlags?: readonly Flag[];
+  /** About a Hard run (only a cleared game has one), so under "seen" and "missed" it shows only on a cleared save. */
   readonly fallbackNote?: string;
 }
 

@@ -153,9 +153,11 @@ const chapter2Report = (flags: readonly Flag[]): ChoiceReport => reportFor(makeS
 
 test("bomb timer: a Hard run's result flag counts as 20 minutes only when no normal flag is set", () => {
   const bomb = (flags: readonly Flag[]): ChoiceEntryReport => choiceIn(chapter2Report(flags), "ch1-bomb-timer");
-  const hard = bomb([5098]);
+  const hard = bomb([PROGRESS_FLAGS.gameCleared, 5098]);
   assert.deepEqual(marks(hard), [true, false]);
   assert.match(hard.note ?? "", /Hard run/);
+  // The note names Hard mode: without a clear, only the mark shows.
+  assert.deepEqual([marks(bomb([5098])), bomb([5098]).note], [[true, false], undefined]);
   const normal30 = bomb([1025, 5098]);
   assert.deepEqual(marks(normal30), [false, true]);
   assert.equal(normal30.note, undefined);
